@@ -1,0 +1,691 @@
+import { WORLD } from './constants.js';
+
+export const MISSION_CATALOG = [
+  {
+    id: 'boulevard',
+    code: 'OP-01',
+    title: 'Boulevard Push',
+    subtitle: 'Line & Echelon Fundamentals',
+    description:
+      'A large protest on Grand Boulevard has turned volatile near City Hall. Hold the steps, funnel peaceful marchers down the North/South side exits using Echelon formations, and detain 2 embedded instigators.',
+    tags: ['2× Shield', '1× Snatch', '64 Crowd', 'Side Exits'],
+    mapId: 'boulevard',
+    timeOfDay: 'day',
+    targetDispersedPct: 82,
+    minPublicOpinion: 45,
+    wind: { x: 10, y: -4 },
+    briefingTip:
+      'TIP: Use Echelon (E/R) to guide crowds toward the green side-street exits without trapping them. Avoid hitting peaceful blue protesters!',
+    crowdConfig: {
+      total: 64,
+      rioterRatio: 0.24,
+      instigators: 2,
+      molotovChance: 0,
+      spawnZones: [
+        { x: 600, y: 270, w: 460, h: 320 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'ALPHA', x: 350, y: 360, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'BRAVO', x: 350, y: 500, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'CHARLIE', x: 245, y: 430, angle: 0, formation: 'wedge' },
+    ],
+  },
+  {
+    id: 'plaza',
+    code: 'OP-02',
+    title: 'Civic Plaza',
+    subtitle: 'Wedge Splits & Surgical Extraction',
+    description:
+      'Demonstrators have occupied Monument Square. Four agitators hidden behind the front ranks are whipping the crowd into a riot. Slice into the square with a Wedge, stun pockets with Flashbangs, and extract all 4 instigators.',
+    tags: ['2× Shield', '1× Snatch', '1× Grenadier', 'Dusk Ops'],
+    mapId: 'plaza',
+    timeOfDay: 'dusk',
+    targetDispersedPct: 82,
+    minPublicOpinion: 45,
+    wind: { x: 14, y: 8 },
+    briefingTip:
+      'TIP: Switch a Shield Squad to Wedge (W) to split the crowd around the fountain, then Flashbang (G) near an Instigator and send Charlie to arrest!',
+    crowdConfig: {
+      total: 84,
+      rioterRatio: 0.3,
+      instigators: 4,
+      molotovChance: 0.05,
+      spawnZones: [
+        { x: 520, y: 210, w: 440, h: 440 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'ALPHA', x: 250, y: 365, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'BRAVO', x: 250, y: 495, angle: 0, formation: 'wedge' },
+      { type: 'snatch', callsign: 'CHARLIE', x: 165, y: 430, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'DELTA', x: 165, y: 335, angle: 0, formation: 'line' },
+    ],
+  },
+  {
+    id: 'embassy',
+    code: 'OP-03',
+    title: 'Embassy Siege',
+    subtitle: 'Full-Spectrum Crowd Control',
+    description:
+      'Violent rioters are converging on the Northern Embassy compound through main avenues and flanking alleys, hurling Molotovs. Deploy every specialized asset—including the Water Cannon—to extinguish fires, hold the gates, and disperse the mob.',
+    tags: ['2× Shield', '1× Snatch', '1× Grenadier', '1× Water Truck', 'Night Ops'],
+    mapId: 'embassy',
+    timeOfDay: 'night',
+    targetDispersedPct: 80,
+    minPublicOpinion: 40,
+    wind: { x: -12, y: 9 },
+    briefingTip:
+      'TIP: Keep Echo (Water Truck) ready on the main avenue to extinguish Molotov fires and break violent surges while Shield squads plug the alleys.',
+    crowdConfig: {
+      total: 100,
+      rioterRatio: 0.42,
+      instigators: 5,
+      molotovChance: 0.14,
+      spawnZones: [
+        { x: 240, y: 470, w: 620, h: 260 },
+        { x: 860, y: 500, w: 280, h: 210 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'ALPHA', x: 700, y: 315, angle: Math.PI * 0.5, formation: 'line' },
+      { type: 'shield', callsign: 'BRAVO', x: 1070, y: 335, angle: Math.PI * 0.5, formation: 'line' },
+      { type: 'snatch', callsign: 'CHARLIE', x: 855, y: 240, angle: Math.PI * 0.5, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'DELTA', x: 560, y: 245, angle: Math.PI * 0.5, formation: 'line' },
+      { type: 'water_cannon', callsign: 'ECHO', x: 705, y: 225, angle: Math.PI * 0.5, formation: 'line' },
+    ],
+  },
+];
+
+export function buildSandboxMission(cfg) {
+  const baseMap = getMapLayout(cfg.mapId);
+  const squads = [];
+  const callsigns = ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL'];
+  let idx = 0;
+
+  // Compute safe staging positions near protected zone or west/north side
+  const anchors = baseMap.sandboxSpawns;
+  const pushSquad = (type) => {
+    const pt = anchors[idx % anchors.length];
+    const row = Math.floor(idx / anchors.length);
+    squads.push({
+      type,
+      callsign: callsigns[idx] || `UNIT-${idx + 1}`,
+      x: pt.x + row * 48,
+      y: pt.y + (row % 2 === 0 ? 0 : 28),
+      angle: pt.angle,
+      formation: type === 'snatch' ? 'wedge' : 'line',
+    });
+    idx++;
+  };
+
+  for (let i = 0; i < cfg.shieldCount; i++) pushSquad('shield');
+  for (let i = 0; i < cfg.snatchCount; i++) pushSquad('snatch');
+  for (let i = 0; i < cfg.grenadierCount; i++) pushSquad('grenadier');
+  for (let i = 0; i < cfg.waterCount; i++) pushSquad('water_cannon');
+
+  const refMission = MISSION_CATALOG.find((m) => m.mapId === cfg.mapId) || MISSION_CATALOG[0];
+
+  return {
+    id: 'sandbox',
+    code: 'SANDBOX',
+    title: `Sandbox // ${baseMap.name}`,
+    subtitle: 'Custom Tactical Exercise',
+    description: 'Custom scenario configured for experimentation.',
+    mapId: cfg.mapId,
+    timeOfDay: cfg.timeOfDay || refMission.timeOfDay || 'day',
+    targetDispersedPct: 80,
+    minPublicOpinion: 35,
+    wind: { x: 10, y: 4 },
+    briefingTip: 'SANDBOX: Experiment freely with formations, tear gas drift, snatch raids, and crowd psychology.',
+    crowdConfig: {
+      total: cfg.crowdTotal,
+      rioterRatio: cfg.rioterRatio,
+      instigators: cfg.instigators,
+      molotovChance: cfg.rioterRatio >= 0.35 ? 0.12 : 0.04,
+      spawnZones: refMission.crowdConfig.spawnZones,
+    },
+    squads: squads.slice(0, 6), // Max 6 squads for clean HUD hotkeys
+  };
+}
+
+export function getMapLayout(mapId) {
+  if (mapId === 'plaza') return createPlazaMap();
+  if (mapId === 'embassy') return createEmbassyMap();
+  return createBoulevardMap();
+}
+
+function createBoulevardMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // North blocks with a wide side street exit at x: 640..810 and x: 1120..1270
+    { x: 0, y: 0, w: 630, h: 190, label: 'MUNICIPAL ANNEX', roofType: 'slate' },
+    { x: 820, y: 0, w: 300, h: 190, label: 'COMMERCE BLDG', roofType: 'concrete' },
+    { x: 1270, y: 0, w: 170, h: 190, label: 'METRO BLOCK', roofType: 'slate' },
+    // South blocks with side street exits
+    { x: 0, y: 670, w: 570, h: 190, label: 'CIVIC LIBRARY', roofType: 'concrete' },
+    { x: 760, y: 670, w: 380, h: 190, label: 'GALLERY HALL', roofType: 'slate' },
+    { x: 1290, y: 670, w: 150, h: 190, label: 'OFFICE TOWER', roofType: 'concrete' },
+    // City Hall facade on far West
+    { x: 0, y: 190, w: 96, h: 480, label: 'CITY HALL', roofType: 'civic' },
+  ];
+
+  const props = [
+    // Median planters along the boulevard
+    { type: 'planter', x: 520, y: 416, w: 86, h: 28 },
+    { type: 'planter', x: 930, y: 416, w: 96, h: 28 },
+    // Parked patrol / civilian vehicles on curb
+    { type: 'car', x: 250, y: 230, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 250, y: 604, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 1030, y: 235, w: 52, h: 25, angle: 0.08, color: '#475569' },
+    { type: 'car', x: 960, y: 605, w: 52, h: 25, angle: -0.05, color: '#334155' },
+  ];
+
+  const sidewalks = [
+    { x: 96, y: 190, w: 534, h: 36 },
+    { x: 820, y: 190, w: 300, h: 36 },
+    { x: 1270, y: 190, w: 170, h: 36 },
+    { x: 96, y: 634, w: 474, h: 36 },
+    { x: 760, y: 634, w: 380, h: 36 },
+    { x: 1290, y: 634, w: 150, h: 36 },
+    { x: 96, y: 226, w: 66, h: 408 },
+  ];
+
+  const crosswalks = [
+    { x: 430, y: 226, w: 46, h: 408, vertical: true },
+    { x: 1125, y: 226, w: 46, h: 408, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 162, y1: 430, x2: 1440, y2: 430 },
+    { x1: 162, y1: 328, x2: 1440, y2: 328, dashed: true },
+    { x1: 162, y1: 532, x2: 1440, y2: 532, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 98, y: 230, w: 112, h: 400, label: 'CITY HALL STEPS' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 635, y: 0, w: 180, h: 44, dirX: 0, dirY: -1, label: 'EXIT N-1' },
+    { id: 'north_2', x: 1125, y: 0, w: 140, h: 44, dirX: 0, dirY: -1, label: 'EXIT N-2' },
+    { id: 'south_1', x: 575, y: 816, w: 180, h: 44, dirX: 0, dirY: 1, label: 'EXIT S-1' },
+    { id: 'south_2', x: 1145, y: 816, w: 140, h: 44, dirX: 0, dirY: 1, label: 'EXIT S-2' },
+    { id: 'east', x: 1394, y: 226, w: 46, h: 408, dirX: 1, dirY: 0, label: 'EAST EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 340, y: 340, angle: 0 },
+    { x: 340, y: 520, angle: 0 },
+    { x: 250, y: 430, angle: 0 },
+    { x: 250, y: 300, angle: 0 },
+    { x: 250, y: 560, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 290, y: 218 }, { x: 560, y: 218 }, { x: 890, y: 218 }, { x: 1090, y: 218 }, { x: 1320, y: 218 },
+    { x: 290, y: 642 }, { x: 530, y: 642 }, { x: 840, y: 642 }, { x: 1090, y: 642 }, { x: 1320, y: 642 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 495, y: 365 },
+    { type: 'manhole', x: 865, y: 495 },
+    { type: 'manhole', x: 1210, y: 365 },
+    { type: 'arrow', x: 690, y: 328, angle: Math.PI },
+    { type: 'arrow', x: 690, y: 532, angle: 0 },
+    { type: 'arrow', x: 1050, y: 328, angle: Math.PI },
+    { type: 'arrow', x: 1050, y: 532, angle: 0 },
+  ];
+
+  return finalizeMap({
+    id: 'boulevard',
+    name: 'Grand Boulevard',
+    width,
+    height,
+    buildings,
+    props,
+    sidewalks,
+    crosswalks,
+    laneLines,
+    protectedZones,
+    exits,
+    sandboxSpawns,
+    streetlamps,
+    roadDetails,
+  });
+}
+
+function createPlazaMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Four massive corner urban blocks framing an open central plaza
+    { x: 0, y: 0, w: 440, h: 205, label: 'NORTH-WEST ARCADE', roofType: 'slate' },
+    { x: 960, y: 0, w: 480, h: 205, label: 'CONCERT HALL', roofType: 'concrete' },
+    { x: 0, y: 655, w: 440, h: 205, label: 'EXCHANGE HOUSE', roofType: 'concrete' },
+    { x: 960, y: 655, w: 480, h: 205, label: 'METRO TOWER', roofType: 'slate' },
+    // West police staging courthouse facade
+    { x: 0, y: 205, w: 72, h: 450, label: 'COURTHOUSE', roofType: 'civic' },
+  ];
+
+  const props = [
+    // Central octagonal monument / fountain
+    { type: 'fountain', x: 700, y: 430, r: 58 },
+    // Corner plaza stone planters
+    { type: 'planter', x: 470, y: 235, w: 76, h: 26 },
+    { type: 'planter', x: 855, y: 235, w: 76, h: 26 },
+    { type: 'planter', x: 470, y: 598, w: 76, h: 26 },
+    { type: 'planter', x: 855, y: 598, w: 76, h: 26 },
+    // Police vans staged West
+    { type: 'car', x: 165, y: 255, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 165, y: 585, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 440, y: 205, w: 520, h: 450, isPlaza: true },
+    { x: 72, y: 205, w: 368, h: 28 },
+    { x: 72, y: 627, w: 368, h: 28 },
+  ];
+
+  const crosswalks = [
+    { x: 372, y: 233, w: 46, h: 394, vertical: true },
+    { x: 985, y: 233, w: 46, h: 394, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 72, y1: 430, x2: 435, y2: 430 },
+    { x1: 965, y1: 430, x2: 1440, y2: 430 },
+    { x1: 700, y1: 0, x2: 700, y2: 205 },
+    { x1: 700, y1: 655, x2: 700, y2: 860 },
+  ];
+
+  const protectedZones = [
+    { x: 74, y: 245, w: 80, h: 370, label: 'COURTHOUSE FRONT' },
+  ];
+
+  const exits = [
+    { id: 'north', x: 450, y: 0, w: 500, h: 44, dirX: 0, dirY: -1, label: 'NORTH AVE EXIT' },
+    { id: 'south', x: 450, y: 816, w: 500, h: 44, dirX: 0, dirY: 1, label: 'SOUTH AVE EXIT' },
+    { id: 'east', x: 1394, y: 215, w: 46, h: 430, dirX: 1, dirY: 0, label: 'EAST BLVD EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 250, y: 350, angle: 0 },
+    { x: 250, y: 510, angle: 0 },
+    { x: 170, y: 430, angle: 0 },
+    { x: 170, y: 330, angle: 0 },
+    { x: 170, y: 530, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 458, y: 222 }, { x: 942, y: 222 }, { x: 458, y: 638 }, { x: 942, y: 638 },
+    { x: 280, y: 222 }, { x: 280, y: 638 }, { x: 1180, y: 222 }, { x: 1180, y: 638 },
+    { x: 700, y: 325 }, { x: 700, y: 535 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 315, y: 380 },
+    { type: 'manhole', x: 1095, y: 485 },
+    { type: 'arrow', x: 1180, y: 345, angle: Math.PI },
+    { type: 'arrow', x: 1180, y: 515, angle: 0 },
+  ];
+
+  return finalizeMap({
+    id: 'plaza',
+    name: 'Civic Monument Plaza',
+    width,
+    height,
+    buildings,
+    props,
+    sidewalks,
+    crosswalks,
+    laneLines,
+    protectedZones,
+    exits,
+    sandboxSpawns,
+    streetlamps,
+    roadDetails,
+  });
+}
+
+function createEmbassyMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Embassy Compound on North-East / North-Center
+    { x: 540, y: 0, w: 640, h: 120, label: 'EMBASSY CHANCERY', roofType: 'civic' },
+    // Compound perimeter walls with main gate & east alley gap
+    { x: 495, y: 0, w: 45, h: 300, label: 'WEST WALL', roofType: 'wall' },
+    { x: 1180, y: 0, w: 260, h: 300, label: 'CONSULATE ANNEX', roofType: 'slate' },
+    // West city block creating a narrow flank alley
+    { x: 0, y: 0, w: 365, h: 330, label: 'HOTEL DIPLOMAT', roofType: 'concrete' },
+    // Center island block splitting the southern avenue into main avenue + east alley
+    { x: 840, y: 340, w: 145, h: 130, label: 'BANK KIOSK', roofType: 'slate' },
+    // South-West & South-East blocks framing escape streets
+    { x: 0, y: 745, w: 350, h: 115, label: 'TRANSIT HUB', roofType: 'concrete' },
+    { x: 1170, y: 745, w: 270, h: 115, label: 'COMMERCIAL ROW', roofType: 'slate' },
+  ];
+
+  const props = [
+    // Street barriers & planters
+    { type: 'planter', x: 580, y: 365, w: 68, h: 22 },
+    { type: 'car', x: 560, y: 185, w: 54, h: 26, angle: Math.PI * 0.5, color: '#1e3a5f', police: true },
+    { type: 'car', x: 1110, y: 185, w: 54, h: 26, angle: Math.PI * 0.5, color: '#1e3a5f', police: true },
+    { type: 'car', x: 250, y: 520, w: 52, h: 25, angle: 0.25, color: '#475569' },
+    { type: 'car', x: 1090, y: 560, w: 52, h: 25, angle: -0.15, color: '#334155' },
+  ];
+
+  const sidewalks = [
+    { x: 540, y: 120, w: 640, h: 180, isPlaza: true },
+    { x: 0, y: 330, w: 365, h: 26 },
+  ];
+
+  const crosswalks = [
+    { x: 540, y: 400, w: 290, h: 42, vertical: false },
+    { x: 990, y: 400, w: 185, h: 42, vertical: false },
+  ];
+
+  const laneLines = [
+    { x1: 0, y1: 585, x2: 1440, y2: 585 },
+    { x1: 0, y1: 495, x2: 1440, y2: 495, dashed: true },
+    { x1: 690, y1: 300, x2: 690, y2: 860, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 545, y: 124, w: 630, h: 148, label: 'EMBASSY COURTYARD' },
+  ];
+
+  const exits = [
+    { id: 'west_main', x: 0, y: 360, w: 46, h: 380, dirX: -1, dirY: 0, label: 'WEST EXIT' },
+    { id: 'south_main', x: 360, y: 816, w: 800, h: 44, dirX: 0, dirY: 1, label: 'SOUTH BLVD EXIT' },
+    { id: 'east_main', x: 1394, y: 310, w: 46, h: 430, dirX: 1, dirY: 0, label: 'EAST EXIT' },
+    { id: 'nw_alley', x: 370, y: 0, w: 120, h: 40, dirX: 0, dirY: -1, label: 'ALLEY EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 700, y: 305, angle: Math.PI * 0.5 },
+    { x: 1060, y: 320, angle: Math.PI * 0.5 },
+    { x: 855, y: 230, angle: Math.PI * 0.5 },
+    { x: 585, y: 230, angle: Math.PI * 0.5 },
+    { x: 705, y: 215, angle: Math.PI * 0.5 },
+  ];
+
+  const streetlamps = [
+    { x: 140, y: 348 }, { x: 345, y: 348 }, { x: 550, y: 295 }, { x: 830, y: 295 },
+    { x: 1165, y: 295 }, { x: 1320, y: 315 }, { x: 240, y: 730 }, { x: 690, y: 730 },
+    { x: 1185, y: 730 }, { x: 430, y: 155 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 455, y: 540 },
+    { type: 'manhole', x: 965, y: 635 },
+    { type: 'arrow', x: 440, y: 650, angle: 0 },
+    { type: 'arrow', x: 1020, y: 535, angle: Math.PI },
+  ];
+
+  return finalizeMap({
+    id: 'embassy',
+    name: 'Embassy District',
+    width,
+    height,
+    buildings,
+    props,
+    sidewalks,
+    crosswalks,
+    laneLines,
+    protectedZones,
+    exits,
+    sandboxSpawns,
+    streetlamps,
+    roadDetails,
+  });
+}
+
+function finalizeMap(map) {
+  map.streetlamps = map.streetlamps || [];
+  map.roadDetails = map.roadDetails || [];
+  // Build unified solid colliders list
+  map.rectObstacles = [
+    ...map.buildings.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, kind: 'building' })),
+    ...map.props
+      .filter((p) => p.type !== 'fountain')
+      .map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, kind: p.type })),
+  ];
+  map.circleObstacles = map.props
+    .filter((p) => p.type === 'fountain')
+    .map((p) => ({ x: p.x, y: p.y, r: p.r, kind: 'fountain' }));
+
+  // Precompute BFS exit flow field for dispersing crowds
+  map.flowField = computeExitFlowField(map);
+  return map;
+}
+
+/**
+ * Checks whether a point (with margin) is inside any solid map obstacle.
+ */
+export function isBlocked(map, x, y, radius = 6) {
+  if (x < radius || y < radius || x > map.width - radius || y > map.height - radius) {
+    return true;
+  }
+  for (let i = 0; i < map.rectObstacles.length; i++) {
+    const r = map.rectObstacles[i];
+    if (
+      x + radius > r.x &&
+      x - radius < r.x + r.w &&
+      y + radius > r.y &&
+      y - radius < r.y + r.h
+    ) {
+      return true;
+    }
+  }
+  for (let i = 0; i < map.circleObstacles.length; i++) {
+    const c = map.circleObstacles[i];
+    const dx = x - c.x;
+    const dy = y - c.y;
+    const minD = c.r + radius;
+    if (dx * dx + dy * dy < minD * minD) return true;
+  }
+  return false;
+}
+
+/**
+ * Pushes a circular entity cleanly out of any rect/circle obstacle and map bounds.
+ */
+export function resolveMapCollision(map, entity, radius) {
+  let hitWall = false;
+  if (entity.x < radius) { entity.x = radius; hitWall = true; }
+  if (entity.y < radius) { entity.y = radius; hitWall = true; }
+  if (entity.x > map.width - radius) { entity.x = map.width - radius; hitWall = true; }
+  if (entity.y > map.height - radius) { entity.y = map.height - radius; hitWall = true; }
+
+  for (let i = 0; i < map.rectObstacles.length; i++) {
+    const r = map.rectObstacles[i];
+    const cx = Math.max(r.x, Math.min(entity.x, r.x + r.w));
+    const cy = Math.max(r.y, Math.min(entity.y, r.y + r.h));
+    const dx = entity.x - cx;
+    const dy = entity.y - cy;
+    const distSq = dx * dx + dy * dy;
+    if (distSq < radius * radius) {
+      hitWall = true;
+      if (distSq > 0.0001) {
+        const dist = Math.sqrt(distSq);
+        const overlap = radius - dist;
+        entity.x += (dx / dist) * overlap;
+        entity.y += (dy / dist) * overlap;
+      } else {
+        // Inside rectangle: push out toward nearest edge
+        const left = Math.abs(entity.x - r.x);
+        const right = Math.abs(r.x + r.w - entity.x);
+        const top = Math.abs(entity.y - r.y);
+        const bottom = Math.abs(r.y + r.h - entity.y);
+        const m = Math.min(left, right, top, bottom);
+        if (m === left) entity.x = r.x - radius;
+        else if (m === right) entity.x = r.x + r.w + radius;
+        else if (m === top) entity.y = r.y - radius;
+        else entity.y = r.y + r.h + radius;
+      }
+    }
+  }
+
+  for (let i = 0; i < map.circleObstacles.length; i++) {
+    const c = map.circleObstacles[i];
+    const dx = entity.x - c.x;
+    const dy = entity.y - c.y;
+    const distSq = dx * dx + dy * dy;
+    const minD = c.r + radius;
+    if (distSq < minD * minD) {
+      hitWall = true;
+      const dist = Math.sqrt(distSq) || 0.01;
+      const overlap = minD - dist;
+      entity.x += (dx / dist) * overlap;
+      entity.y += (dy / dist) * overlap;
+    }
+  }
+  return hitWall;
+}
+
+/**
+ * Checks if a line segment intersects any solid building (used for projectiles & LOS).
+ */
+export function hasLineOfSight(map, x1, y1, x2, y2) {
+  const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 22);
+  if (steps <= 1) return true;
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const px = x1 + (x2 - x1) * t;
+    const py = y1 + (y2 - y1) * t;
+    for (let j = 0; j < map.buildings.length; j++) {
+      const b = map.buildings[j];
+      if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * Computes a multi-source BFS flow field leading from any open street tile
+ * toward the nearest Escape Exit.
+ */
+function computeExitFlowField(map) {
+  const cell = WORLD.CELL_SIZE;
+  const cols = Math.ceil(map.width / cell);
+  const rows = Math.ceil(map.height / cell);
+  const total = cols * rows;
+
+  const blocked = new Uint8Array(total);
+  const dist = new Int32Array(total).fill(999999);
+  const dirX = new Float32Array(total);
+  const dirY = new Float32Array(total);
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const wx = c * cell + cell * 0.5;
+      const wy = r * cell + cell * 0.5;
+      if (isBlocked(map, wx, wy, 5)) {
+        blocked[r * cols + c] = 1;
+      }
+    }
+  }
+
+  const queue = [];
+  let head = 0;
+
+  // Seed exit zones
+  for (const ex of map.exits) {
+    const c0 = Math.max(0, Math.floor(ex.x / cell));
+    const c1 = Math.min(cols - 1, Math.floor((ex.x + ex.w) / cell));
+    const r0 = Math.max(0, Math.floor(ex.y / cell));
+    const r1 = Math.min(rows - 1, Math.floor((ex.y + ex.h) / cell));
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const idx = r * cols + c;
+        if (!blocked[idx] && dist[idx] !== 0) {
+          dist[idx] = 0;
+          dirX[idx] = ex.dirX;
+          dirY[idx] = ex.dirY;
+          queue.push(idx);
+        }
+      }
+    }
+  }
+
+  const dirs = [
+    [1, 0], [-1, 0], [0, 1], [0, -1],
+    [1, 1], [1, -1], [-1, 1], [-1, -1],
+  ];
+
+  while (head < queue.length) {
+    const cur = queue[head++];
+    const cr = Math.floor(cur / cols);
+    const cc = cur % cols;
+    const curD = dist[cur];
+
+    for (let k = 0; k < 4; k++) {
+      const nc = cc + dirs[k][0];
+      const nr = cr + dirs[k][1];
+      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+      const nIdx = nr * cols + nc;
+      if (blocked[nIdx] || dist[nIdx] <= curD + 1) continue;
+      dist[nIdx] = curD + 1;
+      queue.push(nIdx);
+    }
+  }
+
+  // Compute smooth gradient vector per cell
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = r * cols + c;
+      if (blocked[idx] || dist[idx] === 0) continue;
+      let bestD = dist[idx];
+      let bx = 0;
+      let by = 0;
+      for (let k = 0; k < dirs.length; k++) {
+        const nc = c + dirs[k][0];
+        const nr = r + dirs[k][1];
+        if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+        const nIdx = nr * cols + nc;
+        if (!blocked[nIdx] && dist[nIdx] < bestD) {
+          bestD = dist[nIdx];
+          bx = dirs[k][0];
+          by = dirs[k][1];
+        }
+      }
+      const len = Math.hypot(bx, by) || 1;
+      dirX[idx] = bx / len;
+      dirY[idx] = by / len;
+    }
+  }
+
+  return { cell, cols, rows, dist, dirX, dirY };
+}
+
+export function sampleExitFlow(map, x, y) {
+  const ff = map.flowField;
+  const c = Math.max(0, Math.min(ff.cols - 1, Math.floor(x / ff.cell)));
+  const r = Math.max(0, Math.min(ff.rows - 1, Math.floor(y / ff.cell)));
+  const idx = r * ff.cols + c;
+  return { dx: ff.dirX[idx], dy: ff.dirY[idx], dist: ff.dist[idx] };
+}
+
+export function isInExitZone(map, x, y) {
+  for (let i = 0; i < map.exits.length; i++) {
+    const ex = map.exits[i];
+    if (x >= ex.x && x <= ex.x + ex.w && y >= ex.y && y <= ex.y + ex.h) {
+      return ex;
+    }
+  }
+  return null;
+}
+
+export function isInProtectedZone(map, x, y) {
+  for (let i = 0; i < map.protectedZones.length; i++) {
+    const z = map.protectedZones[i];
+    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) {
+      return z;
+    }
+  }
+  return null;
+}

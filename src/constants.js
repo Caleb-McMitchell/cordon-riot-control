@@ -1,0 +1,267 @@
+// Core simulation constants, unit archetypes, and formation geometries
+
+export const WORLD = {
+  CELL_SIZE: 28,
+  UNIT_RADIUS: 8.5,
+  CROWD_RADIUS: 7.2,
+  VEHICLE_HALF_LEN: 26,
+  VEHICLE_HALF_WID: 14,
+};
+
+export const SQUAD_COLORS = [
+  '#38bdf8', // Alpha - Tactical Cyan
+  '#60a5fa', // Bravo - Steel Blue
+  '#34d399', // Charlie - Snatch Emerald
+  '#fbbf24', // Delta - Grenadier Amber
+  '#a78bfa', // Echo - Heavy Support Slate-Violet (vehicle callsign swatch)
+];
+
+export const FORMATIONS = {
+  line: {
+    id: 'line',
+    label: 'Line',
+    key: 'Q',
+    speedMult: 0.88,
+    pushMult: 1.4,
+    deflectSide: 0,
+    shieldArc: Math.PI * 0.72,
+    description: 'Interlocking shield wall — blocks avenues and pushes straight back.',
+  },
+  wedge: {
+    id: 'wedge',
+    label: 'Wedge',
+    key: 'W',
+    speedMult: 1.0,
+    pushMult: 1.55,
+    deflectSide: 0,
+    splitForce: 1.65,
+    shieldArc: Math.PI * 0.8,
+    description: 'V-chevron — slices through dense crowds to split them apart.',
+  },
+  echelon_left: {
+    id: 'echelon_left',
+    label: 'Ech-L',
+    key: 'E',
+    speedMult: 0.9,
+    pushMult: 1.25,
+    deflectSide: -1,
+    shieldArc: Math.PI * 0.75,
+    description: 'Angled left — herds crowds toward left-hand side exits.',
+  },
+  echelon_right: {
+    id: 'echelon_right',
+    label: 'Ech-R',
+    key: 'R',
+    speedMult: 0.9,
+    pushMult: 1.25,
+    deflectSide: 1,
+    shieldArc: Math.PI * 0.75,
+    description: 'Angled right — herds crowds toward right-hand side exits.',
+  },
+  box: {
+    id: 'box',
+    label: 'Box',
+    key: 'T',
+    speedMult: 0.65,
+    pushMult: 1.2,
+    deflectSide: 0,
+    shieldArc: Math.PI * 2,
+    description: '360° perimeter — immune to flanking, holds ground under pressure.',
+  },
+};
+
+export const SQUAD_TYPES = {
+  shield: {
+    id: 'shield',
+    roleLabel: 'SHIELD',
+    memberCount: 6,
+    baseSpeed: 64,
+    maxHp: 120,
+    canChangeFormation: true,
+    defaultFormation: 'line',
+    abilities: [
+      {
+        id: 'brace',
+        name: 'Shield Surge',
+        key: 'F',
+        glyph: '⛨',
+        targeted: false,
+        cooldown: 11,
+        duration: 4.5,
+        desc: 'Lock shields & surge forward — +65% push force & impact resistance for 4.5s.',
+      },
+    ],
+  },
+  snatch: {
+    id: 'snatch',
+    roleLabel: 'SNATCH',
+    memberCount: 4,
+    baseSpeed: 98,
+    maxHp: 85,
+    canChangeFormation: false,
+    defaultFormation: 'wedge',
+    abilities: [
+      {
+        id: 'snatch_arrest',
+        name: 'Arrest Target',
+        key: 'F',
+        glyph: '⛓',
+        targeted: true,
+        range: 340,
+        cooldown: 5,
+        desc: 'Sprint directly to a targeted Instigator or Rioter to detain & extract them.',
+      },
+    ],
+  },
+  grenadier: {
+    id: 'grenadier',
+    roleLabel: 'GRENADIER',
+    memberCount: 3,
+    baseSpeed: 76,
+    maxHp: 80,
+    canChangeFormation: false,
+    defaultFormation: 'line',
+    abilities: [
+      {
+        id: 'tear_gas',
+        name: 'Tear Gas',
+        key: 'F',
+        glyph: '☁',
+        targeted: true,
+        range: 340,
+        radius: 86,
+        cooldown: 9,
+        maxAmmo: 5,
+        desc: 'CS gas cloud (13s) — clears rioters fast, but gassing peaceful crowds tanks Public Opinion.',
+      },
+      {
+        id: 'flashbang',
+        name: 'Flashbang',
+        key: 'G',
+        glyph: '✦',
+        targeted: true,
+        range: 300,
+        radius: 68,
+        cooldown: 7,
+        maxAmmo: 6,
+        desc: 'Stuns nearby crowd for 3.6s — ideal setup for a Snatch Squad extraction.',
+      },
+    ],
+  },
+  water_cannon: {
+    id: 'water_cannon',
+    roleLabel: 'WATER TRUCK',
+    memberCount: 1,
+    baseSpeed: 72,
+    maxHp: 320,
+    isVehicle: true,
+    canChangeFormation: false,
+    defaultFormation: 'line',
+    abilities: [
+      {
+        id: 'water_jet',
+        name: 'Water Jet',
+        key: 'F',
+        glyph: '≈',
+        targeted: true,
+        range: 250,
+        cooldown: 1.5,
+        desc: 'Aim high-pressure water stream (extinguishes fires & knocks back surges). Click again to stop.',
+      },
+    ],
+  },
+};
+
+export const CROWD_STATE = {
+  PEACEFUL: 'peaceful',
+  RIOTER: 'rioter',
+  INSTIGATOR: 'instigator',
+  DISPERSING: 'dispersing',
+  ARRESTED: 'arrested',
+};
+
+export const CROWD_COLORS = {
+  peaceful: '#60a5fa',
+  agitated: '#fbbf24',
+  rioter: '#f97316',
+  instigator: '#ef4444',
+  dispersing: '#94a3b8',
+};
+
+/**
+ * Returns local-space (forward = +x, right = +y) offsets & relative facing
+ * for each officer in a squad formation.
+ */
+export function getFormationSlots(formationId, count, isVehicle = false) {
+  if (isVehicle || count === 1) {
+    return [{ lx: 0, ly: 0, relAngle: 0 }];
+  }
+
+  const spacing = 22;
+  const slots = [];
+
+  if (formationId === 'line') {
+    const half = (count - 1) / 2;
+    for (let i = 0; i < count; i++) {
+      slots.push({ lx: 0, ly: (i - half) * spacing, relAngle: 0 });
+    }
+    return slots;
+  }
+
+  if (formationId === 'wedge') {
+    // Tip officer(s) forward, flanks swept backward in V
+    slots.push({ lx: 18, ly: 0, relAngle: 0 });
+    let rank = 1;
+    let placed = 1;
+    while (placed < count) {
+      if (placed < count) {
+        slots.push({
+          lx: 18 - rank * 16,
+          ly: -rank * 18,
+          relAngle: -0.35,
+        });
+        placed++;
+      }
+      if (placed < count) {
+        slots.push({
+          lx: 18 - rank * 16,
+          ly: rank * 18,
+          relAngle: 0.35,
+        });
+        placed++;
+      }
+      rank++;
+    }
+    return slots;
+  }
+
+  if (formationId === 'echelon_left' || formationId === 'echelon_right') {
+    const dir = formationId === 'echelon_left' ? -1 : 1;
+    const half = (count - 1) / 2;
+    for (let i = 0; i < count; i++) {
+      const idx = i - half;
+      // Diagonal line tilted 38 degrees so crowd slides toward the dir side
+      slots.push({
+        lx: -idx * dir * 15,
+        ly: idx * 18,
+        relAngle: dir * 0.42,
+      });
+    }
+    return slots;
+  }
+
+  if (formationId === 'box') {
+    const radius = count <= 4 ? 17 : 23;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      slots.push({
+        lx: Math.cos(a) * radius,
+        ly: Math.sin(a) * radius,
+        relAngle: a,
+      });
+    }
+    return slots;
+  }
+
+  return getFormationSlots('line', count, false);
+}

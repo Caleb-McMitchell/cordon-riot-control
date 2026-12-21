@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CORDON — Tactical Riot Control</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1015'/><polygon points='16,5 27,16 16,27 5,16' fill='%2338bdf8'/></svg>" />
+  <meta name="description" content="Top-down tactical riot control game inspired by Door Kickers. Command shield formations, snatch squads, grenadiers, and water cannons while managing crowd psychology and public opinion." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- TOP TACTICAL HUD -->
+    <header id="top-hud" class="top-hud">
+      <div class="hud-left">
+        <button id="btn-missions" class="hud-brand" title="Mission Select &amp; Sandbox">
+          <span class="brand-mark"></span>
+          <span class="brand-text">CORDON</span>
+        </button>
+        <div class="mission-pill">
+          <span id="hud-mission-name" class="mission-name">01 // BOULEVARD PUSH</span>
+          <span id="hud-mission-timer" class="mono-val">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-block" title="Percentage of crowd peacefully dispersed or detained">
+          <div class="metric-header">
+            <span class="metric-label">DISPERSED</span>
+            <span id="val-dispersed" class="metric-value mono-val">0%</span>
+          </div>
+          <div class="metric-bar"><div id="bar-dispersed" class="metric-fill fill-cyan" style="width: 0%"></div></div>
+        </div>
+
+        <div class="metric-block" title="Public approval — drops if excessive force hits peaceful protesters">
+          <div class="metric-header">
+            <span class="metric-label">OPINION</span>
+            <span id="val-opinion" class="metric-value mono-val">85%</span>
+          </div>
+          <div class="metric-bar"><div id="bar-opinion" class="metric-fill fill-emerald" style="width: 85%"></div></div>
+        </div>
+
+        <div class="metric-block" title="Overall crowd agitation and riot intensity">
+          <div class="metric-header">
+            <span class="metric-label">ESCALATION</span>
+            <span id="val-escalation" class="metric-value mono-val">LOW</span>
+          </div>
+          <div class="metric-bar"><div id="bar-escalation" class="metric-fill fill-amber" style="width: 20%"></div></div>
+        </div>
+
+        <div class="metric-counters">
+          <div class="counter-chip" title="Instigators detained">
+            <span class="counter-dot dot-red"></span>
+            <span class="counter-label">INSTIG.</span>
+            <span id="val-instigators" class="mono-val">0/2</span>
+          </div>
+          <div class="counter-chip" title="Active officers remaining">
+            <span class="counter-dot dot-blue"></span>
+            <span class="counter-label">OFFICERS</span>
+            <span id="val-officers" class="mono-val">16/16</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-pause" class="ctrl-btn ctrl-pause" title="Pause / Resume Tactical Planning (Space)">
+          <span id="pause-icon">⏸</span>
+          <span id="pause-label">PAUSE</span>
+          <kbd>SPACE</kbd>
+        </button>
+        <button id="btn-speed" class="ctrl-btn" title="Toggle Game Speed (Tab)">
+          <span id="speed-label" class="mono-val">1.0×</span>
+        </button>
+        <button id="btn-restart" class="ctrl-btn icon-only" title="Restart Mission (Backspace)">↺</button>
+        <div class="audio-ctrl" title="Master Audio Volume">
+          <button id="btn-mute" class="ctrl-btn icon-only" title="Toggle Audio">🔊</button>
+          <input id="vol-slider" class="vol-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
+        </div>
+        <button id="btn-help" class="ctrl-btn icon-only" title="Controls &amp; Tactics Guide">?</button>
+      </div>
+    </header>
+
+    <!-- MAIN CANVAS VIEWPORT -->
+    <main id="viewport" class="viewport">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- PAUSE BANNER -->
+      <div id="pause-banner" class="pause-banner hidden">
+        <span class="pause-dot"></span>
+        <span>TACTICAL PAUSE · L-DRAG PATH · R-DRAG FACING</span>
+        <kbd>SPACE TO EXECUTE</kbd>
+      </div>
+
+      <!-- TARGETING BANNER -->
+      <div id="target-banner" class="target-banner hidden">
+        <span id="target-banner-text">SELECT TARGET LOCATION — LEFT CLICK TO DEPLOY · RIGHT CLICK / ESC TO CANCEL</span>
+      </div>
+
+      <!-- TACTICAL ADVISOR / RADIO FEED -->
+      <aside id="radio-feed" class="radio-feed" aria-live="polite"></aside>
+
+      <!-- OBJECTIVE TRACKER -->
+      <aside id="objective-box" class="objective-box">
+        <div class="obj-title">MISSION OBJECTIVES</div>
+        <ul id="objective-list" class="obj-list"></ul>
+      </aside>
+
+      <!-- ZOOM / VIEW CONTROLS -->
+      <div class="camera-controls">
+        <button id="btn-zoom-in" class="cam-btn" title="Zoom In">+</button>
+        <button id="btn-zoom-out" class="cam-btn" title="Zoom Out">−</button>
+        <button id="btn-cam-reset" class="cam-btn" title="Reset Camera (C)">⌖</button>
+      </div>
+    </main>
+
+    <!-- BOTTOM TACTICAL COMMAND BAR -->
+    <footer id="bottom-hud" class="bottom-hud">
+      <div id="squad-roster" class="squad-roster"></div>
+
+      <div class="command-divider"></div>
+
+      <div id="formation-panel" class="command-panel">
+        <div class="panel-heading">FORMATION</div>
+        <div id="formation-buttons" class="btn-row">
+          <button class="tac-btn" data-formation="line" title="Wide shield wall — blocks &amp; pushes straight back">
+            <span class="tac-glyph">━━━</span>
+            <span class="tac-name">Line</span>
+            <kbd>Q</kbd>
+          </button>
+          <button class="tac-btn" data-formation="wedge" title="V-chevron — slices through crowds to split &amp; penetrate">
+            <span class="tac-glyph">▲</span>
+            <span class="tac-name">Wedge</span>
+            <kbd>W</kbd>
+          </button>
+          <button class="tac-btn" data-formation="echelon_left" title="Angled wall — funnels crowds toward left exits">
+            <span class="tac-glyph">╲</span>
+            <span class="tac-name">Ech-L</span>
+            <kbd>E</kbd>
+          </button>
+          <button class="tac-btn" data-formation="echelon_right" title="Angled wall — funnels crowds toward right exits">
+            <span class="tac-glyph">╱</span>
+            <span class="tac-name">Ech-R</span>
+            <kbd>R</kbd>
+          </button>
+          <button class="tac-btn" data-formation="box" title="360° perimeter — immune to flanking, holds ground">
+            <span class="tac-glyph">▣</span>
+            <span class="tac-name">Box</span>
+            <kbd>T</kbd>
+          </button>
+        </div>
+      </div>
+
+      <div class="command-divider"></div>
+
+      <div id="ability-panel" class="command-panel">
+        <div class="panel-heading">TACTICAL TOOLS</div>
+        <div id="ability-buttons" class="btn-row"></div>
+      </div>
+
+      <div class="controls-hint">
+        <span><kbd>L-Drag</kbd> Draw Path</span>
+        <span><kbd>R-Drag</kbd> / <kbd>Shift+Drag</kbd> Set Facing</span>
+        <span><kbd>1-5</kbd> Squads</span>
+        <span><kbd>Arrows</kbd> Pan · <kbd>Scroll</kbd> Zoom</span>
+      </div>
+    </footer>
+
+    <!-- MISSION SELECT / START MODAL -->
+    <div id="modal-missions" class="modal-backdrop">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">PUBLIC ORDER COMMAND // TACTICAL SIMULATION</div>
+            <h1 class="modal-title">CORDON</h1>
+          </div>
+          <button id="btn-close-missions" class="modal-close hidden" title="Return to active mission">✕</button>
+        </div>
+
+        <p class="modal-intro">
+          Direct specialized riot control squads in real-time-with-pause urban operations. Use formations to guide crowds toward exits, extract instigators with snatch teams, and keep public opinion intact by avoiding excessive force on peaceful demonstrators.
+        </p>
+
+        <div class="mission-grid" id="mission-cards"></div>
+
+        <!-- SANDBOX CONFIG -->
+        <div id="sandbox-config" class="sandbox-panel hidden">
+          <div class="sandbox-header">
+            <span class="panel-heading">SANDBOX CONFIGURATION</span>
+            <button id="btn-sandbox-back" class="secondary-btn small">← Back to Missions</button>
+          </div>
+          <div class="sandbox-grid">
+            <label class="field">
+              <span>Urban Map</span>
+              <select id="sb-map">
+                <option value="boulevard">01 — Grand Boulevard</option>
+                <option value="plaza">02 — Civic Monument Plaza</option>
+                <option value="embassy">03 — Embassy District</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Time of Day</span>
+              <select id="sb-tod">
+                <option value="day">Overcast Afternoon</option>
+                <option value="dusk">Golden Dusk</option>
+                <option value="night">Night Ops (Lights &amp; Strobes)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Crowd Size: <strong id="sb-crowd-val">80</strong></span>
+              <input id="sb-crowd" type="range" min="40" max="140" step="10" value="80" />
+            </label>
+            <label class="field">
+              <span>Initial Rioters: <strong id="sb-rioter-val">30%</strong></span>
+              <input id="sb-rioter" type="range" min="10" max="70" step="5" value="30" />
+            </label>
+            <label class="field">
+              <span>Instigators: <strong id="sb-instigator-val">3</strong></span>
+              <input id="sb-instigator" type="range" min="1" max="6" step="1" value="3" />
+            </label>
+            <label class="field">
+              <span>Shield Squads: <strong id="sb-shield-val">2</strong></span>
+              <input id="sb-shield" type="range" min="1" max="3" step="1" value="2" />
+            </label>
+            <label class="field">
+              <span>Snatch Squads: <strong id="sb-snatch-val">1</strong></span>
+              <input id="sb-snatch" type="range" min="0" max="2" step="1" value="1" />
+            </label>
+            <label class="field">
+              <span>Grenadier Teams: <strong id="sb-grenadier-val">1</strong></span>
+              <input id="sb-grenadier" type="range" min="0" max="2" step="1" value="1" />
+            </label>
+            <label class="field">
+              <span>Water Cannons: <strong id="sb-water-val">1</strong></span>
+              <input id="sb-water" type="range" min="0" max="2" step="1" value="1" />
+            </label>
+          </div>
+          <div class="sandbox-actions">
+            <button id="btn-launch-sandbox" class="primary-btn">DEPLOY SANDBOX OPERATION</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEBRIEFING MODAL (VICTORY / FAILURE) -->
+    <div id="modal-debrief" class="modal-backdrop hidden">
+      <div class="modal-card modal-debrief">
+        <div class="modal-kicker" id="debrief-kicker">OPERATION COMPLETE</div>
+        <h2 class="modal-title" id="debrief-title">ORDER RESTORED</h2>
+        <div class="stars-row" id="debrief-stars"></div>
+        <p id="debrief-summary" class="debrief-summary"></p>
+
+        <div class="debrief-stats" id="debrief-stats"></div>
+
+        <div class="debrief-actions">
+          <button id="btn-debrief-retry" class="secondary-btn">REPLAY OPERATION</button>
+          <button id="btn-debrief-next" class="primary-btn">NEXT OPERATION →</button>
+          <button id="btn-debrief-menu" class="secondary-btn">MISSION SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TACTICS & CONTROLS HELP MODAL -->
+    <div id="modal-help" class="modal-backdrop hidden">
+      <div class="modal-card modal-help">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">FIELD MANUAL // CROWD CONTROL DOCTRINE</div>
+            <h2 class="modal-title">CONTROLS &amp; TACTICS</h2>
+          </div>
+          <button id="btn-close-help" class="modal-close">✕</button>
+        </div>
+        <div class="help-columns">
+          <div class="help-section">
+            <h3>COMMAND CONTROLS</h3>
+            <ul>
+              <li><strong>Left-Click Squad (or 1–5)</strong> — Select squad.</li>
+              <li><strong>Left-Drag</strong> — Draw a custom movement path (Door Kickers style).</li>
+              <li><strong>Right-Drag (or Shift+Left-Drag)</strong> — Position &amp; rotate formation facing with ghost preview.</li>
+              <li><strong>Q / W / E / R / T</strong> — Switch Shield Squad formation (Line, Wedge, Echelon L/R, Box).</li>
+              <li><strong>F / G</strong> — Activate selected squad's tactical tool (Brace, Snatch Arrest, Tear Gas, Flashbang, Water Jet).</li>
+              <li><strong>Space</strong> — Pause/Resume anytime to issue coordinated orders.</li>
+              <li><strong>Arrows / Middle-Drag / Scroll</strong> — Pan &amp; zoom camera (<kbd>C</kbd> resets view).</li>
+            </ul>
+          </div>
+          <div class="help-section">
+            <h3>CROWD PSYCHOLOGY</h3>
+            <ul>
+              <li><strong>Leave Escape Exits Open</strong> — Crowds pushed toward green exits disperse cleanly. Trapping peaceful crowds ("kettling") causes panic and radicalization.</li>
+              <li><strong>Watch Public Opinion</strong> — Tear gas, flashbangs, or water cannons hitting <em>Peaceful Protesters</em> (blue) turn them into Rioters and slash Public Opinion.</li>
+              <li><strong>Cut the Head Off</strong> — <em>Instigators</em> (red pulsing ring) radicalize nearby citizens. Punch a <strong>Wedge</strong> in and send your <strong>Snatch Squad</strong> to arrest them!</li>
+              <li><strong>Water Cannon</strong> — High-pressure knockback against violent surges and the only unit that extinguishes <strong>Molotov fires</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

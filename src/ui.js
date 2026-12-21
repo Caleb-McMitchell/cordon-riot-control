@@ -1,0 +1,521 @@
+import { FORMATIONS, CROWD_STATE } from './constants.js';
+import { MISSION_CATALOG, buildSandboxMission } from './maps.js';
+import { canUseAbility } from './squads.js';
+
+const STORAGE_KEY = 'cordon_best_stars_v1';
+
+export class TacticalUI {
+  constructor(engine) {
+    this.engine = engine;
+    this.bestStars = this.loadBestStars();
+    this.currentMission = null;
+    this.radioCounter = 0;
+
+    this.els = {
+      missionName: document.getElementById('hud-mission-name'),
+      missionTimer: document.getElementById('hud-mission-timer'),
+      valDispersed: document.getElementById('val-dispersed'),
+      barDispersed: document.getElementById('bar-dispersed'),
+      valOpinion: document.getElementById('val-opinion'),
+      barOpinion: document.getElementById('bar-opinion'),
+      valEscalation: document.getElementById('val-escalation'),
+      barEscalation: document.getElementById('bar-escalation'),
+      valInstigators: document.getElementById('val-instigators'),
+      valOfficers: document.getElementById('val-officers'),
+
+      btnMissions: document.getElementById('btn-missions'),
+      btnCloseMissions: document.getElementById('btn-close-missions'),
+      btnPause: document.getElementById('btn-pause'),
+      pauseIcon: document.getElementById('pause-icon'),
+      pauseLabel: document.getElementById('pause-label'),
+      btnSpeed: document.getElementById('btn-speed'),
+      speedLabel: document.getElementById('speed-label'),
+      btnRestart: document.getElementById('btn-restart'),
+      btnMute: document.getElementById('btn-mute'),
+      btnHelp: document.getElementById('btn-help'),
+
+      pauseBanner: document.getElementById('pause-banner'),
+      targetBanner: document.getElementById('target-banner'),
+      targetBannerText: document.getElementById('target-banner-text'),
+      radioFeed: document.getElementById('radio-feed'),
+      objectiveList: document.getElementById('objective-list'),
+
+      squadRoster: document.getElementById('squad-roster'),
+      formationPanel: document.getElementById('formation-panel'),
+      formationButtons: document.getElementById('formation-buttons'),
+      abilityButtons: document.getElementById('ability-buttons'),
+
+      modalMissions: document.getElementById('modal-missions'),
+      missionCards: document.getElementById('mission-cards'),
+      sandboxConfig: document.getElementById('sandbox-config'),
+      btnSandboxBack: document.getElementById('btn-sandbox-back'),
+      btnLaunchSandbox: document.getElementById('btn-launch-sandbox'),
+
+      modalDebrief: document.getElementById('modal-debrief'),
+      debriefKicker: document.getElementById('debrief-kicker'),
+      debriefTitle: document.getElementById('debrief-title'),
+      debriefStars: document.getElementById('debrief-stars'),
+      debriefSummary: document.getElementById('debrief-summary'),
+      debriefStats: document.getElementById('debrief-stats'),
+      btnDebriefRetry: document.getElementById('btn-debrief-retry'),
+      btnDebriefNext: document.getElementById('btn-debrief-next'),
+      btnDebriefMenu: document.getElementById('btn-debrief-menu'),
+
+      modalHelp: document.getElementById('modal-help'),
+      btnCloseHelp: document.getElementById('btn-close-help'),
+
+      btnZoomIn: document.getElementById('btn-zoom-in'),
+      btnZoomOut: document.getElementById('btn-zoom-out'),
+      btnCamReset: document.getElementById('btn-cam-reset'),
+    };
+
+    this.bindEvents();
+    this.renderMissionCatalog();
+  }
+
+  loadBestStars() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  saveBestStar(missionId, stars) {
+    if (!missionId || missionId === 'sandbox') return;
+    if ((this.bestStars[missionId] || 0) < stars) {
+      this.bestStars[missionId] = stars;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.bestStars));
+      } catch {
+        // Ignore storage errors
+      }
+      this.renderMissionCatalog();
+    }
+  }
+
+  bindEvents() {
+    this.els.btnPause.addEventListener('click', () => this.engine.togglePause());
+    this.els.btnSpeed.addEventListener('click', () => this.engine.toggleSpeed());
+    this.els.btnRestart.addEventListener('click', () => {
+      if (this.currentMission) {
+        this.els.modalDebrief.classList.add('hidden');
+        this.launchMission(this.currentMission);
+      }
+    });
+    this.els.btnMute.addEventListener('click', () => {
+      const muted = this.engine.audio.toggleMute();
+      this.els.btnMute.textContent = muted ? '🔇' : '🔊';
+    });
+
+    const volSlider = document.getElementById('vol-slider');
+    if (volSlider) {
+      volSlider.addEventListener('input', () => {
+        const v = parseInt(volSlider.value, 10) / 100;
+        this.engine.audio.unlock();
+        this.engine.audio.setVolume(v);
+        this.els.btnMute.textContent = v <= 0.01 ? '🔇' : '🔊';
+      });
+    }
+
+    this.els.btnMissions.addEventListener('click', () => this.openMissionMenu(true));
+    this.els.btnCloseMissions.addEventListener('click', () => {
+      this.els.modalMissions.classList.add('hidden');
+    });
+
+    this.els.btnHelp.addEventListener('click', () => {
+      this.els.modalHelp.classList.remove('hidden');
+    });
+    this.els.btnCloseHelp.addEventListener('click', () => {
+      this.els.modalHelp.classList.add('hidden');
+    });
+
+    this.els.btnZoomIn.addEventListener('click', () => this.engine.zoomBy(1.18));
+    this.els.btnZoomOut.addEventListener('click', () => this.engine.zoomBy(0.84));
+    this.els.btnCamReset.addEventListener('click', () => this.engine.resetCamera());
+
+    // Formation buttons
+    this.els.formationButtons.querySelectorAll('.tac-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.engine.setFormation(btn.dataset.formation);
+      });
+    });
+
+    // Sandbox sliders live readouts
+    const sliderBindings = [
+      ['sb-crowd', 'sb-crowd-val', (v) => v],
+      ['sb-rioter', 'sb-rioter-val', (v) => `${v}%`],
+      ['sb-instigator', 'sb-instigator-val', (v) => v],
+      ['sb-shield', 'sb-shield-val', (v) => v],
+      ['sb-snatch', 'sb-snatch-val', (v) => v],
+      ['sb-grenadier', 'sb-grenadier-val', (v) => v],
+      ['sb-water', 'sb-water-val', (v) => v],
+    ];
+    for (const [inputId, outId, fmt] of sliderBindings) {
+      const inp = document.getElementById(inputId);
+      const out = document.getElementById(outId);
+      inp.addEventListener('input', () => {
+        out.textContent = fmt(inp.value);
+      });
+    }
+
+    this.els.btnSandboxBack.addEventListener('click', () => {
+      this.els.sandboxConfig.classList.add('hidden');
+      this.els.missionCards.classList.remove('hidden');
+    });
+
+    this.els.btnLaunchSandbox.addEventListener('click', () => {
+      const cfg = {
+        mapId: document.getElementById('sb-map').value,
+        timeOfDay: document.getElementById('sb-tod')?.value || 'day',
+        crowdTotal: parseInt(document.getElementById('sb-crowd').value, 10),
+        rioterRatio: parseInt(document.getElementById('sb-rioter').value, 10) / 100,
+        instigators: parseInt(document.getElementById('sb-instigator').value, 10),
+        shieldCount: parseInt(document.getElementById('sb-shield').value, 10),
+        snatchCount: parseInt(document.getElementById('sb-snatch').value, 10),
+        grenadierCount: parseInt(document.getElementById('sb-grenadier').value, 10),
+        waterCount: parseInt(document.getElementById('sb-water').value, 10),
+      };
+      const mission = buildSandboxMission(cfg);
+      this.launchMission(mission);
+    });
+
+    // Debrief buttons
+    this.els.btnDebriefRetry.addEventListener('click', () => {
+      this.els.modalDebrief.classList.add('hidden');
+      if (this.currentMission) this.launchMission(this.currentMission);
+    });
+    this.els.btnDebriefMenu.addEventListener('click', () => {
+      this.els.modalDebrief.classList.add('hidden');
+      this.openMissionMenu(false);
+    });
+    this.els.btnDebriefNext.addEventListener('click', () => {
+      this.els.modalDebrief.classList.add('hidden');
+      const idx = MISSION_CATALOG.findIndex((m) => m.id === this.currentMission?.id);
+      if (idx >= 0 && idx + 1 < MISSION_CATALOG.length) {
+        this.launchMission(MISSION_CATALOG[idx + 1]);
+      } else {
+        this.openMissionMenu(false);
+      }
+    });
+  }
+
+  openMissionMenu(canReturn) {
+    this.renderMissionCatalog();
+    this.els.sandboxConfig.classList.add('hidden');
+    this.els.missionCards.classList.remove('hidden');
+    this.els.btnCloseMissions.classList.toggle('hidden', !canReturn || !this.currentMission);
+    this.els.modalMissions.classList.remove('hidden');
+    if (this.engine.state && !this.engine.state.paused) {
+      this.engine.togglePause();
+    }
+  }
+
+  renderMissionCatalog() {
+    const container = this.els.missionCards;
+    container.innerHTML = '';
+
+    for (const m of MISSION_CATALOG) {
+      const earned = this.bestStars[m.id] || 0;
+      const starHtml = [1, 2, 3]
+        .map((n) => (n <= earned ? '★' : '<span class="star-off">★</span>'))
+        .join('');
+
+      const card = document.createElement('button');
+      card.className = 'mission-card';
+      card.id = `btn-mission-${m.id}`;
+      card.innerHTML = `
+        <div class="mission-card-head">
+          <span class="mission-code">${m.code} // ${m.subtitle.toUpperCase()}</span>
+          <span class="mission-stars">${starHtml}</span>
+        </div>
+        <h3>${m.title}</h3>
+        <p>${m.description}</p>
+        <div class="mission-tags">
+          ${m.tags.map((t) => `<span class="mission-tag">${t}</span>`).join('')}
+        </div>
+      `;
+      card.addEventListener('click', () => this.launchMission(m));
+      container.appendChild(card);
+    }
+
+    // 4th card: Sandbox Mode
+    const sbCard = document.createElement('button');
+    sbCard.className = 'mission-card';
+    sbCard.id = 'btn-mission-sandbox';
+    sbCard.innerHTML = `
+      <div class="mission-card-head">
+        <span class="mission-code">FREEPLAY // CUSTOM EXERCISE</span>
+        <span class="mission-stars">⚙</span>
+      </div>
+      <h3>Sandbox Mode</h3>
+      <p>Choose any urban map, customize crowd size, rioter ratio, instigator count, and assemble your exact riot control task force.</p>
+      <div class="mission-tags">
+        <span class="mission-tag">Any Map</span>
+        <span class="mission-tag">40–140 Crowd</span>
+        <span class="mission-tag">Custom Roster</span>
+      </div>
+    `;
+    sbCard.addEventListener('click', () => {
+      this.els.missionCards.classList.add('hidden');
+      this.els.sandboxConfig.classList.remove('hidden');
+    });
+    container.appendChild(sbCard);
+  }
+
+  launchMission(mission) {
+    this.currentMission = mission;
+    this.els.modalMissions.classList.add('hidden');
+    this.els.modalDebrief.classList.add('hidden');
+    this.els.radioFeed.innerHTML = '';
+    this.engine.startMission(mission);
+  }
+
+  onMissionLoaded(state) {
+    this.els.missionName.textContent = `${state.mission.code} // ${state.mission.title.toUpperCase()}`;
+    this.buildSquadRoster(state);
+    this.updateHud(state, this.engine.interaction);
+  }
+
+  buildSquadRoster(state) {
+    const roster = this.els.squadRoster;
+    roster.innerHTML = '';
+    for (const sq of state.squads) {
+      const btn = document.createElement('button');
+      btn.className = 'squad-card';
+      btn.id = `squad-card-${sq.index}`;
+      btn.dataset.squadId = sq.id;
+      btn.title = `${sq.callsign} (${sq.roleLabel}) — Click to select, Double-click to center camera`;
+      btn.innerHTML = `
+        <div class="squad-card-top">
+          <div class="squad-name-wrap">
+            <span class="squad-swatch" style="background:${sq.color}"></span>
+            <span class="squad-callsign">${sq.callsign}</span>
+          </div>
+          <kbd>${sq.hotkey}</kbd>
+        </div>
+        <div class="squad-card-mid">
+          <span class="sq-status">HOLD</span>
+          <span class="sq-count mono-val">${sq.members.length}/${sq.members.length}</span>
+        </div>
+        <div class="squad-hp-bar"><div class="squad-hp-fill" style="width:100%"></div></div>
+      `;
+      btn.addEventListener('click', () => this.engine.selectSquad(sq.id));
+      btn.addEventListener('dblclick', () => this.engine.focusSquad(sq.id));
+      roster.appendChild(btn);
+    }
+  }
+
+  updateHud(state, interaction) {
+    if (!state) return;
+
+    // Timer
+    const mins = Math.floor(state.elapsed / 60);
+    const secs = Math.floor(state.elapsed % 60);
+    this.els.missionTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    // Dispersed %
+    const cleared =
+      state.stats.dispersed + state.stats.instigatorsArrested + state.stats.riotersArrested;
+    const dispPct = Math.min(100, Math.round((cleared / Math.max(1, state.stats.initialCrowd)) * 100));
+    this.els.valDispersed.textContent = `${dispPct}%`;
+    this.els.barDispersed.style.width = `${dispPct}%`;
+
+    // Public Opinion
+    const op = Math.round(state.publicOpinion);
+    this.els.valOpinion.textContent = `${op}%`;
+    this.els.barOpinion.style.width = `${op}%`;
+    this.els.barOpinion.className = `metric-fill ${
+      op >= 70 ? 'fill-emerald' : op >= 45 ? 'fill-amber' : 'fill-red'
+    }`;
+
+    // Escalation
+    const esc = Math.round(state.escalation);
+    this.els.valEscalation.textContent =
+      esc < 35 ? 'LOW' : esc < 65 ? 'MED' : 'RIOT';
+    this.els.barEscalation.style.width = `${esc}%`;
+    this.els.barEscalation.className = `metric-fill ${
+      esc < 35 ? 'fill-cyan' : esc < 65 ? 'fill-amber' : 'fill-red'
+    }`;
+
+    // Counters
+    const remainingInstigators = state.crowd.filter(
+      (p) => p.active && p.isInstigator && p.state !== CROWD_STATE.ARRESTED
+    ).length;
+    const detainedInst = state.stats.instigatorsTotal - remainingInstigators;
+    this.els.valInstigators.textContent = `${detainedInst}/${state.stats.instigatorsTotal}`;
+
+    const aliveOfficers = state.stats.totalOfficers - state.stats.officersDowned;
+    this.els.valOfficers.textContent = `${aliveOfficers}/${state.stats.totalOfficers}`;
+
+    // Pause / Speed buttons
+    this.els.btnPause.classList.toggle('is-paused', state.paused);
+    this.els.pauseIcon.textContent = state.paused ? '▶' : '⏸';
+    this.els.pauseLabel.textContent = state.paused ? 'EXECUTE' : 'PAUSE';
+    this.els.speedLabel.textContent = `${state.speed.toFixed(2).replace(/0$/, '')}×`;
+
+    this.els.pauseBanner.classList.toggle('hidden', !state.paused || state.ended);
+
+    // Targeting Banner
+    if (interaction.activeAbility) {
+      const sel = state.squads.find((s) => s.id === state.selectedSquadId);
+      const ab = sel?.abilities.find((a) => a.id === interaction.activeAbility);
+      this.els.targetBannerText.textContent = `DEPLOYING ${ab?.name.toUpperCase() || 'TOOL'} — LEFT CLICK TARGET · RIGHT CLICK / ESC TO CANCEL`;
+      this.els.targetBanner.classList.remove('hidden');
+    } else {
+      this.els.targetBanner.classList.add('hidden');
+    }
+
+    // Objectives list
+    const dispDone = dispPct >= state.mission.targetDispersedPct;
+    const instDone = remainingInstigators === 0;
+    const breachWarn = state.breachCount >= 4;
+    this.els.objectiveList.innerHTML = `
+      <li class="obj-item ${dispDone ? 'done' : ''}">
+        <span class="obj-check">${dispDone ? '✓' : '○'}</span>
+        <span>Disperse ${state.mission.targetDispersedPct}% of crowd (${dispPct}%)</span>
+      </li>
+      <li class="obj-item ${instDone ? 'done' : ''}">
+        <span class="obj-check">${instDone ? '✓' : '○'}</span>
+        <span>Neutralize all instigators (${detainedInst}/${state.stats.instigatorsTotal})</span>
+      </li>
+      <li class="obj-item ${breachWarn ? 'warn' : ''}">
+        <span class="obj-check">${breachWarn ? '!' : '○'}</span>
+        <span>Hold protected perimeter${breachWarn ? ` (${state.breachCount} inside!)` : ''}</span>
+      </li>
+    `;
+
+    // Update squad roster cards
+    for (const sq of state.squads) {
+      const card = document.getElementById(`squad-card-${sq.index}`);
+      if (!card) continue;
+      card.classList.toggle('selected', sq.id === state.selectedSquadId);
+      card.classList.toggle('downed', sq.downed);
+
+      const alive = sq.members.filter((m) => !m.downed).length;
+      const totalHp = sq.members.reduce((acc, m) => acc + m.hp, 0);
+      const maxHp = sq.members.reduce((acc, m) => acc + m.maxHp, 0);
+      const hpPct = Math.round((totalHp / Math.max(1, maxHp)) * 100);
+
+      card.querySelector('.sq-count').textContent = sq.isVehicle
+        ? `${hpPct}%`
+        : `${alive}/${sq.members.length}`;
+
+      const statusEl = card.querySelector('.sq-status');
+      if (statusEl) {
+        let stText = 'HOLD';
+        let stCls = '';
+        const arresting = sq.members.some((m) => !m.downed && m.arrestingId !== null);
+        if (sq.downed) { stText = 'DOWN'; stCls = 'down'; }
+        else if (sq.waterActive) { stText = 'SPRAY'; stCls = 'active'; }
+        else if (sq.bracing) { stText = 'SURGE'; stCls = 'surge'; }
+        else if (arresting || sq.arrestTargetId !== null) { stText = 'ARREST'; stCls = 'active'; }
+        else if (sq.path.length > 0) { stText = 'MOVING'; stCls = 'moving'; }
+        statusEl.textContent = stText;
+        statusEl.className = `sq-status ${stCls}`;
+      }
+      const fill = card.querySelector('.squad-hp-fill');
+      fill.style.width = `${hpPct}%`;
+      fill.style.background =
+        hpPct > 55 ? 'var(--accent-emerald)' : hpPct > 25 ? 'var(--accent-amber)' : 'var(--accent-red)';
+    }
+
+    // Update Formation panel for selected squad
+    const sel = state.squads.find((s) => s.id === state.selectedSquadId);
+    const canForm = !!sel && sel.canChangeFormation && !sel.downed;
+    this.els.formationButtons.querySelectorAll('.tac-btn').forEach((btn) => {
+      btn.disabled = !canForm;
+      btn.classList.toggle('active', canForm && sel.formation === btn.dataset.formation);
+    });
+
+    // Update Ability buttons for selected squad
+    this.renderAbilityButtons(sel, interaction);
+  }
+
+  renderAbilityButtons(sel, interaction) {
+    const wrap = this.els.abilityButtons;
+    wrap.innerHTML = '';
+    if (!sel) return;
+
+    for (const ab of sel.abilities) {
+      const btn = document.createElement('button');
+      btn.className = 'tac-btn';
+      btn.title = ab.desc;
+      const ready = canUseAbility(sel, ab);
+      const isArmed = interaction.activeAbility === ab.id;
+      const isSpraying = ab.id === 'water_jet' && sel.waterActive;
+
+      btn.disabled = !ready && !isSpraying;
+      btn.classList.toggle('armed', isArmed);
+      btn.classList.toggle('active', isSpraying || ab.activeLeft > 0);
+
+      let meta = '';
+      if (ab.cooldownLeft > 0.1) meta = `${ab.cooldownLeft.toFixed(1)}s`;
+      else if (isSpraying) meta = 'ACTIVE';
+      else if (ab.ammo !== Infinity) meta = `×${ab.ammo}`;
+      else meta = 'READY';
+
+      btn.innerHTML = `
+        <kbd>${ab.key}</kbd>
+        <span class="tac-glyph">${ab.glyph}</span>
+        <span class="tac-name">${ab.name}</span>
+        <span class="tac-meta">${meta}</span>
+      `;
+      btn.addEventListener('click', () => this.engine.activateAbilitySlot(ab.id));
+      wrap.appendChild(btn);
+    }
+  }
+
+  pushRadioMessage(tag, text, tone = 'info') {
+    const feed = this.els.radioFeed;
+    const el = document.createElement('div');
+    el.className = `radio-msg ${tone}`;
+    el.innerHTML = `<span class="radio-tag">[${tag}]</span>${text}`;
+    feed.prepend(el);
+
+    while (feed.children.length > 4) {
+      feed.lastElementChild.remove();
+    }
+
+    const id = ++this.radioCounter;
+    el.dataset.rid = String(id);
+    setTimeout(() => {
+      if (el.parentNode) el.remove();
+    }, 6500);
+  }
+
+  showDebrief(state) {
+    const { victory, reason, stars } = state.outcome;
+    if (victory) {
+      this.saveBestStar(state.mission.id, stars);
+    }
+
+    this.els.debriefKicker.textContent = victory ? 'OPERATION COMPLETE' : 'OPERATION FAILED';
+    this.els.debriefKicker.style.color = victory ? 'var(--accent-emerald)' : 'var(--accent-red)';
+    this.els.debriefTitle.textContent = victory ? 'ORDER RESTORED' : 'CORDON BROKEN';
+    this.els.debriefSummary.textContent = reason;
+
+    this.els.debriefStars.innerHTML = [1, 2, 3]
+      .map((n) => (n <= stars ? '★' : '<span class="star-off">★</span>'))
+      .join('');
+
+    const mins = Math.floor(state.elapsed / 60);
+    const secs = Math.floor(state.elapsed % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    this.els.debriefStats.innerHTML = `
+      <div class="stat-row"><span>Public Opinion</span><strong>${Math.round(state.publicOpinion)}%</strong></div>
+      <div class="stat-row"><span>Duration</span><strong>${timeStr}</strong></div>
+      <div class="stat-row"><span>Crowd Dispersed</span><strong>${state.stats.dispersed}</strong></div>
+      <div class="stat-row"><span>Instigators Detained</span><strong>${state.stats.instigatorsArrested}/${state.stats.instigatorsTotal}</strong></div>
+      <div class="stat-row"><span>Officers Downed</span><strong>${state.stats.officersDowned}</strong></div>
+      <div class="stat-row"><span>Civilian Harm Incidents</span><strong>${state.stats.civilianHarm}</strong></div>
+    `;
+
+    const idx = MISSION_CATALOG.findIndex((m) => m.id === state.mission.id);
+    const hasNext = victory && idx >= 0 && idx + 1 < MISSION_CATALOG.length;
+    this.els.btnDebriefNext.classList.toggle('hidden', !hasNext);
+
+    this.els.modalDebrief.classList.remove('hidden');
+  }
+}

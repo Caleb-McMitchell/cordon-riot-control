@@ -1,0 +1,36 @@
+# CORDON — Top-Down Tactical Riot Control
+
+A top-down, real-time-with-pause HTML5 tactical riot control game combining **Door Kickers**-style drawn paths and formation facing with crowd psychology and containment tactics.
+
+## Features
+- **Door Kickers-Style Squad Controls**: Draw custom movement paths (`Left-Drag`), position & rotate formation facing with live ghost previews (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
+- **4 Specialized Squad Types**:
+  - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields and **Shield Surge** (`F`).
+  - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
+  - **Grenadier Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
+  - **Water Cannon Truck**: High-pressure steerable **Water Jet** (`F`) that breaks violent surges and extinguishes **Molotov fires**.
+- **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly toward green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
+- **3 Operations + Sandbox Mode**:
+  - `OP-01` **Boulevard Push** (Overcast Afternoon)
+  - `OP-02` **Civic Plaza** (Golden Dusk)
+  - `OP-03` **Embassy Siege** (Night Ops with streetlamp pools, cruiser strobes, and headlights)
+  - **Sandbox Mode** with customizable map, time of day, crowd size, rioter ratio, instigators, and squad roster.
+- **Dynamic Procedural Audio**: Web Audio API soundscape with escalation-reactive crowd murmur, distant sirens, water cannon roar, crackling fires, and layered tactical SFX.
+
+## Running Locally
+Because the project uses native ES modules (`<script type="module">`), serve the directory with any static HTTP server:
+
+```bash
+python3 -m http.server 8080
+```
+
+Then open `http://localhost:8080` in your browser.
+
+## Controls
+- **Select Squad**: Left-click squad or `1`–`5` (double-click card or double-tap `1`–`5` to focus camera)
+- **Draw Path**: Left-click & drag on the map
+- **Set Position & Facing**: Right-click & drag (or `Shift + Left-Drag`)
+- **Shield Formations**: `Q` Line · `W` Wedge · `E` Echelon-L · `R` Echelon-R · `T` Box
+- **Tactical Tools**: `F` / `G` (Left-click target; Right-click or `Esc` to cancel)
+- **Pause / Execute**: `Space` · **Speed (`1×` / `1.75×`)**: `Tab` · **Restart**: `Backspace`
+- **Camera**: Arrow keys / Middle-drag to pan · Mouse wheel to zoom toward cursor · `C` to reset view

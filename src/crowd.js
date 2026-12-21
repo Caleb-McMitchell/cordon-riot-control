@@ -1,0 +1,841 @@
+import { WORLD, CROWD_STATE, FORMATIONS } from './constants.js';
+import {
+  isBlocked,
+  resolveMapCollision,
+  sampleExitFlow,
+  isInExitZone,
+  isInProtectedZone,
+  hasLineOfSight,
+} from './maps.js';
+import { normalizeAngle } from './squads.js';
+
+export function createCrowd(map, mission) {
+  const cfg = mission.crowdConfig;
+  const list = [];
+  const total = cfg.total;
+  const instigatorCount = Math.min(cfg.instigators, Math.max(1, Math.floor(total * 0.12)));
+  const rioterCount = Math.floor((total - instigatorCount) * cfg.rioterRatio);
+
+  // Pick protected zone center as crowd's initial rally/protest focal point
+  const pz = map.protectedZones[0];
+  const rallyX = pz ? pz.x + pz.w * 0.5 : map.width * 0.25;
+  const rallyY = pz ? pz.y + pz.h * 0.5 : map.height * 0.5;
+
+  for (let i = 0; i < total; i++) {
+    const zone = cfg.spawnZones[i % cfg.spawnZones.length];
+    let x = zone.x + zone.w * 0.5;
+    let y = zone.y + zone.h * 0.5;
+
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const tx = zone.x + Math.random() * zone.w;
+      const ty = zone.y + Math.random() * zone.h;
+      if (!isBlocked(map, tx, ty, WORLD.CROWD_RADIUS + 4)) {
+        x = tx;
+        y = ty;
+        break;
+      }
+    }
+
+    let state = CROWD_STATE.PEACEFUL;
+    let isInstigator = false;
+    if (i < instigatorCount) {
+      state = CROWD_STATE.INSTIGATOR;
+      isInstigator = true;
+    } else if (i < instigatorCount + rioterCount) {
+      state = CROWD_STATE.RIOTER;
+    }
+
+    list.push({
+      id: i,
+      active: true,
+      state,
+      isInstigator,
+      wasRioter: state === CROWD_STATE.RIOTER,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      angle: Math.atan2(rallyY - y, rallyX - x),
+      homeX: x,
+      homeY: y,
+      anger: state === CROWD_STATE.PEACEFUL ? 8 + Math.random() * 18 : 100,
+      panic: 0,
+      compliance: 0,
+      trappedTime: 0,
+      stunTimer: 0,
+      wetTimer: 0,
+      gasExposure: 0,
+      throwCooldown: 1.5 + Math.random() * 4.5,
+      rallyPulse: Math.random() * 2.5,
+      signAngle: (Math.random() - 0.5) * 0.6,
+      signColor: ['#e2e8f0', '#fde68a', '#bae6fd', '#fecaca'][i % 4],
+      hasSign: state === CROWD_STATE.PEACEFUL && Math.random() < 0.42,
+      walkPhase: Math.random() * Math.PI * 2,
+      throwAnim: 0,
+      beingArrested: false,
+      seed: Math.random(),
+    });
+  }
+
+  return list;
+}
+
+export function updateCrowdAndHazards(state, dt) {
+  updateProjectiles(state, dt);
+  updateGasClouds(state, dt);
+  updateFires(state, dt);
+  updateParticles(state, dt);
+  updateCrowdAgents(state, dt);
+}
+
+function updateProjectiles(state, dt) {
+  const { projectiles, crowd, squads, gasClouds, fires, particles, map, audio, addFloatingText, pushRadio } = state;
+
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.t += dt / pr.duration;
+
+    if (pr.t >= 1) {
+      pr.x = pr.targetX;
+      pr.y = pr.targetY;
+      resolveProjectileImpact(state, pr);
+      projectiles.splice(i, 1);
+      continue;
+    }
+
+    pr.x = pr.startX + (pr.targetX - pr.startX) * pr.t;
+    pr.y = pr.startY + (pr.targetY - pr.startY) * pr.t;
+    pr.arcZ = Math.sin(pr.t * Math.PI) * 38;
+
+    // Trail for tear gas / Molotov
+    if (pr.type === 'molotov' && Math.random() < 0.7) {
+      particles.push({
+        type: 'fire',
+        x: pr.x,
+        y: pr.y - pr.arcZ * 0.5,
+        vx: (Math.random() - 0.5) * 20,
+        vy: (Math.random() - 0.5) * 20 - 10,
+        life: 0.25,
+        maxLife: 0.25,
+        size: 3.5,
+      });
+    } else if (pr.type === 'tear_gas' && Math.random() < 0.5) {
+      particles.push({
+        type: 'smoke',
+        x: pr.x,
+        y: pr.y - pr.arcZ * 0.4,
+        vx: (Math.random() - 0.5) * 14,
+        vy: (Math.random() - 0.5) * 14,
+        life: 0.4,
+        maxLife: 0.4,
+        size: 4,
+      });
+    }
+  }
+}
+
+function resolveProjectileImpact(state, pr) {
+  const { crowd, squads, gasClouds, fires, particles, audio, addFloatingText, pushRadio } = state;
+
+  if (pr.type === 'tear_gas') {
+    gasClouds.push({
+      x: pr.targetX,
+      y: pr.targetY,
+      radius: 26,
+      maxRadius: pr.radius || 86,
+      life: 13.5,
+      maxLife: 13.5,
+      peacefulPenaltyCooldown: 0,
+    });
+    audio.playGasPop();
+    return;
+  }
+
+  if (pr.type === 'flashbang') {
+    audio.playFlashbang();
+    state.addShake?.(7.5);
+    state.flashEffects.push({
+      x: pr.targetX,
+      y: pr.targetY,
+      radius: pr.radius || 68,
+      life: 0.45,
+      maxLife: 0.45,
+    });
+
+    let peacefulHit = 0;
+    let riotersHit = 0;
+    for (const p of crowd) {
+      if (!p.active) continue;
+      const d = Math.hypot(p.x - pr.targetX, p.y - pr.targetY);
+      if (d < (pr.radius || 68)) {
+        p.stunTimer = Math.max(p.stunTimer, 3.6);
+        if (p.state === CROWD_STATE.PEACEFUL) {
+          p.anger += 48;
+          peacefulHit++;
+        } else if (p.state === CROWD_STATE.RIOTER) {
+          p.panic += 42;
+          riotersHit++;
+        } else if (p.state === CROWD_STATE.INSTIGATOR) {
+          riotersHit++;
+        }
+      }
+    }
+
+    if (peacefulHit >= 2 && peacefulHit > riotersHit) {
+      const pen = Math.min(8, peacefulHit * 1.6);
+      state.stats.civilianHarm += peacefulHit;
+      state.publicOpinion = Math.max(0, state.publicOpinion - pen);
+      addFloatingText(pr.targetX, pr.targetY - 14, `FLASHBANG ON PEACEFUL -${Math.round(pen)}% PR`, '#ef4444');
+      pushRadio('MEDIA', 'Criticism! Flashbang detonated inside peaceful demonstrators!', 'danger');
+    } else if (riotersHit > 0) {
+      addFloatingText(pr.targetX, pr.targetY - 14, `STUNNED ${riotersHit} HOSTILES`, '#fbbf24');
+    }
+    return;
+  }
+
+  if (pr.type === 'molotov') {
+    audio.playMolotov();
+    state.addShake?.(9.5);
+    state.addDecal?.('scorch', pr.targetX, pr.targetY, 34, Math.random() * Math.PI * 2);
+    fires.push({
+      x: pr.targetX,
+      y: pr.targetY,
+      radius: 36,
+      intensity: 1.0,
+      life: 24,
+    });
+    for (let k = 0; k < 14; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 85;
+      particles.push({
+        type: 'fire',
+        x: pr.targetX,
+        y: pr.targetY,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0.45 + Math.random() * 0.3,
+        maxLife: 0.75,
+        size: 5 + Math.random() * 4,
+      });
+    }
+    pushRadio('ALERT', 'Molotov impact! Deploy Water Truck to extinguish fire!', 'warn');
+    return;
+  }
+
+  if (pr.type === 'brick') {
+    // Check impact against nearest officer
+    for (const squad of squads) {
+      if (squad.downed) continue;
+      const formDef = FORMATIONS[squad.formation] || FORMATIONS.line;
+      for (const m of squad.members) {
+        if (m.downed) continue;
+        const d = Math.hypot(m.x - pr.targetX, m.y - pr.targetY);
+        const hitR = squad.isVehicle ? 26 : 16;
+        if (d < hitR) {
+          if (squad.isVehicle) {
+            audio.playShieldHit();
+            return;
+          }
+          const incomingAngle = Math.atan2(pr.startY - m.y, pr.startX - m.x);
+          const angleDiff = Math.abs(normalizeAngle(incomingAngle - m.angle));
+          const hasShield = squad.type === 'shield';
+          const shielded = hasShield && angleDiff <= formDef.shieldArc * 0.55;
+
+          let dmg = 11;
+          if (shielded) {
+            dmg = squad.bracing ? 0.5 : 2.2;
+            audio.playShieldHit();
+            for (let s = 0; s < 4; s++) {
+              particles.push({
+                type: 'spark',
+                x: m.x + Math.cos(m.angle) * 9,
+                y: m.y + Math.sin(m.angle) * 9,
+                vx: (Math.random() - 0.5) * 90,
+                vy: (Math.random() - 0.5) * 90,
+                life: 0.22,
+                maxLife: 0.22,
+                size: 2.5,
+              });
+            }
+          } else {
+            audio.playOfficerHit();
+            m.hitFlash = 0.35;
+          }
+
+          damageOfficer(state, squad, m, dmg);
+          return;
+        }
+      }
+    }
+  }
+}
+
+export function damageOfficer(state, squad, member, amount) {
+  if (member.downed || amount <= 0) return;
+  member.hp -= amount;
+  if (amount >= 5) member.hitFlash = 0.32;
+  if (member.hp <= 0) {
+    member.hp = 0;
+    member.downed = true;
+    state.stats.officersDowned++;
+    state.addFloatingText(member.x, member.y - 12, 'OFFICER DOWN!', '#ef4444');
+    state.pushRadio(squad.callsign, `Officer incapacitated! Pull back or reinforce flanks!`, 'danger');
+    state.audio.playOfficerDown();
+  }
+}
+
+function updateGasClouds(state, dt) {
+  const { gasClouds, crowd, squads, mission, addFloatingText, pushRadio } = state;
+  const wind = mission.wind || { x: 8, y: 0 };
+
+  for (let i = gasClouds.length - 1; i >= 0; i--) {
+    const g = gasClouds[i];
+    g.life -= dt;
+    if (g.life <= 0) {
+      gasClouds.splice(i, 1);
+      continue;
+    }
+
+    // Expand quickly then drift gently with wind
+    g.radius += (g.maxRadius - g.radius) * Math.min(1, dt * 2.4);
+    g.x += wind.x * dt * 0.45;
+    g.y += wind.y * dt * 0.45;
+
+    if (g.peacefulPenaltyCooldown > 0) g.peacefulPenaltyCooldown -= dt;
+
+    let peacefulAffected = 0;
+    for (const p of crowd) {
+      if (!p.active) continue;
+      const d = Math.hypot(p.x - g.x, p.y - g.y);
+      if (d < g.radius) {
+        const strength = 1 - d / g.radius;
+        p.gasExposure = Math.min(1, p.gasExposure + dt * 1.5);
+        // Push away from gas core
+        const awayX = (p.x - g.x) / (d || 1);
+        const awayY = (p.y - g.y) / (d || 1);
+        p.vx += awayX * 55 * strength * dt;
+        p.vy += awayY * 55 * strength * dt;
+
+        if (p.state === CROWD_STATE.PEACEFUL) {
+          p.anger += dt * (28 + 38 * strength);
+          p.panic += dt * 36 * strength;
+          peacefulAffected++;
+        } else if (p.state === CROWD_STATE.RIOTER) {
+          p.panic += dt * (44 + 46 * strength);
+        } else if (p.state === CROWD_STATE.INSTIGATOR) {
+          p.panic += dt * 18 * strength;
+        }
+      }
+    }
+
+    if (peacefulAffected >= 2 && g.peacefulPenaltyCooldown <= 0) {
+      g.peacefulPenaltyCooldown = 2.6;
+      const pen = Math.min(6, 1.5 + peacefulAffected * 0.65);
+      state.stats.civilianHarm += Math.min(3, peacefulAffected);
+      state.publicOpinion = Math.max(0, state.publicOpinion - pen);
+      addFloatingText(g.x, g.y - 16, `GAS ON PEACEFUL -${Math.round(pen)}% PR`, '#ef4444');
+      pushRadio('MEDIA', 'Outrage! Tear gas drifting into peaceful protesters!', 'danger');
+    }
+
+    // Gas slows non-grenadier officers slightly without damaging them (gas masks equipped)
+    for (const sq of squads) {
+      if (sq.downed || sq.isVehicle || sq.type === 'grenadier') continue;
+      for (const m of sq.members) {
+        if (m.downed) continue;
+        if (Math.hypot(m.x - g.x, m.y - g.y) < g.radius * 0.8) {
+          m.vx *= 0.82;
+          m.vy *= 0.82;
+        }
+      }
+    }
+  }
+}
+
+function updateFires(state, dt) {
+  const { fires, squads, crowd, particles } = state;
+
+  for (let i = fires.length - 1; i >= 0; i--) {
+    const f = fires[i];
+    f.life -= dt;
+    if (f.life <= 0) {
+      fires.splice(i, 1);
+      continue;
+    }
+
+    if (Math.random() < 0.65) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * f.radius * 0.7;
+      particles.push({
+        type: 'fire',
+        x: f.x + Math.cos(a) * r,
+        y: f.y + Math.sin(a) * r,
+        vx: (Math.random() - 0.5) * 16,
+        vy: -18 - Math.random() * 24,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.6,
+        size: 4 + Math.random() * 4 * f.intensity,
+      });
+    }
+
+    // Damage foot officers standing in fire
+    for (const sq of squads) {
+      if (sq.downed || sq.isVehicle) continue;
+      for (const m of sq.members) {
+        if (m.downed) continue;
+        const d = Math.hypot(m.x - f.x, m.y - f.y);
+        if (d < f.radius + 6) {
+          damageOfficer(state, sq, m, 24 * f.intensity * dt);
+        }
+      }
+    }
+
+    // Repel crowd away from flames
+    for (const p of crowd) {
+      if (!p.active) continue;
+      const d = Math.hypot(p.x - f.x, p.y - f.y);
+      if (d < f.radius + 26) {
+        const nx = (p.x - f.x) / (d || 1);
+        const ny = (p.y - f.y) / (d || 1);
+        p.vx += nx * 130 * dt;
+        p.vy += ny * 130 * dt;
+        if (p.state === CROWD_STATE.PEACEFUL) {
+          p.panic += dt * 28;
+        }
+      }
+    }
+  }
+}
+
+function updateParticles(state, dt) {
+  const { particles, flashEffects, floatingTexts } = state;
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.life -= dt;
+    if (pt.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    if (pt.type === 'spark') {
+      pt.vx *= 0.92;
+      pt.vy *= 0.92;
+    }
+  }
+
+  for (let i = flashEffects.length - 1; i >= 0; i--) {
+    flashEffects[i].life -= dt;
+    if (flashEffects[i].life <= 0) flashEffects.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.life -= dt;
+    ft.y -= 18 * dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+function updateCrowdAgents(state, dt) {
+  const { crowd, squads, map, projectiles, mission, addFloatingText, pushRadio } = state;
+
+  // Build spatial hash for fast O(N) crowd separation & instigator aura
+  const cell = 34;
+  const grid = new Map();
+  for (let i = 0; i < crowd.length; i++) {
+    const p = crowd[i];
+    if (!p.active) continue;
+    p.beingArrested = false;
+    const key = `${Math.floor(p.x / cell)},${Math.floor(p.y / cell)}`;
+    let bucket = grid.get(key);
+    if (!bucket) {
+      bucket = [];
+      grid.set(key, bucket);
+    }
+    bucket.push(p);
+  }
+
+  const pz = map.protectedZones[0];
+  const targetX = pz ? pz.x + pz.w * 0.5 : 150;
+  const targetY = pz ? pz.y + pz.h * 0.5 : map.height * 0.5;
+
+  // Gather active officers list for fast collision checks
+  const officerRefs = [];
+  for (const sq of squads) {
+    if (sq.downed) continue;
+    const formDef = FORMATIONS[sq.formation] || FORMATIONS.line;
+    for (const m of sq.members) {
+      if (!m.downed) {
+        officerRefs.push({ squad: sq, member: m, formDef });
+      }
+    }
+  }
+
+  let protectedBreaches = 0;
+  let totalActive = 0;
+  let totalAngerSum = 0;
+
+  for (let i = 0; i < crowd.length; i++) {
+    const p = crowd[i];
+    if (!p.active) continue;
+    totalActive++;
+
+    if (p.gasExposure > 0) p.gasExposure = Math.max(0, p.gasExposure - dt * 0.6);
+    if (p.wetTimer > 0) p.wetTimer = Math.max(0, p.wetTimer - dt);
+    if (p.throwAnim > 0) p.throwAnim = Math.max(0, p.throwAnim - dt);
+
+    if (p.stunTimer > 0) {
+      p.stunTimer = Math.max(0, p.stunTimer - dt);
+      p.vx *= 0.85;
+      p.vy *= 0.85;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      resolveMapCollision(map, p, WORLD.CROWD_RADIUS);
+      totalAngerSum += p.state === CROWD_STATE.PEACEFUL ? p.anger : 100;
+      continue;
+    }
+
+    // Check if dispersing agent reached an Escape Exit
+    if (p.state === CROWD_STATE.DISPERSING && isInExitZone(map, p.x, p.y)) {
+      p.active = false;
+      state.stats.dispersed++;
+      continue;
+    }
+
+    // Instigator megaphone aura
+    if (p.state === CROWD_STATE.INSTIGATOR) {
+      p.rallyPulse += dt;
+      if (p.rallyPulse >= 2.2) {
+        p.rallyPulse = 0;
+        if (Math.random() < 0.35) state.audio.playMegaphone?.();
+        // Inflame nearby peaceful protesters and rally rioters
+        for (const other of crowd) {
+          if (!other.active || other.id === p.id) continue;
+          const d = Math.hypot(other.x - p.x, other.y - p.y);
+          if (d < 130) {
+            if (other.state === CROWD_STATE.PEACEFUL) {
+              other.anger = Math.min(100, other.anger + 9.5);
+            } else if (other.state === CROWD_STATE.RIOTER) {
+              other.panic = Math.max(0, other.panic - 16);
+            }
+          }
+        }
+      }
+    }
+
+    // State transitions
+    if (p.state === CROWD_STATE.PEACEFUL) {
+      if (p.anger >= 100) {
+        p.state = CROWD_STATE.RIOTER;
+        p.wasRioter = true;
+        if (p.hasSign) {
+          p.hasSign = false;
+          state.addDecal?.('sign', p.x, p.y, 12, p.angle + (Math.random() - 0.5), p.signColor);
+        }
+        state.stats.radicalized++;
+        state.publicOpinion = Math.max(0, state.publicOpinion - 1.2);
+        if (Math.random() < 0.35) {
+          addFloatingText(p.x, p.y - 10, 'RADICALIZED!', '#f97316');
+        }
+      } else if (p.compliance >= 100 || p.panic >= 82) {
+        p.state = CROWD_STATE.DISPERSING;
+        if (p.hasSign && Math.random() < 0.5) {
+          p.hasSign = false;
+          state.addDecal?.('sign', p.x, p.y, 12, p.angle + (Math.random() - 0.5), p.signColor);
+        }
+      } else {
+        // Gentle calm down if left alone
+        p.anger = Math.max(10, p.anger - dt * 1.4);
+      }
+    } else if (p.state === CROWD_STATE.RIOTER) {
+      if (p.panic >= 100) {
+        p.state = CROWD_STATE.DISPERSING;
+      } else {
+        p.panic = Math.max(0, p.panic - dt * 3.5);
+      }
+    } else if (p.state === CROWD_STATE.INSTIGATOR) {
+      // Instigators rarely flee unless almost nobody is left and heavily panicked
+      if (p.panic >= 145) {
+        p.state = CROWD_STATE.DISPERSING;
+      } else {
+        p.panic = Math.max(0, p.panic - dt * 5.0);
+      }
+    }
+
+    // Desired movement vector based on psychological state
+    let ax = 0;
+    let ay = 0;
+    let maxSpeed = 48;
+
+    if (p.state === CROWD_STATE.DISPERSING) {
+      const flow = sampleExitFlow(map, p.x, p.y);
+      ax += flow.dx * 155;
+      ay += flow.dy * 155;
+      maxSpeed = 86;
+    } else if (p.state === CROWD_STATE.PEACEFUL) {
+      // Mill around protest zone & gently gravitate toward rally front without charging shields
+      const dx = targetX - p.x;
+      const dy = targetY - p.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist > 280) {
+        ax += (dx / dist) * 28;
+        ay += (dy / dist) * 28;
+      }
+      // Subtle organic sway
+      const sway = state.elapsed * 0.9 + p.seed * 20;
+      ax += Math.cos(sway) * 14;
+      ay += Math.sin(sway * 1.3) * 14;
+      maxSpeed = 44;
+    } else if (p.state === CROWD_STATE.RIOTER) {
+      // Advance aggressively toward protected zone or nearby officers
+      let goalX = targetX;
+      let goalY = targetY;
+      let nearestOff = null;
+      let nearestD = 190;
+
+      for (let k = 0; k < officerRefs.length; k++) {
+        const ref = officerRefs[k];
+        const d = Math.hypot(ref.member.x - p.x, ref.member.y - p.y);
+        if (d < nearestD) {
+          nearestD = d;
+          nearestOff = ref;
+        }
+      }
+
+      if (nearestOff) {
+        goalX = nearestOff.member.x;
+        goalY = nearestOff.member.y;
+      }
+
+      const dx = goalX - p.x;
+      const dy = goalY - p.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      ax += (dx / dist) * 95;
+      ay += (dy / dist) * 95;
+      maxSpeed = 66;
+
+      // Throwing bricks / Molotovs
+      p.throwCooldown -= dt;
+      if (nearestOff && nearestD > 55 && nearestD < 185 && p.throwCooldown <= 0) {
+        if (hasLineOfSight(map, p.x, p.y, nearestOff.member.x, nearestOff.member.y)) {
+          const isMolotov =
+            mission.crowdConfig.molotovChance > 0 &&
+            Math.random() < mission.crowdConfig.molotovChance &&
+            state.fires.length < 4;
+          p.throwCooldown = isMolotov ? 8.5 + Math.random() * 4 : 3.2 + Math.random() * 3.5;
+          p.throwAnim = 0.42;
+
+          const jitter = isMolotov ? 22 : 16;
+          projectiles.push({
+            type: isMolotov ? 'molotov' : 'brick',
+            fromPolice: false,
+            x: p.x,
+            y: p.y,
+            startX: p.x,
+            startY: p.y,
+            targetX: nearestOff.member.x + (Math.random() - 0.5) * jitter,
+            targetY: nearestOff.member.y + (Math.random() - 0.5) * jitter,
+            t: 0,
+            duration: Math.max(0.45, nearestD / 240),
+            arcZ: 0,
+          });
+        } else {
+          p.throwCooldown = 1.2;
+        }
+      }
+    } else if (p.state === CROWD_STATE.INSTIGATOR) {
+      // Stay behind front line (~130px from officers) while staying near rioters
+      let closestOff = null;
+      let minD = 9999;
+      for (let k = 0; k < officerRefs.length; k++) {
+        const d = Math.hypot(officerRefs[k].member.x - p.x, officerRefs[k].member.y - p.y);
+        if (d < minD) {
+          minD = d;
+          closestOff = officerRefs[k].member;
+        }
+      }
+      if (closestOff && minD < 125) {
+        const awayX = (p.x - closestOff.x) / (minD || 1);
+        const awayY = (p.y - closestOff.y) / (minD || 1);
+        ax += awayX * 95;
+        ay += awayY * 95;
+      } else {
+        const dx = targetX - p.x;
+        const dy = targetY - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist > 340) {
+          ax += (dx / dist) * 40;
+          ay += (dy / dist) * 40;
+        }
+      }
+      maxSpeed = 62;
+    }
+
+    // Crowd-to-crowd separation via spatial hash
+    const cx = Math.floor(p.x / cell);
+    const cy = Math.floor(p.y / cell);
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        const bucket = grid.get(`${cx + ox},${cy + oy}`);
+        if (!bucket) continue;
+        for (let b = 0; b < bucket.length; b++) {
+          const other = bucket[b];
+          if (other.id === p.id) continue;
+          const dx = p.x - other.x;
+          const dy = p.y - other.y;
+          const dSq = dx * dx + dy * dy;
+          const minDist = WORLD.CROWD_RADIUS * 2.25;
+          if (dSq > 0.001 && dSq < minDist * minDist) {
+            const d = Math.sqrt(dSq);
+            const push = ((minDist - d) / minDist) * 210;
+            ax += (dx / d) * push;
+            ay += (dy / d) * push;
+          }
+        }
+      }
+    }
+
+    // Interaction with Police Officers & Formations (Line, Wedge, Echelon, Box)
+    let pushedByShield = false;
+    for (let k = 0; k < officerRefs.length; k++) {
+      const { squad, member: m, formDef } = officerRefs[k];
+      const dx = p.x - m.x;
+      const dy = p.y - m.y;
+      const dist = Math.hypot(dx, dy) || 0.01;
+      const contactDist = squad.isVehicle ? 32 : WORLD.UNIT_RADIUS + WORLD.CROWD_RADIUS + 8;
+
+      if (dist < contactDist + 10) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const fx = Math.cos(squad.angle);
+        const fy = Math.sin(squad.angle);
+        // Right vector of squad
+        const rx = -fy;
+        const ry = fx;
+
+        const isShield = squad.type === 'shield';
+        const pushStrength =
+          (isShield ? 260 * formDef.pushMult : squad.isVehicle ? 320 : 150) *
+          (squad.bracing ? 1.65 : 1.0);
+
+        if (dist < contactDist) {
+          pushedByShield = true;
+          if (isShield && m.pushAnim <= 0.04) {
+            m.pushAnim = 0.24;
+          }
+          const overlap = (contactDist - dist) / contactDist;
+
+          // Base push away from officer + forward shield push
+          ax += (nx * 0.65 + fx * 0.55) * pushStrength * (0.65 + overlap);
+          ay += (ny * 0.65 + fy * 0.55) * pushStrength * (0.65 + overlap);
+
+          // Formation-specific Wendover physics!
+          if (isShield && squad.formation === 'wedge') {
+            // Wedge splits crowd strongly to the left or right of squad centerline!
+            const sideDot = (p.x - squad.x) * rx + (p.y - squad.y) * ry;
+            const sideSign = sideDot >= 0 ? 1 : -1;
+            ax += rx * sideSign * 260 * (formDef.splitForce || 1.5);
+            ay += ry * sideSign * 260 * (formDef.splitForce || 1.5);
+          } else if (isShield && formDef.deflectSide !== 0) {
+            // Echelon funnels/herds crowd cleanly along the angled shield face!
+            const sideSign = formDef.deflectSide;
+            ax += rx * sideSign * 240;
+            ay += ry * sideSign * 240;
+            // Bonus peaceful compliance when cleanly funneled by Echelon!
+            if (p.state === CROWD_STATE.PEACEFUL) {
+              p.compliance += dt * 42;
+            }
+          }
+
+          // Psychological response to shield contact
+          if (p.state === CROWD_STATE.PEACEFUL) {
+            const flow = sampleExitFlow(map, p.x, p.y);
+            // If pushed roughly toward an exit, comply & disperse cleanly!
+            const alignedWithExit = fx * flow.dx + fy * flow.dy;
+            if (alignedWithExit > -0.25) {
+              p.compliance += dt * (squad.bracing ? 48 : 34);
+            } else {
+              // Pushing peaceful crowd away from exits (trapping/kettling!) builds anger
+              p.anger += dt * 22;
+            }
+          } else if (p.state === CROWD_STATE.RIOTER) {
+            p.panic += dt * (squad.bracing ? 38 : 20);
+            // Rioters deal melee shove damage if officer is flanked (outside shield arc)
+            if (!squad.isVehicle) {
+              const incomingAngle = Math.atan2(p.y - m.y, p.x - m.x);
+              const diff = Math.abs(normalizeAngle(incomingAngle - m.angle));
+              const protectedByShield = isShield && diff <= formDef.shieldArc * 0.55;
+              const meleeDmg = protectedByShield ? (squad.bracing ? 0.5 : 2.2) : 13.5;
+              damageOfficer(state, squad, m, meleeDmg * dt);
+            }
+          }
+        }
+      }
+    }
+
+    // Integrate velocity & clamp speed
+    p.vx += ax * dt;
+    p.vy += ay * dt;
+    p.vx *= Math.pow(0.08, dt);
+    p.vy *= Math.pow(0.08, dt);
+
+    const spd = Math.hypot(p.vx, p.vy);
+    if (spd > maxSpeed) {
+      p.vx = (p.vx / spd) * maxSpeed;
+      p.vy = (p.vy / spd) * maxSpeed;
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (spd > 6) {
+      p.walkPhase += spd * dt * 0.22;
+    }
+
+    const hitWall = resolveMapCollision(map, p, WORLD.CROWD_RADIUS);
+
+    // Kettling / Trapped check: peaceful protesters crushed between shields & walls get angry!
+    if (pushedByShield && hitWall && p.state === CROWD_STATE.PEACEFUL) {
+      p.trappedTime += dt;
+      if (p.trappedTime > 1.2) {
+        p.anger += dt * 45;
+      }
+    } else if (p.trappedTime > 0) {
+      p.trappedTime = Math.max(0, p.trappedTime - dt * 0.8);
+    }
+
+    if (spd > 6) {
+      p.angle = Math.atan2(p.vy, p.vx);
+    }
+
+    // Check if hostile rioters breached the Protected Zone
+    if (
+      (p.state === CROWD_STATE.RIOTER || p.state === CROWD_STATE.INSTIGATOR) &&
+      isInProtectedZone(map, p.x, p.y)
+    ) {
+      protectedBreaches++;
+    }
+
+    totalAngerSum +=
+      p.state === CROWD_STATE.DISPERSING
+        ? 10
+        : p.state === CROWD_STATE.PEACEFUL
+          ? p.anger * 0.6
+          : 100;
+  }
+
+  // Update mission escalation & protected zone breach tracker
+  state.escalation = totalActive > 0 ? Math.min(100, totalAngerSum / totalActive) : 0;
+  state.breachCount = protectedBreaches;
+
+  if (protectedBreaches >= 4) {
+    state.breachTimer += dt;
+    if (state.breachWarnCooldown <= 0) {
+      state.breachWarnCooldown = 4.5;
+      pushRadio('CRITICAL', `${protectedBreaches} rioters breaching the protected perimeter! Push them back!`, 'danger');
+    }
+  } else {
+    state.breachTimer = Math.max(0, state.breachTimer - dt * 0.7);
+  }
+  if (state.breachWarnCooldown > 0) state.breachWarnCooldown -= dt;
+}
