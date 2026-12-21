@@ -78,9 +78,15 @@ export function createSquads(mission) {
       abilities,
       // Snatch squad active target
       arrestTargetId: null,
-      // Water cannon active spray target
+      // Water cannon active spray state (Pulse / Sweep)
       waterActive: false,
+      waterMode: null,
       waterTarget: null,
+      waterCenterAngle: spec.angle,
+      waterCurrentAngle: spec.angle,
+      waterSweepPhase: 0,
+      waterSweepHalfAngle: 0.62,
+      waterStreamLen: 0,
       // Shield stance active states
       bracing: false,
       batonCharging: false,
@@ -401,15 +407,32 @@ function updateWaterCannonStream(state, squad, truck, dt) {
   const dx = squad.waterTarget.x - truck.x;
   const dy = squad.waterTarget.y - truck.y;
   const dist = Math.hypot(dx, dy);
-  const maxRange = 250;
-  const aimAngle = Math.atan2(dy, dx);
-  const streamLen = Math.min(maxRange, Math.max(95, dist));
+  const centerAngle = Math.atan2(dy, dx);
+  const isSweep = squad.waterMode === 'sweep';
+
+  let aimAngle = centerAngle;
+  let streamLen = 0;
+
+  if (isSweep) {
+    squad.waterSweepPhase += dt * 2.45;
+    const halfArc = squad.waterSweepHalfAngle || 0.62;
+    aimAngle = centerAngle + Math.sin(squad.waterSweepPhase) * halfArc;
+    streamLen = Math.min(300, Math.max(125, dist));
+  } else {
+    // Extended high-pressure Pulse reach
+    streamLen = Math.min(370, Math.max(145, dist));
+  }
+
+  squad.waterCenterAngle = centerAngle;
+  squad.waterCurrentAngle = aimAngle;
+  squad.waterStreamLen = streamLen;
 
   // Emit water jet particles
-  if (Math.random() < 0.92) {
-    for (let k = 0; k < 2; k++) {
-      const spread = (Math.random() - 0.5) * 0.14;
-      const spd = 290 + Math.random() * 80;
+  if (Math.random() < 0.94) {
+    const count = isSweep ? 2 : 3;
+    for (let k = 0; k < count; k++) {
+      const spread = (Math.random() - 0.5) * (isSweep ? 0.16 : 0.1);
+      const spd = (isSweep ? 320 : 390) + Math.random() * 90;
       particles.push({
         type: 'water',
         x: truck.x + Math.cos(aimAngle) * 20,
@@ -418,24 +441,20 @@ function updateWaterCannonStream(state, squad, truck, dt) {
         vy: Math.sin(aimAngle + spread) * spd,
         life: streamLen / spd,
         maxLife: streamLen / spd,
-        size: 3.5 + Math.random() * 3.5,
+        size: (isSweep ? 3.4 : 3.8) + Math.random() * 3.4,
       });
     }
   }
 
-  // Extinguish Molotov fires along the stream
+  const endX = truck.x + Math.cos(aimAngle) * streamLen;
+  const endY = truck.y + Math.sin(aimAngle) * streamLen;
+
+  // Extinguish Molotov fires along the active stream
   for (let i = fires.length - 1; i >= 0; i--) {
     const f = fires[i];
-    const proj = pointToSegmentProjection(
-      f.x,
-      f.y,
-      truck.x,
-      truck.y,
-      truck.x + Math.cos(aimAngle) * streamLen,
-      truck.y + Math.sin(aimAngle) * streamLen
-    );
-    if (proj.dist < f.radius + 20) {
-      f.intensity -= dt * 1.45;
+    const proj = pointToSegmentProjection(f.x, f.y, truck.x, truck.y, endX, endY);
+    if (proj.dist < f.radius + 22) {
+      f.intensity -= dt * (isSweep ? 1.25 : 1.75);
       if (f.intensity <= 0) {
         fires.splice(i, 1);
         state.publicOpinion = Math.min(100, state.publicOpinion + 1.5);
@@ -446,13 +465,15 @@ function updateWaterCannonStream(state, squad, truck, dt) {
     }
   }
 
-  // Push and soak crowd inside stream cone
-  const endX = truck.x + Math.cos(aimAngle) * streamLen;
-  const endY = truck.y + Math.sin(aimAngle) * streamLen;
-
-  if (Math.random() < 0.22) {
-    const t = 0.45 + Math.random() * 0.55;
-    state.addDecal?.('wet', truck.x + Math.cos(aimAngle) * streamLen * t, truck.y + Math.sin(aimAngle) * streamLen * t, 18 + Math.random() * 14, aimAngle);
+  if (Math.random() < 0.24) {
+    const t = 0.4 + Math.random() * 0.6;
+    state.addDecal?.(
+      'wet',
+      truck.x + Math.cos(aimAngle) * streamLen * t,
+      truck.y + Math.sin(aimAngle) * streamLen * t,
+      18 + Math.random() * 14,
+      aimAngle
+    );
   }
 
   let hitPeacefulThisTick = false;
@@ -460,26 +481,26 @@ function updateWaterCannonStream(state, squad, truck, dt) {
   for (const p of crowd) {
     if (!p.active) continue;
     const proj = pointToSegmentProjection(p.x, p.y, truck.x, truck.y, endX, endY);
-    const coneWidth = 14 + proj.t * 24;
+    const coneWidth = (isSweep ? 16 : 14) + proj.t * (isSweep ? 26 : 22);
     if (proj.dist < coneWidth) {
-      const power = (1 - proj.t * 0.4) * 290;
+      const power = (1 - proj.t * 0.35) * (isSweep ? 245 : 340);
       p.vx += Math.cos(aimAngle) * power * dt;
       p.vy += Math.sin(aimAngle) * power * dt;
       p.wetTimer = 1.5;
 
       if (p.state === CROWD_STATE.PEACEFUL) {
-        p.anger += dt * 42;
+        p.anger += dt * (isSweep ? 26 : 42);
         hitPeacefulThisTick = true;
       } else if (p.state === CROWD_STATE.RIOTER) {
-        p.panic += dt * 48;
+        p.panic += dt * (isSweep ? 38 : 54);
       } else if (p.state === CROWD_STATE.INSTIGATOR) {
-        p.panic += dt * 22;
+        p.panic += dt * (isSweep ? 18 : 26);
       }
     }
   }
 
   if (hitPeacefulThisTick) {
-    state.peacefulHarmAccum += dt;
+    state.peacefulHarmAccum += dt * (isSweep ? 0.65 : 1.0);
     if (state.peacefulHarmAccum > 0.75) {
       state.peacefulHarmAccum = 0;
       state.stats.civilianHarm++;
@@ -537,16 +558,34 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null) {
     return true;
   }
 
-  if (abilityId === 'water_jet') {
+  if (abilityId === 'water_pulse' || abilityId === 'water_sweep') {
     if (!targetPos) {
       squad.waterActive = false;
+      squad.waterMode = null;
       squad.waterTarget = null;
+      squad.waterStreamLen = 0;
       return true;
     }
+    const isSweep = abilityId === 'water_sweep';
+    const centerAng = Math.atan2(targetPos.y - origin.y, targetPos.x - origin.x);
     squad.waterActive = true;
+    squad.waterMode = isSweep ? 'sweep' : 'pulse';
     squad.waterTarget = { x: targetPos.x, y: targetPos.y };
-    ab.cooldownLeft = 0.6;
+    squad.waterCenterAngle = centerAng;
+    squad.waterCurrentAngle = centerAng;
+    squad.waterSweepPhase = 0;
+    squad.waterSweepHalfAngle = ab.sweepHalfAngle || 0.62;
+    squad.waterStreamLen = isSweep
+      ? Math.min(300, Math.max(125, Math.hypot(targetPos.x - origin.x, targetPos.y - origin.y)))
+      : Math.min(370, Math.max(145, Math.hypot(targetPos.x - origin.x, targetPos.y - origin.y)));
+    ab.cooldownLeft = 0.5;
     state.audio.playWaterStart();
+    if (isSweep) {
+      state.addFloatingText(origin.x, origin.y - 24, 'AREA SWEEP ACTIVE', '#38bdf8');
+      state.pushRadio(squad.callsign, 'Sweeping water curtain across the arc to deter advances.', 'info');
+    } else {
+      state.addFloatingText(origin.x, origin.y - 24, 'LONG PULSE ACTIVE', '#38bdf8');
+    }
     return true;
   }
 

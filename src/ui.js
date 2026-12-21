@@ -407,7 +407,10 @@ export class TacticalUI {
         let stCls = '';
         const arresting = sq.members.some((m) => !m.downed && m.arrestingId !== null);
         if (sq.downed) { stText = 'DOWN'; stCls = 'down'; }
-        else if (sq.waterActive) { stText = 'SPRAY'; stCls = 'active'; }
+        else if (sq.waterActive) {
+          stText = sq.waterMode === 'sweep' ? 'SWEEP' : 'PULSE';
+          stCls = 'active';
+        }
         else if (sq.batonCharging) { stText = 'BATON'; stCls = 'baton'; }
         else if (sq.bracing) { stText = 'SURGE'; stCls = 'surge'; }
         else if (arresting || sq.arrestTargetId !== null) { stText = 'ARREST'; stCls = 'active'; }
@@ -444,7 +447,9 @@ export class TacticalUI {
       btn.title = ab.desc;
       const ready = canUseAbility(sel, ab);
       const isArmed = interaction.activeAbility === ab.id;
-      const isSpraying = ab.id === 'water_jet' && sel.waterActive;
+      const isSpraying =
+        (ab.id === 'water_pulse' && sel.waterActive && sel.waterMode === 'pulse') ||
+        (ab.id === 'water_sweep' && sel.waterActive && sel.waterMode === 'sweep');
 
       btn.disabled = !ready && !isSpraying;
       btn.classList.toggle('armed', isArmed);

@@ -1111,10 +1111,39 @@ export class TacticalRenderer {
 
     ctx.restore();
 
+    const isSweep = sq.waterActive && sq.waterMode === 'sweep';
     const turretAngle =
       sq.waterActive && sq.waterTarget
-        ? Math.atan2(sq.waterTarget.y - truck.y, sq.waterTarget.x - truck.x)
+        ? sq.waterCurrentAngle
         : truck.angle;
+
+    // Diegetic swept deterrence zone fan on the street while Sweep is active
+    if (isSweep && sq.waterTarget) {
+      const sweepLen = sq.waterStreamLen || 280;
+      const halfArc = sq.waterSweepHalfAngle || 0.62;
+      const center = sq.waterCenterAngle;
+      ctx.save();
+      ctx.translate(truck.x, truck.y);
+      const fanGrad = ctx.createRadialGradient(0, 0, 22, 0, 0, sweepLen);
+      fanGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+      fanGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.08)');
+      fanGrad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+      ctx.fillStyle = fanGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, sweepLen, center - halfArc, center + halfArc);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, sweepLen, center - halfArc, center + halfArc);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(truck.x, truck.y);
@@ -1132,23 +1161,39 @@ export class TacticalRenderer {
     ctx.restore();
 
     if (sq.waterActive && sq.waterTarget) {
-      const dist = Math.min(250, Math.max(95, Math.hypot(sq.waterTarget.x - truck.x, sq.waterTarget.y - truck.y)));
+      const dist =
+        sq.waterStreamLen ||
+        (isSweep
+          ? Math.min(300, Math.max(125, Math.hypot(sq.waterTarget.x - truck.x, sq.waterTarget.y - truck.y)))
+          : Math.min(370, Math.max(145, Math.hypot(sq.waterTarget.x - truck.x, sq.waterTarget.y - truck.y))));
+      const sx = truck.x + Math.cos(turretAngle) * 18;
+      const sy = truck.y + Math.sin(turretAngle) * 18;
       const ex = truck.x + Math.cos(turretAngle) * dist;
       const ey = truck.y + Math.sin(turretAngle) * dist;
 
       const grad = ctx.createLinearGradient(truck.x, truck.y, ex, ey);
-      grad.addColorStop(0, 'rgba(186, 230, 253, 0.9)');
-      grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.48)');
-      grad.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+      grad.addColorStop(0, 'rgba(224, 242, 254, 0.94)');
+      grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.52)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
 
       ctx.save();
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 10.5;
+      ctx.lineWidth = isSweep ? 9.5 : 11.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(truck.x + Math.cos(turretAngle) * 18, truck.y + Math.sin(turretAngle) * 18);
+      ctx.moveTo(sx, sy);
       ctx.lineTo(ex, ey);
       ctx.stroke();
+
+      // Bright high-pressure foam core for Pulse
+      if (!isSweep) {
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.65)';
+        ctx.lineWidth = 3.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(truck.x + Math.cos(turretAngle) * dist * 0.85, truck.y + Math.sin(turretAngle) * dist * 0.85);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -1399,8 +1444,35 @@ export class TacticalRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
-    ctx.lineWidth = 1.8;
+    if (ab.id === 'water_sweep') {
+      const ang = Math.atan2(ty - sel.y, tx - sel.x);
+      const len = Math.min(maxR, Math.max(125, Math.hypot(tx - sel.x, ty - sel.y)));
+      const halfArc = ab.sweepHalfAngle || 0.62;
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sel.x, sel.y);
+      ctx.arc(sel.x, sel.y, len, ang - halfArc, ang + halfArc);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.7)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(sel.x, sel.y);
+      ctx.lineTo(sel.x + Math.cos(ang) * len, sel.y + Math.sin(ang) * len);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
+    }
+
+    const isWater = ab.id === 'water_pulse';
+    ctx.strokeStyle = isWater ? 'rgba(56, 189, 248, 0.85)' : 'rgba(245, 158, 11, 0.7)';
+    ctx.lineWidth = isWater ? 2.4 : 1.8;
     ctx.beginPath();
     ctx.moveTo(sel.x, sel.y);
     ctx.lineTo(tx, ty);
@@ -1410,10 +1482,10 @@ export class TacticalRenderer {
     ctx.fillStyle =
       ab.id === 'tear_gas'
         ? 'rgba(203, 213, 225, 0.16)'
-        : ab.id === 'water_jet'
+        : isWater
           ? 'rgba(56, 189, 248, 0.18)'
           : 'rgba(245, 158, 11, 0.18)';
-    ctx.strokeStyle = ab.id === 'water_jet' ? '#38bdf8' : '#fbbf24';
+    ctx.strokeStyle = isWater ? '#38bdf8' : '#fbbf24';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(tx, ty, r, 0, Math.PI * 2);

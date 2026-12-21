@@ -857,6 +857,50 @@ function updateCrowdAgents(state, dt) {
       }
     }
 
+    // Deterrence from active Water Truck Sweep arcs (crowds avoid crossing the swept zone)
+    for (let sIdx = 0; sIdx < squads.length; sIdx++) {
+      const sq = squads[sIdx];
+      if (sq.downed || !sq.isVehicle || !sq.waterActive || sq.waterMode !== 'sweep') continue;
+      const truck = sq.members[0];
+      if (!truck || truck.downed) continue;
+
+      const sdx = p.x - truck.x;
+      const sdy = p.y - truck.y;
+      const sDist = Math.hypot(sdx, sdy) || 0.01;
+      const sweepLen = sq.waterStreamLen || 280;
+      const halfArc = sq.waterSweepHalfAngle || 0.62;
+
+      if (sDist < sweepLen + 38) {
+        const angToP = Math.atan2(sdy, sdx);
+        const relAng = normalizeAngle(angToP - sq.waterCenterAngle);
+        if (Math.abs(relAng) < halfArc + 0.16) {
+          const proximity = 1 - Math.min(1, sDist / (sweepLen + 38));
+          const radX = sdx / sDist;
+          const radY = sdy / sDist;
+          // Tangential nudge toward whichever edge of the swept arc is closer
+          const sideSign = relAng >= 0 ? 1 : -1;
+          const tanX = -radY * sideSign;
+          const tanY = radX * sideSign;
+
+          const baseDeter =
+            p.state === CROWD_STATE.PEACEFUL
+              ? 320
+              : p.state === CROWD_STATE.RIOTER
+                ? 225
+                : 250;
+          const strength = baseDeter * (0.55 + proximity * 0.75);
+          ax += (radX * 0.78 + tanX * 0.45) * strength;
+          ay += (radY * 0.78 + tanY * 0.45) * strength;
+
+          if (p.state === CROWD_STATE.RIOTER) {
+            p.panic += dt * 14;
+          } else if (p.state === CROWD_STATE.PEACEFUL) {
+            p.compliance += dt * 12;
+          }
+        }
+      }
+    }
+
     // Integrate velocity & clamp speed
     p.vx += ax * dt;
     p.vy += ay * dt;

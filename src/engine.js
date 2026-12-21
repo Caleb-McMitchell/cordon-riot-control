@@ -223,9 +223,12 @@ export class GameEngine {
     const ab = getAbility(sq, abilityId);
     if (!ab) return;
 
-    // Toggle off water jet if already spraying and clicked again
-    if (abilityId === 'water_jet' && sq.waterActive && this.interaction.activeAbility !== 'water_jet') {
-      triggerSquadAbility(this.state, sq, 'water_jet', null);
+    // Toggle off active water cannon mode (Pulse or Sweep) if clicked again
+    if (
+      (abilityId === 'water_pulse' && sq.waterActive && sq.waterMode === 'pulse' && this.interaction.activeAbility !== 'water_pulse') ||
+      (abilityId === 'water_sweep' && sq.waterActive && sq.waterMode === 'sweep' && this.interaction.activeAbility !== 'water_sweep')
+    ) {
+      triggerSquadAbility(this.state, sq, abilityId, null);
       this.interaction.activeAbility = null;
       this.callbacks.onHudUpdate?.(this.state, this.interaction);
       return;
