@@ -75,6 +75,7 @@ export class GameEngine {
       fires: [],
       particles: [],
       flashEffects: [],
+      drumWaves: [],
       floatingTexts: [],
       selectedSquadId: squads[0]?.id || null,
       paused: true,
@@ -483,6 +484,11 @@ export class GameEngine {
         const sel = this.getSelectedSquad();
         if (sel && sel.abilities[1]) {
           this.activateAbilitySlot(sel.abilities[1].id);
+        }
+      } else if (e.code === 'KeyH') {
+        const sel = this.getSelectedSquad();
+        if (sel && sel.abilities[2]) {
+          this.activateAbilitySlot(sel.abilities[2].id);
         }
       } else if (e.code === 'Backspace') {
         e.preventDefault();

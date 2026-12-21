@@ -90,13 +90,16 @@ export function createSquads(mission) {
       // Shield stance active states
       bracing: false,
       batonCharging: false,
+      demonstrating: false,
+      drumTimer: 0,
+      drumPhase: 0,
       downed: false,
     };
   });
 }
 
 export function setSquadPath(squad, points, endAngle = null) {
-  if (squad.downed) return;
+  if (squad.downed || squad.demonstrating) return;
   squad.path = points.map((p) => ({ x: p.x, y: p.y }));
   squad.arrestTargetId = null;
   if (endAngle !== null && !Number.isNaN(endAngle)) {
@@ -159,6 +162,7 @@ export function updateSquads(state, dt) {
     // Update ability cooldowns & active timers
     squad.bracing = false;
     squad.batonCharging = false;
+    squad.demonstrating = false;
     for (const ab of squad.abilities) {
       if (ab.cooldownLeft > 0) ab.cooldownLeft = Math.max(0, ab.cooldownLeft - dt);
       if (ab.activeLeft > 0) {
@@ -169,6 +173,9 @@ export function updateSquads(state, dt) {
         if (ab.id === 'baton_charge' && ab.activeLeft > 0) {
           squad.batonCharging = true;
         }
+        if (ab.id === 'demonstrate_force' && ab.activeLeft > 0) {
+          squad.demonstrating = true;
+        }
       }
     }
 
@@ -177,6 +184,30 @@ export function updateSquads(state, dt) {
       squad.downed = true;
       squad.waterActive = false;
       continue;
+    }
+
+    // Synchronized shield-drumming cadence during Demonstrate Force
+    if (squad.demonstrating) {
+      squad.path = [];
+      squad.drumPhase += dt * 2.55 * Math.PI * 2;
+      squad.drumTimer -= dt;
+      if (squad.drumTimer <= 0) {
+        squad.drumTimer = 0.42;
+        audio.playShieldDrum?.();
+        state.drumWaves?.push({
+          x: squad.x,
+          y: squad.y,
+          radius: 26,
+          maxRadius: 225,
+          life: 0.72,
+          maxLife: 0.72,
+        });
+        for (const m of aliveMembers) {
+          m.batonAnim = 0.24;
+        }
+      }
+    } else {
+      squad.drumTimer = 0;
     }
 
     // Snatch Squad dynamic pursuit if arrestTargetId is set
@@ -199,10 +230,11 @@ export function updateSquads(state, dt) {
     let speed = squad.baseSpeed * (squad.canChangeFormation ? formDef.speedMult : 1.0);
     if (squad.bracing) speed *= 0.85;
     if (squad.batonCharging) speed *= 1.26;
+    if (squad.demonstrating) speed = 0;
     if (squad.waterActive) speed *= 0.45;
 
-    // Move squad anchor along path
-    if (squad.path.length > 0) {
+    // Move squad anchor along path (disabled while Demonstrate Force holds ground)
+    if (squad.path.length > 0 && !squad.demonstrating) {
       const wp = squad.path[0];
       const dx = wp.x - squad.x;
       const dy = wp.y - squad.y;
@@ -233,7 +265,7 @@ export function updateSquads(state, dt) {
         }
       }
       resolveMapCollision(map, squad, squad.isVehicle ? 22 : 14);
-    } else {
+    } else if (!squad.demonstrating) {
       // Smoothly orient into target facing angle when stationary
       squad.angle = lerpAngle(squad.angle, squad.targetAngle, (squad.isVehicle ? 3.2 : 6.5) * dt);
     }
@@ -254,7 +286,7 @@ export function updateSquads(state, dt) {
       const dist = Math.hypot(dx, dy);
       const catchupSpeed = speed * 1.48;
 
-      if (dist > 1.2) {
+      if (dist > 1.2 && catchupSpeed > 0) {
         const move = Math.min(dist, catchupSpeed * dt);
         m.vx = (dx / dist) * (move / Math.max(dt, 0.001));
         m.vy = (dy / dist) * (move / Math.max(dt, 0.001));
@@ -532,19 +564,25 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null) {
   if (abilityId === 'brace') {
     const batonAb = getAbility(squad, 'baton_charge');
     if (batonAb) batonAb.activeLeft = 0;
+    const demoAb = getAbility(squad, 'demonstrate_force');
+    if (demoAb) demoAb.activeLeft = 0;
     squad.batonCharging = false;
+    squad.demonstrating = false;
     ab.cooldownLeft = ab.cooldown;
     ab.activeLeft = ab.duration;
     squad.bracing = true;
     state.audio.playShieldBrace();
-    state.addFloatingText(squad.x, squad.y - 16, 'SHIELD SURGE!', '#38bdf8');
+    state.addFloatingText(squad.x, squad.y - 16, 'CLOSED CORDON!', '#38bdf8');
     return true;
   }
 
   if (abilityId === 'baton_charge') {
     const braceAb = getAbility(squad, 'brace');
     if (braceAb) braceAb.activeLeft = 0;
+    const demoAb = getAbility(squad, 'demonstrate_force');
+    if (demoAb) demoAb.activeLeft = 0;
     squad.bracing = false;
+    squad.demonstrating = false;
     ab.cooldownLeft = ab.cooldown;
     ab.activeLeft = ab.duration;
     squad.batonCharging = true;
@@ -554,6 +592,27 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null) {
       squad.callsign,
       'Shields aside — batons out! Watch for peaceful protesters!',
       'warn'
+    );
+    return true;
+  }
+
+  if (abilityId === 'demonstrate_force') {
+    const braceAb = getAbility(squad, 'brace');
+    if (braceAb) braceAb.activeLeft = 0;
+    const batonAb = getAbility(squad, 'baton_charge');
+    if (batonAb) batonAb.activeLeft = 0;
+    squad.bracing = false;
+    squad.batonCharging = false;
+    squad.path = [];
+    ab.cooldownLeft = ab.cooldown;
+    ab.activeLeft = ab.duration;
+    squad.demonstrating = true;
+    squad.drumTimer = 0.02;
+    state.addFloatingText(squad.x, squad.y - 16, 'DEMONSTRATE FORCE!', '#7dd3fc');
+    state.pushRadio(
+      squad.callsign,
+      'Holding position — drumming shields to intimidate the crowd!',
+      'info'
     );
     return true;
   }

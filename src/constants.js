@@ -82,13 +82,13 @@ export const SQUAD_TYPES = {
     abilities: [
       {
         id: 'brace',
-        name: 'Shield Surge',
+        name: 'Closed Cordon',
         key: 'F',
         glyph: '⛨',
         targeted: false,
         cooldown: 11,
         duration: 4.5,
-        desc: 'Lock shields & surge forward — +65% push force & impact resistance for 4.5s.',
+        desc: 'Interlock shields tightly — massive +130% push force & impact resistance for 4.5s.',
       },
       {
         id: 'baton_charge',
@@ -99,6 +99,17 @@ export const SQUAD_TYPES = {
         cooldown: 12,
         duration: 5.5,
         desc: 'Stow shields to side (lower defense) & strike with batons — disperses orange rioters, but escalates blue/yellow protesters by one level.',
+      },
+      {
+        id: 'demonstrate_force',
+        name: 'Demonstrate Force',
+        key: 'H',
+        glyph: '◎',
+        targeted: false,
+        cooldown: 13,
+        duration: 6.0,
+        radius: 225,
+        desc: 'Hold ground (cannot move) and drum batons on shields — scares off blue/yellow protesters and forces orange rioters to step back and halt melee attacks.',
       },
     ],
   },

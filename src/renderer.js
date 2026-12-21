@@ -56,6 +56,7 @@ export class TacticalRenderer {
     this.drawDecals(ctx, state);
     this.drawZonesAndExits(ctx, state);
     this.drawFires(ctx, state);
+    this.drawDrumWaves(ctx, state);
     this.drawPathsAndPreviews(ctx, state, interaction);
     this.drawCrowd(ctx, state);
     this.drawSquads(ctx, state);
@@ -986,24 +987,49 @@ export class TacticalRenderer {
         ctx.restore();
       } else {
         // Curved polycarbonate riot shield held in front
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
-        ctx.lineWidth = 5.5;
+        const drumImpact = sq.demonstrating && m.batonAnim > 0 ? Math.sin((m.batonAnim / 0.24) * Math.PI) : 0;
+        const shieldOffset = 2.5 + lunge + drumImpact * 1.4;
+
+        ctx.strokeStyle = sq.demonstrating
+          ? `rgba(125, 211, 252, ${0.28 + drumImpact * 0.4})`
+          : 'rgba(186, 230, 253, 0.22)';
+        ctx.lineWidth = sq.demonstrating ? 6.2 : 5.5;
         ctx.beginPath();
-        ctx.arc(2.5 + lunge, 0, 10.6, -0.82, 0.82);
+        ctx.arc(shieldOffset, 0, 10.6, -0.82, 0.82);
         ctx.stroke();
 
-        ctx.strokeStyle = sq.bracing ? '#7dd3fc' : '#e2e8f0';
-        ctx.lineWidth = sq.bracing ? 3.8 : 2.8;
+        ctx.strokeStyle = sq.bracing || sq.demonstrating ? '#7dd3fc' : '#e2e8f0';
+        ctx.lineWidth = sq.bracing ? 4.0 : 2.8;
         ctx.beginPath();
-        ctx.arc(2.5 + lunge, 0, 10.6, -0.82, 0.82);
+        ctx.arc(shieldOffset, 0, 10.6, -0.82, 0.82);
         ctx.stroke();
 
         if (sq.bracing) {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-          ctx.lineWidth = 6.5;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+          ctx.lineWidth = 7;
           ctx.beginPath();
-          ctx.arc(2.5 + lunge, 0, 12, -0.82, 0.82);
+          ctx.arc(shieldOffset, 0, 12.2, -0.82, 0.82);
           ctx.stroke();
+        }
+
+        // Baton tapping rhythmically against the raised shield during Demonstrate Force
+        if (sq.demonstrating) {
+          ctx.save();
+          ctx.translate(4.5 + bobX, 6.2);
+          ctx.rotate(-0.95 + drumImpact * 0.65);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(10.5, 0);
+          ctx.stroke();
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(4.5, 0);
+          ctx.lineTo(10.5, 0);
+          ctx.stroke();
+          ctx.restore();
         }
       }
     } else if (sq.type === 'grenadier') {
@@ -1342,6 +1368,21 @@ export class TacticalRenderer {
       ctx.beginPath();
       ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+
+  drawDrumWaves(ctx, state) {
+    const waves = state.drumWaves || [];
+    for (let i = 0; i < waves.length; i++) {
+      const w = waves[i];
+      const alpha = Math.max(0, w.life / w.maxLife);
+      ctx.save();
+      ctx.strokeStyle = `rgba(125, 211, 252, ${alpha * 0.52})`;
+      ctx.lineWidth = 1.6 + alpha * 2.2;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

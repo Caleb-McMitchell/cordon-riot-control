@@ -288,6 +288,12 @@ export class TacticalAudio {
     this.playTone(210, 92, 0.075, 'triangle', 0.09);
   }
 
+  playShieldDrum() {
+    // Deep synchronized polycarbonate shield drumming beat (THOOM!)
+    this.playTone(138, 62, 0.14, 'triangle', 0.13);
+    this.playNoise(0.085, 880, 'bandpass', 0.09, 2.2);
+  }
+
   playShieldHit() {
     // Hollow polycarbonate thump
     this.playNoise(0.075, 1450, 'bandpass', 0.075, 1.8);

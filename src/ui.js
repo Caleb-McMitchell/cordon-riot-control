@@ -411,8 +411,9 @@ export class TacticalUI {
           stText = sq.waterMode === 'sweep' ? 'SWEEP' : 'PULSE';
           stCls = 'active';
         }
+        else if (sq.demonstrating) { stText = 'DRUM'; stCls = 'drum'; }
         else if (sq.batonCharging) { stText = 'BATON'; stCls = 'baton'; }
-        else if (sq.bracing) { stText = 'SURGE'; stCls = 'surge'; }
+        else if (sq.bracing) { stText = 'CORDON'; stCls = 'surge'; }
         else if (arresting || sq.arrestTargetId !== null) { stText = 'ARREST'; stCls = 'active'; }
         else if (sq.path.length > 0) { stText = 'MOVING'; stCls = 'moving'; }
         statusEl.textContent = stText;

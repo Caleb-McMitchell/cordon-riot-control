@@ -5,7 +5,7 @@ A top-down, real-time-with-pause HTML5 tactical riot control game combining **Do
 ## Features
 - **Door Kickers-Style Squad Controls**: Draw custom movement paths (`Left-Drag`), position & rotate formation facing with live ghost previews (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
 - **4 Specialized Squad Types**:
-  - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Shield Surge** (`F`), and **Baton Charge** (`G` — stows shields to the side for lower defense while batons rout orange rioters and escalate blue/yellow protesters by one level).
+  - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defense while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to scare off blue/yellow protesters and force orange rioters to step back and halt melee attacks).
   - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
   - **Grenadier Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
   - **Water Cannon Truck**: Extended-range focused **Pulse** (`F`) to knock back surges & extinguish distant Molotov fires, plus **Sweep** (`G`) to oscillate back and forth across a wide arc and deter crowds from crossing.
@@ -31,6 +31,6 @@ Then open `http://localhost:8080` in your browser.
 - **Draw Path**: Left-click & drag on the map
 - **Set Position & Facing**: Right-click & drag (or `Shift + Left-Drag`)
 - **Shield Formations**: `Q` Line · `W` Wedge · `E` Echelon-L · `R` Echelon-R · `T` Box
-- **Tactical Tools**: `F` / `G` (Left-click target; Right-click or `Esc` to cancel)
+- **Tactical Tools**: `F` / `G` / `H` (Left-click target when targeted; Right-click or `Esc` to cancel)
 - **Pause / Execute**: `Space` · **Speed (`1×` / `1.75×`)**: `Tab` · **Restart**: `Backspace`
 - **Camera**: Arrow keys / Middle-drag to pan · Mouse wheel to zoom toward cursor · `C` to reset view
