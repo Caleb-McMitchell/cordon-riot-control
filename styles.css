@@ -617,6 +617,7 @@ kbd {
 .sq-status.moving { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
 .sq-status.active { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
 .sq-status.surge { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+.sq-status.baton { background: rgba(249, 115, 22, 0.26); color: #fdba74; }
 .sq-status.down { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
 
 .squad-hp-bar {

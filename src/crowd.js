@@ -72,6 +72,7 @@ export function createCrowd(map, mission) {
       hasSign: state === CROWD_STATE.PEACEFUL && Math.random() < 0.42,
       walkPhase: Math.random() * Math.PI * 2,
       throwAnim: 0,
+      batonHitCooldown: 0,
       beingArrested: false,
       seed: Math.random(),
     });
@@ -238,10 +239,10 @@ function resolveProjectileImpact(state, pr) {
           }
           const incomingAngle = Math.atan2(pr.startY - m.y, pr.startX - m.x);
           const angleDiff = Math.abs(normalizeAngle(incomingAngle - m.angle));
-          const hasShield = squad.type === 'shield';
+          const hasShield = squad.type === 'shield' && !squad.batonCharging;
           const shielded = hasShield && angleDiff <= formDef.shieldArc * 0.55;
 
-          let dmg = 11;
+          let dmg = squad.batonCharging ? 9.0 : 11;
           if (shielded) {
             dmg = squad.bracing ? 0.5 : 2.2;
             audio.playShieldHit();
@@ -484,6 +485,7 @@ function updateCrowdAgents(state, dt) {
     if (p.gasExposure > 0) p.gasExposure = Math.max(0, p.gasExposure - dt * 0.6);
     if (p.wetTimer > 0) p.wetTimer = Math.max(0, p.wetTimer - dt);
     if (p.throwAnim > 0) p.throwAnim = Math.max(0, p.throwAnim - dt);
+    if (p.batonHitCooldown > 0) p.batonHitCooldown = Math.max(0, p.batonHitCooldown - dt);
 
     if (p.stunTimer > 0) {
       p.stunTimer = Math.max(0, p.stunTimer - dt);
@@ -715,13 +717,90 @@ function updateCrowdAgents(state, dt) {
         const ry = fx;
 
         const isShield = squad.type === 'shield';
+        const batonMode = isShield && squad.batonCharging;
         const pushStrength =
           (isShield ? 260 * formDef.pushMult : squad.isVehicle ? 320 : 150) *
-          (squad.bracing ? 1.65 : 1.0);
+          (squad.bracing ? 1.65 : batonMode ? 0.85 : 1.0);
+
+        if (dist < contactDist + (batonMode ? 7 : 0)) {
+          // Baton Charge strike check
+          if (
+            batonMode &&
+            m.batonStrikeCooldown <= 0 &&
+            p.batonHitCooldown <= 0 &&
+            p.state !== CROWD_STATE.DISPERSING &&
+            p.state !== CROWD_STATE.ARRESTED
+          ) {
+            m.batonAnim = 0.34;
+            m.batonStrikeCooldown = 0.42;
+            p.batonHitCooldown = 1.05;
+
+            // Sharp baton knockback + impact sparks
+            p.vx += nx * 145;
+            p.vy += ny * 145;
+            state.audio.playBatonHit?.();
+            for (let s = 0; s < 4; s++) {
+              state.particles.push({
+                type: 'spark',
+                x: (p.x + m.x) * 0.5,
+                y: (p.y + m.y) * 0.5,
+                vx: (Math.random() - 0.5) * 95,
+                vy: (Math.random() - 0.5) * 95,
+                life: 0.2,
+                maxLife: 0.2,
+                size: 2.3,
+              });
+            }
+
+            if (p.state === CROWD_STATE.RIOTER) {
+              // Orange (radicalised) rioter hit by baton -> immediately disperses!
+              p.state = CROWD_STATE.DISPERSING;
+              p.panic = 100;
+              if (Math.random() < 0.45) {
+                addFloatingText(p.x, p.y - 12, 'ROUTED!', '#38bdf8');
+              }
+            } else if (p.state === CROWD_STATE.PEACEFUL) {
+              if (p.anger <= 60) {
+                // Blue (peaceful) -> escalates one level to Yellow (agitated)
+                p.anger = 74;
+                state.stats.civilianHarm++;
+                state.publicOpinion = Math.max(0, state.publicOpinion - 1.5);
+                if (Math.random() < 0.55) {
+                  addFloatingText(p.x, p.y - 12, 'AGITATED! -2% PR', '#fbbf24');
+                }
+                if (state.batonWarnCooldown <= 0) {
+                  state.batonWarnCooldown = 4.0;
+                  pushRadio('MEDIA', 'Batons struck peaceful protesters — crowd escalating!', 'warn');
+                }
+              } else {
+                // Yellow (agitated) -> escalates one level to Orange (radicalised rioter)
+                p.anger = 100;
+                p.state = CROWD_STATE.RIOTER;
+                p.wasRioter = true;
+                if (p.hasSign) {
+                  p.hasSign = false;
+                  state.addDecal?.('sign', p.x, p.y, 12, p.angle + (Math.random() - 0.5), p.signColor);
+                }
+                state.stats.radicalized++;
+                state.stats.civilianHarm++;
+                state.publicOpinion = Math.max(0, state.publicOpinion - 2.5);
+                addFloatingText(p.x, p.y - 12, 'RADICALIZED! -3% PR', '#f97316');
+                if (state.batonWarnCooldown <= 0) {
+                  state.batonWarnCooldown = 4.0;
+                  pushRadio('MEDIA', 'Excessive baton force radicalized demonstrators into rioters!', 'danger');
+                }
+              }
+            } else if (p.state === CROWD_STATE.INSTIGATOR) {
+              // Rattles & briefly staggers Instigators
+              p.stunTimer = Math.max(p.stunTimer, 0.9);
+              p.panic += 24;
+            }
+          }
+        }
 
         if (dist < contactDist) {
           pushedByShield = true;
-          if (isShield && m.pushAnim <= 0.04) {
+          if (isShield && !batonMode && m.pushAnim <= 0.04) {
             m.pushAnim = 0.24;
           }
           const overlap = (contactDist - dist) / contactDist;
@@ -742,14 +821,14 @@ function updateCrowdAgents(state, dt) {
             const sideSign = formDef.deflectSide;
             ax += rx * sideSign * 240;
             ay += ry * sideSign * 240;
-            // Bonus peaceful compliance when cleanly funneled by Echelon!
-            if (p.state === CROWD_STATE.PEACEFUL) {
+            // Bonus peaceful compliance when cleanly funneled by raised shields
+            if (!batonMode && p.state === CROWD_STATE.PEACEFUL) {
               p.compliance += dt * 42;
             }
           }
 
-          // Psychological response to shield contact
-          if (p.state === CROWD_STATE.PEACEFUL) {
+          // Psychological response to shield contact (skipped when beating with batons)
+          if (p.state === CROWD_STATE.PEACEFUL && !batonMode) {
             const flow = sampleExitFlow(map, p.x, p.y);
             // If pushed roughly toward an exit, comply & disperse cleanly!
             const alignedWithExit = fx * flow.dx + fy * flow.dy;
@@ -761,12 +840,16 @@ function updateCrowdAgents(state, dt) {
             }
           } else if (p.state === CROWD_STATE.RIOTER) {
             p.panic += dt * (squad.bracing ? 38 : 20);
-            // Rioters deal melee shove damage if officer is flanked (outside shield arc)
+            // Rioters deal melee shove damage — much higher when shield is stowed during Baton Charge!
             if (!squad.isVehicle) {
               const incomingAngle = Math.atan2(p.y - m.y, p.x - m.x);
               const diff = Math.abs(normalizeAngle(incomingAngle - m.angle));
-              const protectedByShield = isShield && diff <= formDef.shieldArc * 0.55;
-              const meleeDmg = protectedByShield ? (squad.bracing ? 0.5 : 2.2) : 13.5;
+              const protectedByShield = isShield && !batonMode && diff <= formDef.shieldArc * 0.55;
+              const meleeDmg = protectedByShield
+                ? (squad.bracing ? 0.5 : 2.2)
+                : batonMode
+                  ? 9.5
+                  : 13.5;
               damageOfficer(state, squad, m, meleeDmg * dt);
             }
           }
@@ -838,4 +921,5 @@ function updateCrowdAgents(state, dt) {
     state.breachTimer = Math.max(0, state.breachTimer - dt * 0.7);
   }
   if (state.breachWarnCooldown > 0) state.breachWarnCooldown -= dt;
+  if (state.batonWarnCooldown > 0) state.batonWarnCooldown -= dt;
 }

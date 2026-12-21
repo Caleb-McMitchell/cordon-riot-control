@@ -5,7 +5,7 @@ A top-down, real-time-with-pause HTML5 tactical riot control game combining **Do
 ## Features
 - **Door Kickers-Style Squad Controls**: Draw custom movement paths (`Left-Drag`), position & rotate formation facing with live ghost previews (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
 - **4 Specialized Squad Types**:
-  - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields and **Shield Surge** (`F`).
+  - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Shield Surge** (`F`), and **Baton Charge** (`G` — stows shields to the side for lower defense while batons rout orange rioters and escalate blue/yellow protesters by one level).
   - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
   - **Grenadier Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
   - **Water Cannon Truck**: High-pressure steerable **Water Jet** (`F`) that breaks violent surges and extinguishes **Molotov fires**.

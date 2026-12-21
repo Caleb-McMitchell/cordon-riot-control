@@ -90,6 +90,16 @@ export const SQUAD_TYPES = {
         duration: 4.5,
         desc: 'Lock shields & surge forward — +65% push force & impact resistance for 4.5s.',
       },
+      {
+        id: 'baton_charge',
+        name: 'Baton Charge',
+        key: 'G',
+        glyph: '⚔',
+        targeted: false,
+        cooldown: 12,
+        duration: 5.5,
+        desc: 'Stow shields to side (lower defense) & strike with batons — disperses orange rioters, but escalates blue/yellow protesters by one level.',
+      },
     ],
   },
   snatch: {

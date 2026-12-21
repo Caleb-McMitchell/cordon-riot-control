@@ -275,6 +275,19 @@ export class TacticalAudio {
     this.playTone(165, 78, 0.18, 'triangle', 0.13);
   }
 
+  playBatonCharge() {
+    this.unlock();
+    // Sharp whistle/draw click + aggressive low punch
+    this.playNoise(0.11, 2100, 'bandpass', 0.08, 2.0);
+    this.playTone(280, 440, 0.12, 'sawtooth', 0.06);
+  }
+
+  playBatonHit() {
+    // Crisp solid baton strike crack
+    this.playNoise(0.065, 1750, 'bandpass', 0.095, 1.5);
+    this.playTone(210, 92, 0.075, 'triangle', 0.09);
+  }
+
   playShieldHit() {
     // Hollow polycarbonate thump
     this.playNoise(0.075, 1450, 'bandpass', 0.075, 1.8);

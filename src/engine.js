@@ -87,6 +87,7 @@ export class GameEngine {
       breachCount: 0,
       breachTimer: 0,
       breachWarnCooldown: 0,
+      batonWarnCooldown: 0,
       peacefulHarmAccum: 0,
       stats: {
         initialCrowd: crowd.length,

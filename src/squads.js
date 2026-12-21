@@ -44,6 +44,7 @@ export function createSquads(mission) {
       pushAnim: 0,
       walkPhase: mIdx * 1.1,
       batonAnim: 0,
+      batonStrikeCooldown: 0,
       arrestingId: null,
       arrestProgress: 0,
     }));
@@ -80,8 +81,9 @@ export function createSquads(mission) {
       // Water cannon active spray target
       waterActive: false,
       waterTarget: null,
-      // Shield surge / brace active state
+      // Shield stance active states
       bracing: false,
+      batonCharging: false,
       downed: false,
     };
   });
@@ -150,12 +152,16 @@ export function updateSquads(state, dt) {
   for (const squad of squads) {
     // Update ability cooldowns & active timers
     squad.bracing = false;
+    squad.batonCharging = false;
     for (const ab of squad.abilities) {
       if (ab.cooldownLeft > 0) ab.cooldownLeft = Math.max(0, ab.cooldownLeft - dt);
       if (ab.activeLeft > 0) {
         ab.activeLeft = Math.max(0, ab.activeLeft - dt);
         if (ab.id === 'brace' && ab.activeLeft > 0) {
           squad.bracing = true;
+        }
+        if (ab.id === 'baton_charge' && ab.activeLeft > 0) {
+          squad.batonCharging = true;
         }
       }
     }
@@ -186,6 +192,7 @@ export function updateSquads(state, dt) {
     const formDef = FORMATIONS[squad.formation] || FORMATIONS.line;
     let speed = squad.baseSpeed * (squad.canChangeFormation ? formDef.speedMult : 1.0);
     if (squad.bracing) speed *= 0.85;
+    if (squad.batonCharging) speed *= 1.26;
     if (squad.waterActive) speed *= 0.45;
 
     // Move squad anchor along path
@@ -259,6 +266,7 @@ export function updateSquads(state, dt) {
       if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
       if (m.pushAnim > 0) m.pushAnim = Math.max(0, m.pushAnim - dt);
       if (m.batonAnim > 0) m.batonAnim = Math.max(0, m.batonAnim - dt);
+      if (m.batonStrikeCooldown > 0) m.batonStrikeCooldown = Math.max(0, m.batonStrikeCooldown - dt);
 
       resolveMapCollision(map, m, squad.isVehicle ? 20 : WORLD.UNIT_RADIUS);
     }
@@ -501,11 +509,31 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null) {
   const origin = alive[0];
 
   if (abilityId === 'brace') {
+    const batonAb = getAbility(squad, 'baton_charge');
+    if (batonAb) batonAb.activeLeft = 0;
+    squad.batonCharging = false;
     ab.cooldownLeft = ab.cooldown;
     ab.activeLeft = ab.duration;
     squad.bracing = true;
     state.audio.playShieldBrace();
     state.addFloatingText(squad.x, squad.y - 16, 'SHIELD SURGE!', '#38bdf8');
+    return true;
+  }
+
+  if (abilityId === 'baton_charge') {
+    const braceAb = getAbility(squad, 'brace');
+    if (braceAb) braceAb.activeLeft = 0;
+    squad.bracing = false;
+    ab.cooldownLeft = ab.cooldown;
+    ab.activeLeft = ab.duration;
+    squad.batonCharging = true;
+    state.audio.playBatonCharge?.();
+    state.addFloatingText(squad.x, squad.y - 16, 'BATON CHARGE!', '#f59e0b');
+    state.pushRadio(
+      squad.callsign,
+      'Shields aside — batons out! Watch for peaceful protesters!',
+      'warn'
+    );
     return true;
   }
 

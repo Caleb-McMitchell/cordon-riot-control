@@ -842,29 +842,39 @@ export class TacticalRenderer {
     ctx.save();
     ctx.translate(m.x, m.y);
 
-    // Diegetic shield coverage arc on selected Shield Squad (minimal & super readable)
+    // Diegetic shield coverage arc (or amber baton strike reach arc when shields are stowed)
     if (isSel && sq.type === 'shield') {
-      const halfArc = Math.min(Math.PI, formDef.shieldArc * 0.55);
       ctx.save();
       ctx.rotate(m.angle);
-      ctx.fillStyle = sq.bracing
-        ? 'rgba(56, 189, 248, 0.15)'
-        : 'rgba(56, 189, 248, 0.08)';
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, 26, -halfArc, halfArc);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, -halfArc, halfArc);
-      ctx.stroke();
+      if (sq.batonCharging) {
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, -0.95, 0.95);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        const halfArc = Math.min(Math.PI, formDef.shieldArc * 0.55);
+        ctx.fillStyle = sq.bracing
+          ? 'rgba(56, 189, 248, 0.15)'
+          : 'rgba(56, 189, 248, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 26, -halfArc, halfArc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, -halfArc, halfArc);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
     if (isSel) {
-      ctx.strokeStyle = hexWithAlpha(sq.color, 0.55);
+      ctx.strokeStyle = sq.batonCharging ? 'rgba(245, 158, 11, 0.7)' : hexWithAlpha(sq.color, 0.55);
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
@@ -888,15 +898,23 @@ export class TacticalRenderer {
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(bobX, -7);
-    ctx.lineTo(5 + lunge, -5.8);
-    ctx.moveTo(bobX, 7);
-    ctx.lineTo(5 + lunge * 0.6, 5.5);
+    if (sq.type === 'shield' && sq.batonCharging) {
+      // Left arm holds shield down at side; right arm reaches forward with baton
+      ctx.moveTo(bobX, -7);
+      ctx.lineTo(-1 + bobX, -9.2);
+      ctx.moveTo(bobX, 7);
+      ctx.lineTo(6.5 + bobX, 5.2);
+    } else {
+      ctx.moveTo(bobX, -7);
+      ctx.lineTo(5 + lunge, -5.8);
+      ctx.moveTo(bobX, 7);
+      ctx.lineTo(5 + lunge * 0.6, 5.5);
+    }
     ctx.stroke();
 
     // Tactical armor shoulders
     ctx.fillStyle = m.hitFlash > 0 ? '#ef4444' : '#16253a';
-    ctx.strokeStyle = sq.color;
+    ctx.strokeStyle = sq.batonCharging ? '#f59e0b' : sq.color;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.ellipse(bobX, 0, 6.2, 9.2, 0, 0, Math.PI * 2);
@@ -912,7 +930,7 @@ export class TacticalRenderer {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.strokeStyle = '#93c5fd';
+    ctx.strokeStyle = sq.batonCharging ? '#fde68a' : '#93c5fd';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(1.8 + bobX, 0, 3.6, -0.65, 0.65);
@@ -920,25 +938,73 @@ export class TacticalRenderer {
 
     // Equipment silhouette + active animation
     if (sq.type === 'shield') {
-      // Curved polycarbonate riot shield with lunge offset
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
-      ctx.lineWidth = 5.5;
-      ctx.beginPath();
-      ctx.arc(2.5 + lunge, 0, 10.6, -0.82, 0.82);
-      ctx.stroke();
-
-      ctx.strokeStyle = sq.bracing ? '#7dd3fc' : '#e2e8f0';
-      ctx.lineWidth = sq.bracing ? 3.8 : 2.8;
-      ctx.beginPath();
-      ctx.arc(2.5 + lunge, 0, 10.6, -0.82, 0.82);
-      ctx.stroke();
-
-      if (sq.bracing) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-        ctx.lineWidth = 6.5;
+      if (sq.batonCharging) {
+        // Shield stowed parallel along the officer's left side
+        ctx.save();
+        ctx.translate(-0.5 + bobX, -10.5);
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.78)';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.arc(2.5 + lunge, 0, 12, -0.82, 0.82);
+        ctx.moveTo(-7.5, 0);
+        ctx.lineTo(6.5, 0);
         ctx.stroke();
+        ctx.restore();
+
+        // Tactical baton raised & swinging from right hand
+        const swingProg = m.batonAnim > 0 ? 1 - m.batonAnim / 0.34 : 0;
+        const swingAngle =
+          m.batonAnim > 0
+            ? -1.05 + Math.sin(swingProg * Math.PI) * 1.95
+            : -0.25 + stride * 0.18;
+
+        ctx.save();
+        ctx.translate(5.5 + bobX, 5.2);
+        ctx.rotate(swingAngle);
+
+        // Motion trail arc on active swing
+        if (m.batonAnim > 0.06) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11.5, -0.75, 0.15);
+          ctx.stroke();
+        }
+
+        // Baton shaft
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(13, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(5, 0);
+        ctx.lineTo(13, 0);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Curved polycarbonate riot shield held in front
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.arc(2.5 + lunge, 0, 10.6, -0.82, 0.82);
+        ctx.stroke();
+
+        ctx.strokeStyle = sq.bracing ? '#7dd3fc' : '#e2e8f0';
+        ctx.lineWidth = sq.bracing ? 3.8 : 2.8;
+        ctx.beginPath();
+        ctx.arc(2.5 + lunge, 0, 10.6, -0.82, 0.82);
+        ctx.stroke();
+
+        if (sq.bracing) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.arc(2.5 + lunge, 0, 12, -0.82, 0.82);
+          ctx.stroke();
+        }
       }
     } else if (sq.type === 'grenadier') {
       // 40mm rotary launcher

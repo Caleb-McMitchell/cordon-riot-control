@@ -408,6 +408,7 @@ export class TacticalUI {
         const arresting = sq.members.some((m) => !m.downed && m.arrestingId !== null);
         if (sq.downed) { stText = 'DOWN'; stCls = 'down'; }
         else if (sq.waterActive) { stText = 'SPRAY'; stCls = 'active'; }
+        else if (sq.batonCharging) { stText = 'BATON'; stCls = 'baton'; }
         else if (sq.bracing) { stText = 'SURGE'; stCls = 'surge'; }
         else if (arresting || sq.arrestTargetId !== null) { stText = 'ARREST'; stCls = 'active'; }
         else if (sq.path.length > 0) { stText = 'MOVING'; stCls = 'moving'; }
