@@ -494,53 +494,71 @@ export function isBlocked(map, x, y, radius = 6) {
  */
 export function resolveMapCollision(map, entity, radius) {
   let hitWall = false;
-  if (entity.x < radius) { entity.x = radius; hitWall = true; }
-  if (entity.y < radius) { entity.y = radius; hitWall = true; }
-  if (entity.x > map.width - radius) { entity.x = map.width - radius; hitWall = true; }
-  if (entity.y > map.height - radius) { entity.y = map.height - radius; hitWall = true; }
+  const minX = radius;
+  const minY = radius;
+  const maxX = map.width - radius;
+  const maxY = map.height - radius;
 
-  for (let i = 0; i < map.rectObstacles.length; i++) {
-    const r = map.rectObstacles[i];
-    const cx = Math.max(r.x, Math.min(entity.x, r.x + r.w));
-    const cy = Math.max(r.y, Math.min(entity.y, r.y + r.h));
-    const dx = entity.x - cx;
-    const dy = entity.y - cy;
-    const distSq = dx * dx + dy * dy;
-    if (distSq < radius * radius) {
-      hitWall = true;
-      if (distSq > 0.0001) {
-        const dist = Math.sqrt(distSq);
-        const overlap = radius - dist;
-        entity.x += (dx / dist) * overlap;
-        entity.y += (dy / dist) * overlap;
-      } else {
-        // Inside rectangle: push out toward nearest edge
-        const left = Math.abs(entity.x - r.x);
-        const right = Math.abs(r.x + r.w - entity.x);
-        const top = Math.abs(entity.y - r.y);
-        const bottom = Math.abs(r.y + r.h - entity.y);
-        const m = Math.min(left, right, top, bottom);
-        if (m === left) entity.x = r.x - radius;
-        else if (m === right) entity.x = r.x + r.w + radius;
-        else if (m === top) entity.y = r.y - radius;
-        else entity.y = r.y + r.h + radius;
+  if (entity.x < minX) { entity.x = minX; hitWall = true; }
+  if (entity.y < minY) { entity.y = minY; hitWall = true; }
+  if (entity.x > maxX) { entity.x = maxX; hitWall = true; }
+  if (entity.y > maxY) { entity.y = maxY; hitWall = true; }
+
+  for (let pass = 0; pass < 2; pass++) {
+    let anyPassHit = false;
+    for (let i = 0; i < map.rectObstacles.length; i++) {
+      const r = map.rectObstacles[i];
+      const cx = Math.max(r.x, Math.min(entity.x, r.x + r.w));
+      const cy = Math.max(r.y, Math.min(entity.y, r.y + r.h));
+      const dx = entity.x - cx;
+      const dy = entity.y - cy;
+      const distSq = dx * dx + dy * dy;
+      if (distSq < radius * radius) {
+        hitWall = true;
+        anyPassHit = true;
+        if (distSq > 0.0001) {
+          const dist = Math.sqrt(distSq);
+          const overlap = radius - dist;
+          entity.x += (dx / dist) * overlap;
+          entity.y += (dy / dist) * overlap;
+        } else {
+          // Inside rectangle: push out toward nearest IN-BOUNDS edge (never behind edge-flush map buildings)
+          const left = r.x - radius >= minX ? Math.abs(entity.x - r.x) : Infinity;
+          const right = r.x + r.w + radius <= maxX ? Math.abs(r.x + r.w - entity.x) : Infinity;
+          const top = r.y - radius >= minY ? Math.abs(entity.y - r.y) : Infinity;
+          const bottom = r.y + r.h + radius <= maxY ? Math.abs(r.y + r.h - entity.y) : Infinity;
+          const m = Math.min(left, right, top, bottom);
+          if (m !== Infinity) {
+            if (m === left) entity.x = r.x - radius;
+            else if (m === right) entity.x = r.x + r.w + radius;
+            else if (m === top) entity.y = r.y - radius;
+            else entity.y = r.y + r.h + radius;
+          }
+        }
       }
     }
-  }
 
-  for (let i = 0; i < map.circleObstacles.length; i++) {
-    const c = map.circleObstacles[i];
-    const dx = entity.x - c.x;
-    const dy = entity.y - c.y;
-    const distSq = dx * dx + dy * dy;
-    const minD = c.r + radius;
-    if (distSq < minD * minD) {
-      hitWall = true;
-      const dist = Math.sqrt(distSq) || 0.01;
-      const overlap = minD - dist;
-      entity.x += (dx / dist) * overlap;
-      entity.y += (dy / dist) * overlap;
+    for (let i = 0; i < map.circleObstacles.length; i++) {
+      const c = map.circleObstacles[i];
+      const dx = entity.x - c.x;
+      const dy = entity.y - c.y;
+      const distSq = dx * dx + dy * dy;
+      const minD = c.r + radius;
+      if (distSq < minD * minD) {
+        hitWall = true;
+        anyPassHit = true;
+        const dist = Math.sqrt(distSq) || 0.01;
+        const overlap = minD - dist;
+        entity.x += (dx / dist) * overlap;
+        entity.y += (dy / dist) * overlap;
+      }
     }
+
+    if (entity.x < minX) { entity.x = minX; hitWall = true; }
+    if (entity.y < minY) { entity.y = minY; hitWall = true; }
+    if (entity.x > maxX) { entity.x = maxX; hitWall = true; }
+    if (entity.y > maxY) { entity.y = maxY; hitWall = true; }
+    if (!anyPassHit) break;
   }
   return hitWall;
 }
@@ -572,8 +590,8 @@ export function hasLineOfSight(map, x1, y1, x2, y2) {
 export function isSegmentClear(map, x1, y1, x2, y2, radius = 12) {
   const dist = Math.hypot(x2 - x1, y2 - y1);
   if (dist < 1) return !isBlocked(map, x2, y2, radius);
-  const step = Math.max(4, Math.min(6, radius * 0.45));
-  const steps = Math.ceil(dist / step);
+  // Fixed 3px step guarantees strict monotonicity in radius (no sample-phase corner misses)
+  const steps = Math.ceil(dist / 3);
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     if (isBlocked(map, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius)) {
@@ -636,9 +654,10 @@ function findNearestWalkableCell(grid, c0, r0) {
   const clampR = Math.max(0, Math.min(rows - 1, r0));
   if (!blocked[clampR * cols + clampC]) return { c: clampC, r: clampR };
 
+  const maxRad = Math.max(cols, rows);
   let best = null;
   let bestD = Infinity;
-  for (let rad = 1; rad <= 7; rad++) {
+  for (let rad = 1; rad <= maxRad; rad++) {
     for (let dr = -rad; dr <= rad; dr++) {
       for (let dc = -rad; dc <= rad; dc++) {
         if (Math.abs(dc) !== rad && Math.abs(dr) !== rad) continue;
@@ -659,15 +678,42 @@ function findNearestWalkableCell(grid, c0, r0) {
 }
 
 /**
- * Computes a clean obstacle-avoiding waypoint path from (startX,startY) to (goalX,goalY)
+ * Finds the nearest guaranteed walkable, in-bounds point to (x, y) for an entity of given radius.
+ * Never returns a point trapped inside an edge building or outside map bounds.
+ */
+export function findNearestValidPoint(map, x, y, radius = 12) {
+  const cx = Math.max(radius, Math.min(map.width - radius, x));
+  const cy = Math.max(radius, Math.min(map.height - radius, y));
+  if (!isBlocked(map, cx, cy, radius)) {
+    return { x: cx, y: cy };
+  }
+
+  const pt = { x: cx, y: cy };
+  resolveMapCollision(map, pt, radius);
+  if (!isBlocked(map, pt.x, pt.y, radius)) {
+    return pt;
+  }
+
+  // Deep inside a corner/multi-building block: snap to nearest unblocked nav cell across full map
+  const grid = getNavGrid(map, radius);
+  const cell = findNearestWalkableCell(grid, Math.floor(cx / grid.cell), Math.floor(cy / grid.cell));
+  if (!cell) return null;
+  return {
+    x: cell.c * grid.cell + grid.cell * 0.5,
+    y: cell.r * grid.cell + grid.cell * 0.5,
+  };
+}
+
+/**
+ * Computes a guaranteed obstacle-avoiding waypoint path from (startX,startY) to (goalX,goalY)
  * using 8-directional A* + greedy line-of-sight string-pulling.
- * Returns an array of { x, y } waypoints (excluding start, ending at valid goal).
+ * Returns an array of { x, y } waypoints (excluding start, ending at valid goal),
+ * or null if no obstacle-free path exists (never falls back to drawing through obstacles).
  */
 export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
-  const startPt = { x: startX, y: startY };
-  const goalPt = { x: goalX, y: goalY };
-  resolveMapCollision(map, startPt, radius);
-  resolveMapCollision(map, goalPt, radius);
+  const startPt = findNearestValidPoint(map, startX, startY, radius);
+  const goalPt = findNearestValidPoint(map, goalX, goalY, radius);
+  if (!startPt || !goalPt) return null;
 
   const sx = startPt.x;
   const sy = startPt.y;
@@ -675,7 +721,7 @@ export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
   const gy = goalPt.y;
 
   if (Math.hypot(gx - sx, gy - sy) < 4) {
-    return [{ x: gx, y: gy }];
+    return isBlocked(map, gx, gy, radius) ? null : [{ x: gx, y: gy }];
   }
 
   // Fast path: straight line is completely clear
@@ -688,11 +734,13 @@ export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
 
   const sc = findNearestWalkableCell(grid, Math.floor(sx / cell), Math.floor(sy / cell));
   const gc = findNearestWalkableCell(grid, Math.floor(gx / cell), Math.floor(gy / cell));
-  if (!sc || !gc) return [{ x: gx, y: gy }];
+  if (!sc || !gc) return null;
 
   const startIdx = sc.r * cols + sc.c;
   const goalIdx = gc.r * cols + gc.c;
-  if (startIdx === goalIdx) return [{ x: gx, y: gy }];
+  if (startIdx === goalIdx) {
+    return isSegmentClear(map, sx, sy, gx, gy, Math.max(5, radius - 1)) ? [{ x: gx, y: gy }] : null;
+  }
 
   const gScore = new Float32Array(total).fill(1e9);
   const parent = new Int32Array(total).fill(-1);
@@ -787,7 +835,7 @@ export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
   }
 
   if (!found) {
-    return [{ x: gx, y: gy }];
+    return null;
   }
 
   // Reconstruct cell chain
@@ -801,11 +849,23 @@ export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
   }
   chain.reverse();
 
-  // Anchor exact start & goal points
-  const raw = [{ x: sx, y: sy }, ...chain, { x: gx, y: gy }];
+  // Only include exact start/goal endpoints if they have clear LOS to their adjacent nav cell
+  const losRadius = Math.max(6, radius - 1);
+  const raw = [];
+  if (isSegmentClear(map, sx, sy, chain[0].x, chain[0].y, losRadius)) {
+    raw.push({ x: sx, y: sy });
+  }
+  for (const pt of chain) raw.push(pt);
+  const lastChain = chain[chain.length - 1];
+  if (isSegmentClear(map, lastChain.x, lastChain.y, gx, gy, losRadius)) {
+    raw.push({ x: gx, y: gy });
+  }
+
+  if (raw.length < 2) {
+    return [{ x: lastChain.x, y: lastChain.y }];
+  }
 
   // Greedy line-of-sight string-pulling to eliminate grid stair-stepping
-  const losRadius = Math.max(6, radius - 0.5);
   const smoothed = [raw[0]];
   let anchorIdx = 0;
   while (anchorIdx < raw.length - 1) {
@@ -820,9 +880,20 @@ export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
     anchorIdx = farIdx;
   }
 
-  // Return forward waypoints (exclude start point)
-  const out = smoothed.slice(1);
-  return out.length > 0 ? out : [{ x: gx, y: gy }];
+  // Exclude exact start point if it matches sx,sy; keep all forward waypoints
+  const startMatches = Math.hypot(smoothed[0].x - sx, smoothed[0].y - sy) < 1;
+  const out = startMatches ? smoothed.slice(1) : smoothed;
+  if (out.length === 0) return null;
+
+  // Final strict safety verification: reject any path that still clips an obstacle
+  let prev = { x: sx, y: sy };
+  const verifyRadius = Math.max(5, radius - 1.5);
+  for (const pt of out) {
+    if (isBlocked(map, pt.x, pt.y, verifyRadius)) return null;
+    if (!isSegmentClear(map, prev.x, prev.y, pt.x, pt.y, verifyRadius)) return null;
+    prev = pt;
+  }
+  return out;
 }
 
 /**

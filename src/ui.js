@@ -642,8 +642,8 @@ export class TacticalUI {
       for (const fId of Object.keys(FORMATIONS)) {
         const f = FORMATIONS[fId];
         const b = document.createElement('button');
-        b.className = `wp-pill ${wp.formation === fId ? 'active' : ''}`;
-        b.innerHTML = `${f.label} <kbd>${f.key}</kbd>`;
+        b.className = `wp-pill wp-form-pill ${wp.formation === fId ? 'active' : ''}`;
+        b.innerHTML = `<span class="wp-form-glyph">${f.glyph || ''}</span><span>${f.label}</span><kbd>${f.key}</kbd>`;
         b.title = `${f.label} (${f.key})`;
         b.addEventListener('click', () => {
           this.engine.updateWaypointOrder(squadId, wpIndex, {
@@ -753,6 +753,21 @@ export class TacticalUI {
       this.engine.updateWaypointOrder(squadId, wpIndex, { clearAll: true });
       this.renderWaypointMenu();
     });
+    foot.appendChild(clearNodeBtn);
+
+    // Allow trimming/resetting the path so it ends at this waypoint (for re-planning the ending)
+    if (!isStationaryUnit && wpIndex < sq.path.length - 1) {
+      const endHereBtn = document.createElement('button');
+      endHereBtn.className = 'wp-pill warn';
+      endHereBtn.id = 'btn-wp-reset-here';
+      endHereBtn.textContent = '✂ Reset Path Here';
+      endHereBtn.title = 'End the path at this point and discard everything after it so you can re-plan from here';
+      endHereBtn.addEventListener('click', () => {
+        this.engine.truncateSquadPath(squadId, wpIndex);
+      });
+      foot.appendChild(endHereBtn);
+    }
+
     const clearPathBtn = document.createElement('button');
     clearPathBtn.className = isStationaryUnit ? 'wp-pill active' : 'wp-pill danger';
     clearPathBtn.textContent = isStationaryUnit ? 'Done' : 'Clear Path';
@@ -763,7 +778,6 @@ export class TacticalUI {
         this.engine.clearSquadPath(squadId);
       }
     });
-    foot.appendChild(clearNodeBtn);
     foot.appendChild(clearPathBtn);
     menu.appendChild(foot);
 

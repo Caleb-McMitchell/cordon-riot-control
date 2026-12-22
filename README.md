@@ -37,8 +37,8 @@ This generates `dist/cordon-standalone.html`, which is also published as a downl
 
 ## Controls
 - **Select Squad**: Left-click squad or `1`–`5` (double-click card or double-tap `1`–`5` to focus camera)
-- **Draw / Extend Smooth Path**: Left-click & drag on the map (automatically routes around obstacles; drag from an existing path's end to continue it)
-- **Waypoint & Unit Orders (Door Kickers Style)**: Right-click directly on any **unit** (even without a path) or anywhere along a **drawn path** to set **Formation**, **Tactical Tool** (including aiming ranged tools like Tear Gas / Sweep from that point), **Go-Code hold (`A`/`B`/`C`)**, **Timed Pause (`2s`–`10s`)**, or **Facing Direction** — using either clicks or the same real-time hotkeys (`Q`–`T`, `F`–`H`, `Z`/`X`/`V`, `Esc`)
+- **Draw / Continue Smooth Path**: Left-click or drag on the map to extend the selected squad's existing plan (strictly routes around buildings & obstacles, never through them; drag directly off a squad to start fresh)
+- **Waypoint & Unit Orders (Door Kickers Style)**: Right-click directly on any **unit** (even without a path) or anywhere along a **drawn path** to set **Formation** (with symbols), **Tactical Tool** (including aiming ranged tools like Tear Gas / Sweep from that point), **Go-Code hold (`A`/`B`/`C`)**, **Timed Pause (`2s`–`10s`)**, **Facing Direction**, or **Reset Path Here** to trim & re-plan the ending — using clicks or the same real-time hotkeys (`Q`–`T`, `F`–`H`, `Z`/`X`/`V`, `Esc`)
 - **Quick Facing**: Right-click & drag on a unit, path, or open ground (or `Shift + Left-Drag`)
 - **Execute Go-Codes**: `Z` Alpha · `X` Bravo · `V` Charlie (or click the Go-Code bar)
 - **Shield Formations**: `Q` Line · `W` Wedge · `E` Echelon-L · `R` Echelon-R · `T` Box

@@ -26,6 +26,7 @@ export const FORMATIONS = {
   line: {
     id: 'line',
     label: 'Line',
+    glyph: '━━━',
     key: 'Q',
     speedMult: 0.88,
     pushMult: 1.4,
@@ -36,6 +37,7 @@ export const FORMATIONS = {
   wedge: {
     id: 'wedge',
     label: 'Wedge',
+    glyph: '▲',
     key: 'W',
     speedMult: 1.0,
     pushMult: 1.55,
@@ -47,6 +49,7 @@ export const FORMATIONS = {
   echelon_left: {
     id: 'echelon_left',
     label: 'Ech-L',
+    glyph: '╲',
     key: 'E',
     speedMult: 0.9,
     pushMult: 1.25,
@@ -57,6 +60,7 @@ export const FORMATIONS = {
   echelon_right: {
     id: 'echelon_right',
     label: 'Ech-R',
+    glyph: '╱',
     key: 'R',
     speedMult: 0.9,
     pushMult: 1.25,
@@ -67,6 +71,7 @@ export const FORMATIONS = {
   box: {
     id: 'box',
     label: 'Box',
+    glyph: '▣',
     key: 'T',
     speedMult: 0.65,
     pushMult: 1.2,

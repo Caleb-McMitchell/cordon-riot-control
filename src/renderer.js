@@ -1,4 +1,5 @@
 import { WORLD, CROWD_STATE, CROWD_COLORS, FORMATIONS, GO_CODES } from './constants.js';
+import { isSegmentClear } from './maps.js';
 import { computeFormationWorldSlots, hasWaypointOrders } from './squads.js';
 
 export class TacticalRenderer {
@@ -619,7 +620,16 @@ export class TacticalRenderer {
       const prefix = interaction.draftPrefix || [];
       const draft = interaction.draftPath || [];
       const detour = interaction.liveDetour || [];
-      const livePt = detour.length > 0 ? null : interaction.mouseWorld;
+      const baseLast =
+        draft[draft.length - 1] || prefix[prefix.length - 1] || { x: sel.x, y: sel.y };
+      const rad = sel.isVehicle ? 20 : 12;
+      const mw = interaction.mouseWorld;
+      const livePt =
+        detour.length === 0 &&
+        mw &&
+        isSegmentClear(state.map, baseLast.x, baseLast.y, mw.x, mw.y, rad)
+          ? mw
+          : null;
 
       ctx.strokeStyle = sel.color;
       ctx.lineWidth = 3;

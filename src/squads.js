@@ -137,11 +137,14 @@ export function createSquads(mission) {
 
 export function setSquadPath(squad, points, endAngle = null, preserveExisting = false) {
   if (squad.downed || squad.demonstrating) return;
-  squad.path = points.map((p) =>
-    p && Object.prototype.hasOwnProperty.call(p, 'goCode')
-      ? { ...p, _arrived: false, _ordersDone: false, _pauseLeft: 0 }
-      : createWaypoint(p.x, p.y)
-  );
+  squad.path = points.map((p) => {
+    if (p && Object.prototype.hasOwnProperty.call(p, 'goCode')) {
+      return preserveExisting
+        ? { ...p }
+        : { ...p, _arrived: false, _ordersDone: false, _pauseLeft: 0 };
+    }
+    return createWaypoint(p.x, p.y);
+  });
   squad.arrestTargetId = null;
   if (!preserveExisting) {
     squad.facingOverride = null;
@@ -345,12 +348,14 @@ export function updateSquads(state, dt) {
           const routed = isSegmentClear(map, squad.x, squad.y, target.x, target.y, 12)
             ? [{ x: target.x, y: target.y }]
             : findNavPath(map, squad.x, squad.y, target.x, target.y, 12);
-          squad.path = routed.map((pt) => createWaypoint(pt.x, pt.y));
-          const nextPt = squad.path[0] || target;
-          squad.targetAngle = Math.atan2(nextPt.y - squad.y, nextPt.x - squad.x);
-          squad.facingOverride = null;
-          squad.waitingGoCode = null;
-          squad.pauseHoldLeft = 0;
+          if (routed && routed.length > 0) {
+            squad.path = routed.map((pt) => createWaypoint(pt.x, pt.y));
+            const nextPt = squad.path[0] || target;
+            squad.targetAngle = Math.atan2(nextPt.y - squad.y, nextPt.x - squad.x);
+            squad.facingOverride = null;
+            squad.waitingGoCode = null;
+            squad.pauseHoldLeft = 0;
+          }
         } else {
           squad.path = [];
         }
@@ -462,7 +467,7 @@ export function updateSquads(state, dt) {
           !isSegmentClear(map, squad.x, squad.y, nextWp.x, nextWp.y, anchorRad - 1)
         ) {
           const detour = findNavPath(map, squad.x, squad.y, nextWp.x, nextWp.y, anchorRad);
-          if (detour.length > 1) {
+          if (detour && detour.length > 1) {
             const extra = detour.slice(0, -1).map((pt) => createWaypoint(pt.x, pt.y));
             squad.path.splice(0, 0, ...extra);
           }
@@ -514,7 +519,7 @@ export function updateSquads(state, dt) {
           const tail = m.navPath[m.navPath.length - 1];
           if (Math.hypot(tail.x - tx, tail.y - ty) > 42 && m.repathCooldown <= 0) {
             const refreshed = findNavPath(map, m.x, m.y, tx, ty, unitRad + 1.5);
-            m.navPath = refreshed;
+            if (refreshed && refreshed.length > 0) m.navPath = refreshed;
             m.repathCooldown = 0.35;
           }
         }
@@ -553,7 +558,8 @@ export function updateSquads(state, dt) {
         if (navHit && actualMove < intendedMove * 0.35) {
           m.stuckTimer += dt;
           if (m.stuckTimer >= 0.22 && m.repathCooldown <= 0) {
-            m.navPath = findNavPath(map, m.x, m.y, squad.x, squad.y, unitRad + 1.5);
+            const retry = findNavPath(map, m.x, m.y, squad.x, squad.y, unitRad + 1.5);
+            if (retry && retry.length > 0) m.navPath = retry;
             m.repathCooldown = 0.35;
             m.stuckTimer = 0;
           }
@@ -589,10 +595,10 @@ export function updateSquads(state, dt) {
             if (m.stuckTimer >= threshold && m.repathCooldown <= 0) {
               let detour = findNavPath(map, m.x, m.y, tx, ty, unitRad + 1.5);
               // Fallback to squad anchor if slot itself is tight
-              if (detour.length <= 1 && !isSegmentClear(map, m.x, m.y, tx, ty, unitRad)) {
+              if (!detour || (detour.length <= 1 && !isSegmentClear(map, m.x, m.y, tx, ty, unitRad))) {
                 detour = findNavPath(map, m.x, m.y, squad.x, squad.y, unitRad + 1.5);
               }
-              m.navPath = detour;
+              if (detour && detour.length > 0) m.navPath = detour;
               m.repathCooldown = 0.35;
               m.stuckTimer = 0;
             }

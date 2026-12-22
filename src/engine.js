@@ -1,5 +1,12 @@
 import { CROWD_STATE } from './constants.js';
-import { getMapLayout, resolveMapCollision, isBlocked, isSegmentClear, findNavPath } from './maps.js';
+import {
+  getMapLayout,
+  resolveMapCollision,
+  isBlocked,
+  isSegmentClear,
+  findNearestValidPoint,
+  findNavPath,
+} from './maps.js';
 import {
   createSquads,
   createWaypoint,
@@ -18,9 +25,7 @@ import { TacticalRenderer } from './renderer.js';
 import { TacticalAudio } from './audio.js';
 
 function slideToValidPoint(map, x, y, radius = 12) {
-  const pt = { x, y };
-  resolveMapCollision(map, pt, radius);
-  return pt;
+  return findNearestValidPoint(map, x, y, radius);
 }
 
 function perpendicularDist(p, a, b) {
@@ -412,6 +417,35 @@ export class GameEngine {
     this.callbacks.onHudUpdate?.(this.state, this.interaction);
   }
 
+  /**
+   * Truncates a squad's path so it ends cleanly at wpIndex, preserving all earlier
+   * waypoints and orders so the player can re-plan the ending from that point.
+   */
+  truncateSquadPath(squadId, wpIndex) {
+    if (!this.state) return;
+    const sq = this.state.squads.find((s) => s.id === squadId);
+    if (!sq || wpIndex < 0 || wpIndex >= sq.path.length) return;
+    sq.path = sq.path.slice(0, wpIndex + 1);
+    const endWp = sq.path[wpIndex];
+    if (endWp) {
+      endWp._editing = false;
+      if (endWp.facing !== null && endWp.facing !== undefined) {
+        sq.targetAngle = endWp.facing;
+        sq.customFacingLocked = true;
+      } else {
+        const prev = wpIndex > 0 ? sq.path[wpIndex - 1] : sq;
+        if (Math.hypot(endWp.x - prev.x, endWp.y - prev.y) > 4) {
+          sq.targetAngle = Math.atan2(endWp.y - prev.y, endWp.x - prev.x);
+          sq.customFacingLocked = false;
+        }
+      }
+    }
+    this.callbacks.onCloseWaypointMenu?.(false);
+    this.audio.playRadioConfirm();
+    this.state.addFloatingText(endWp.x, endWp.y - 16, 'PATH RESET HERE', sq.color);
+    this.callbacks.onHudUpdate?.(this.state, this.interaction);
+  }
+
   activateAbilitySlot(abilityId) {
     if (!this.state || this.state.ended) return;
     const sq = this.getSelectedSquad();
@@ -696,27 +730,41 @@ export class GameEngine {
       if (pathHit && !pathHit.squad.demonstrating) {
         const sq = pathHit.squad;
         this.state.selectedSquadId = sq.id;
-        this.interaction.mode = 'draw_path';
-        const keepCount = pathHit.isVertex ? pathHit.wpIndex + 1 : pathHit.insertIndex;
-        this.interaction.draftPrefix = sq.path.slice(0, keepCount);
-        const startPt = slideToValidPoint(this.state.map, pathHit.x, pathHit.y, sq.isVehicle ? 20 : 12);
-        this.interaction.draftPath = [startPt];
-        this.interaction.liveDetour = null;
-        this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
+        const rad = sq.isVehicle ? 20 : 12;
+        const startPt = slideToValidPoint(this.state.map, pathHit.x, pathHit.y, rad);
+        if (startPt) {
+          this.interaction.mode = 'draw_path';
+          const keepCount = pathHit.isVertex ? pathHit.wpIndex + 1 : pathHit.insertIndex;
+          this.interaction.draftPrefix = sq.path.slice(0, keepCount);
+          this.interaction.draftPath = [startPt];
+          this.interaction.liveDetour = null;
+          this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
+        }
         this.callbacks.onHudUpdate?.(this.state, this.interaction);
         return;
       }
 
-      // 3. Otherwise start drawing a fresh smooth path for the selected squad (routing around obstacles)
+      // 3. Clicking/dragging elsewhere on the map continues the selected squad's existing plan
+      //    (or starts a new one if none exists), routing cleanly around obstacles and rejecting impossible paths.
       const sel = this.getSelectedSquad();
       if (sel && !sel.downed && !sel.demonstrating) {
+        const map = this.state.map;
         const rad = sel.isVehicle ? 20 : 12;
-        const pt = slideToValidPoint(this.state.map, world.x, world.y, rad);
-        const initial = isSegmentClear(this.state.map, sel.x, sel.y, pt.x, pt.y, rad)
+        const pt = slideToValidPoint(map, world.x, world.y, rad);
+        if (!pt) return;
+
+        const hasExisting = sel.path.length > 0;
+        const origin = hasExisting ? sel.path[sel.path.length - 1] : sel;
+        const initial = isSegmentClear(map, origin.x, origin.y, pt.x, pt.y, rad)
           ? [pt]
-          : findNavPath(this.state.map, sel.x, sel.y, pt.x, pt.y, rad);
+          : findNavPath(map, origin.x, origin.y, pt.x, pt.y, rad);
+
+        if (!initial || initial.length === 0) {
+          return; // Never start an impossible path through obstacles
+        }
+
         this.interaction.mode = 'draw_path';
-        this.interaction.draftPrefix = [];
+        this.interaction.draftPrefix = hasExisting ? sel.path.slice() : [];
         this.interaction.draftPath = initial;
         this.interaction.liveDetour = null;
         this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
@@ -756,17 +804,20 @@ export class GameEngine {
             // Right-drag on open ground -> position & rotate squad facing
             const sel = this.getSelectedSquad();
             if (sel && !sel.downed && !sel.demonstrating) {
-              this.interaction.mode = 'rotate_facing';
-              this.interaction.anchor = slideToValidPoint(
+              const validAnchor = slideToValidPoint(
                 this.state.map,
                 prc.world.x,
                 prc.world.y,
                 sel.isVehicle ? 20 : 12
               );
-              this.interaction.facingAngle = Math.atan2(
-                world.y - this.interaction.anchor.y,
-                world.x - this.interaction.anchor.x
-              );
+              if (validAnchor) {
+                this.interaction.mode = 'rotate_facing';
+                this.interaction.anchor = validAnchor;
+                this.interaction.facingAngle = Math.atan2(
+                  world.y - validAnchor.y,
+                  world.x - validAnchor.x
+                );
+              }
             }
           }
           this.interaction.pendingRightClick = null;
@@ -789,6 +840,10 @@ export class GameEngine {
         const map = this.state.map;
         const rad = sel.isVehicle ? 20 : 12;
         const target = slideToValidPoint(map, world.x, world.y, rad);
+        if (!target) {
+          this.interaction.liveDetour = null;
+          return;
+        }
         const last =
           this.interaction.draftPath[this.interaction.draftPath.length - 1] ||
           this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] ||
@@ -802,19 +857,22 @@ export class GameEngine {
           this.interaction.liveDetour = null;
           this.interaction.draftPath.push(target);
         } else if (isBlocked(map, world.x, world.y, rad)) {
-          // Cursor is passing through a solid obstacle: preview clean A* detour around it
-          // without committing intermediate edge jumps until cursor exits to open ground
-          this.interaction.liveDetour = findNavPath(map, last.x, last.y, target.x, target.y, rad);
-        } else {
-          // Cursor is on open ground on the other side of an obstacle: commit detour around it!
+          // Cursor is inside a building/obstacle (including edge buildings):
+          // only preview a strictly valid obstacle-avoiding route along walkable streets
           const detour = findNavPath(map, last.x, last.y, target.x, target.y, rad);
-          for (const dpt of detour) {
-            const curLast =
-              this.interaction.draftPath[this.interaction.draftPath.length - 1] ||
-              this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] ||
-              sel;
-            if (Math.hypot(dpt.x - curLast.x, dpt.y - curLast.y) >= 3) {
-              this.interaction.draftPath.push(dpt);
+          this.interaction.liveDetour = detour && detour.length > 0 ? detour : null;
+        } else {
+          // Cursor is on open ground on the other side of an obstacle: commit verified detour around it!
+          const detour = findNavPath(map, last.x, last.y, target.x, target.y, rad);
+          if (detour && detour.length > 0) {
+            for (const dpt of detour) {
+              const curLast =
+                this.interaction.draftPath[this.interaction.draftPath.length - 1] ||
+                this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] ||
+                sel;
+              if (Math.hypot(dpt.x - curLast.x, dpt.y - curLast.y) >= 3) {
+                this.interaction.draftPath.push(dpt);
+              }
             }
           }
           this.interaction.liveDetour = null;
@@ -895,7 +953,7 @@ export class GameEngine {
             }
             this.interaction.liveDetour = null;
           } else if (this.interaction.mouseWorld && this.interaction.draftPath.length > 0) {
-            // Append final exact cursor point (routing around obstacles if needed)
+            // Append final exact valid cursor point (only if an obstacle-free route exists!)
             const endPt = slideToValidPoint(
               map,
               this.interaction.mouseWorld.x,
@@ -903,32 +961,57 @@ export class GameEngine {
               rad
             );
             const prev = this.interaction.draftPath[this.interaction.draftPath.length - 1];
-            if (Math.hypot(endPt.x - prev.x, endPt.y - prev.y) > 3) {
+            if (endPt && Math.hypot(endPt.x - prev.x, endPt.y - prev.y) > 3) {
               if (isSegmentClear(map, prev.x, prev.y, endPt.x, endPt.y, rad)) {
                 this.interaction.draftPath.push(endPt);
               } else {
                 const tailDetour = findNavPath(map, prev.x, prev.y, endPt.x, endPt.y, rad);
-                for (const dpt of tailDetour) this.interaction.draftPath.push(dpt);
+                if (tailDetour && tailDetour.length > 0) {
+                  for (const dpt of tailDetour) this.interaction.draftPath.push(dpt);
+                }
               }
             }
           }
 
           if (this.interaction.draftPath.length > 0) {
-            // Ensure first segment from origin -> draftPath[0] also never cuts through an obstacle
+            // Ensure first segment from origin -> draftPath[0] never cuts through an obstacle
             const origin =
               this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] || sel;
             let rawDraft = this.interaction.draftPath;
             if (!isSegmentClear(map, origin.x, origin.y, rawDraft[0].x, rawDraft[0].y, rad)) {
               const lead = findNavPath(map, origin.x, origin.y, rawDraft[0].x, rawDraft[0].y, rad);
-              rawDraft = lead.slice(0, -1).concat(rawDraft);
+              rawDraft = lead && lead.length > 0 ? lead.slice(0, -1).concat(rawDraft) : [];
             }
 
-            const simplified = rdpSimplify(rawDraft, 3.5, map, rad);
-            const newWps = simplified.map((pt) => createWaypoint(pt.x, pt.y));
-            const combined = this.interaction.draftPrefix.concat(newWps);
-            const preserve = this.interaction.draftPrefix.length > 0;
-            setSquadPath(sel, combined, null, preserve);
-            this.audio.playRadioConfirm();
+            if (rawDraft.length > 0) {
+              const simplified = rdpSimplify(rawDraft, 3.5, map, rad);
+              // Final strict guard: drop any segment that cannot be walked cleanly around obstacles
+              const safePts = [];
+              let prevPt = origin;
+              const checkRad = Math.max(5, rad - 1.5);
+              for (const pt of simplified) {
+                if (isBlocked(map, pt.x, pt.y, checkRad)) break;
+                if (!isSegmentClear(map, prevPt.x, prevPt.y, pt.x, pt.y, checkRad)) {
+                  const fix = findNavPath(map, prevPt.x, prevPt.y, pt.x, pt.y, rad);
+                  if (!fix || fix.length === 0) break;
+                  for (const fpt of fix) {
+                    safePts.push(fpt);
+                    prevPt = fpt;
+                  }
+                } else {
+                  safePts.push(pt);
+                  prevPt = pt;
+                }
+              }
+
+              if (safePts.length > 0) {
+                const newWps = safePts.map((pt) => createWaypoint(pt.x, pt.y));
+                const combined = this.interaction.draftPrefix.concat(newWps);
+                const preserve = this.interaction.draftPrefix.length > 0;
+                setSquadPath(sel, combined, null, preserve);
+                this.audio.playRadioConfirm();
+              }
+            }
           }
         }
       } else if (this.interaction.mode === 'rotate_facing') {
@@ -941,15 +1024,18 @@ export class GameEngine {
             sel.targetAngle = facingAngle;
             sel.facingOverride = facingAngle;
             sel.customFacingLocked = true;
+            this.audio.playRadioConfirm();
           } else {
             const rad = sel.isVehicle ? 20 : 12;
             const routed = findNavPath(this.state.map, sel.x, sel.y, anchor.x, anchor.y, rad);
-            const wps = routed.map((pt, idx) =>
-              createWaypoint(pt.x, pt.y, idx === routed.length - 1 ? { facing: facingAngle } : {})
-            );
-            setSquadPath(sel, wps, facingAngle);
+            if (routed && routed.length > 0) {
+              const wps = routed.map((pt, idx) =>
+                createWaypoint(pt.x, pt.y, idx === routed.length - 1 ? { facing: facingAngle } : {})
+              );
+              setSquadPath(sel, wps, facingAngle);
+              this.audio.playRadioConfirm();
+            }
           }
-          this.audio.playRadioConfirm();
         }
       } else if (
         this.interaction.mode === 'waypoint_facing' &&

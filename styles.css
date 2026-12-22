@@ -699,6 +699,17 @@ kbd {
   opacity: 0.85;
 }
 
+.wp-form-glyph {
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--accent-cyan);
+  letter-spacing: -0.06em;
+}
+
+.wp-pill.active .wp-form-glyph {
+  color: #e0f2fe;
+}
+
 .wp-pill.active {
   background: rgba(56, 189, 248, 0.22);
   border-color: var(--accent-cyan);
@@ -708,6 +719,16 @@ kbd {
 .wp-pill.go-a.active { background: rgba(56, 189, 248, 0.28); border-color: #38bdf8; }
 .wp-pill.go-b.active { background: rgba(245, 158, 11, 0.28); border-color: #f59e0b; color: #fef3c7; }
 .wp-pill.go-c.active { background: rgba(16, 185, 129, 0.28); border-color: #10b981; color: #d1fae5; }
+
+.wp-pill.warn {
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.wp-pill.warn:hover {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+}
 
 .wp-pill.danger {
   color: #fca5a5;
@@ -721,8 +742,9 @@ kbd {
 
 .wp-menu-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
   padding-top: 6px;
   border-top: 1px solid var(--border-subtle);
 }
