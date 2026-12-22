@@ -16,6 +16,12 @@ export const SQUAD_COLORS = [
   '#a78bfa', // Echo - Heavy Support Slate-Violet (vehicle callsign swatch)
 ];
 
+export const GO_CODES = {
+  alpha: { id: 'alpha', letter: 'A', label: 'ALPHA', key: 'Z', color: '#38bdf8' },
+  bravo: { id: 'bravo', letter: 'B', label: 'BRAVO', key: 'X', color: '#f59e0b' },
+  charlie: { id: 'charlie', letter: 'C', label: 'CHARLIE', key: 'V', color: '#10b981' },
+};
+
 export const FORMATIONS = {
   line: {
     id: 'line',

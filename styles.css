@@ -512,6 +512,214 @@ kbd {
   border-color: var(--border-strong);
 }
 
+/* ==================== GO-CODE BAR ==================== */
+.gocode-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: rgba(15, 20, 28, 0.9);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+  z-index: 18;
+}
+
+.gocode-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  padding-right: 4px;
+}
+
+.gocode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px 0 5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.gocode-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.go-badge {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #0c1015;
+}
+
+.go-alpha .go-badge { background: #38bdf8; }
+.go-bravo .go-badge { background: #f59e0b; }
+.go-charlie .go-badge { background: #10b981; }
+
+.go-count {
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.gocode-btn.has-waiting.go-alpha {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.gocode-btn.has-waiting.go-bravo {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.22);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}
+
+.gocode-btn.has-waiting.go-charlie {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.22);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+}
+
+/* ==================== WAYPOINT CONTEXT MENU ==================== */
+.waypoint-menu {
+  position: fixed;
+  width: 268px;
+  padding: 10px 11px;
+  background: rgba(17, 23, 32, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wp-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.wp-menu-title {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-cyan);
+}
+
+.wp-menu-close {
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.wp-menu-close:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.wp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wp-section-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+}
+
+.wp-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wp-pill {
+  height: 26px;
+  padding: 0 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.wp-pill:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.wp-pill.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent-cyan);
+  color: #e0f2fe;
+}
+
+.wp-pill.go-a.active { background: rgba(56, 189, 248, 0.28); border-color: #38bdf8; }
+.wp-pill.go-b.active { background: rgba(245, 158, 11, 0.28); border-color: #f59e0b; color: #fef3c7; }
+.wp-pill.go-c.active { background: rgba(16, 185, 129, 0.28); border-color: #10b981; color: #d1fae5; }
+
+.wp-pill.danger {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.wp-pill.danger:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: #ef4444;
+}
+
+.wp-menu-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
 /* ==================== BOTTOM COMMAND BAR ==================== */
 .bottom-hud {
   height: 82px;

@@ -15,6 +15,8 @@ function bootCordon() {
     onRestartRequested: () => {
       if (ui?.currentMission) ui.launchMission(ui.currentMission);
     },
+    onOpenWaypointMenu: (squad, wpIndex, x, y) => ui?.openWaypointMenu(squad, wpIndex, x, y),
+    onCloseWaypointMenu: () => ui?.closeWaypointMenu(),
   });
 
   ui = new TacticalUI(engine);

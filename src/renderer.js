@@ -1,5 +1,5 @@
-import { WORLD, CROWD_STATE, CROWD_COLORS, FORMATIONS } from './constants.js';
-import { computeFormationWorldSlots } from './squads.js';
+import { WORLD, CROWD_STATE, CROWD_COLORS, FORMATIONS, GO_CODES } from './constants.js';
+import { computeFormationWorldSlots, hasWaypointOrders } from './squads.js';
 
 export class TacticalRenderer {
   constructor(canvas) {
@@ -470,7 +470,7 @@ export class TacticalRenderer {
   }
 
   drawPathsAndPreviews(ctx, state, interaction) {
-    const { squads, selectedSquadId } = state;
+    const { squads, selectedSquadId, elapsed } = state;
 
     for (const sq of squads) {
       if (sq.downed) continue;
@@ -480,7 +480,9 @@ export class TacticalRenderer {
         ctx.save();
         ctx.strokeStyle = isSel ? sq.color : hexWithAlpha(sq.color, 0.45);
         ctx.lineWidth = isSel ? 2.6 : 1.8;
-        ctx.setLineDash([8, 6]);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.setLineDash([7, 5]);
         ctx.beginPath();
         ctx.moveTo(sq.x, sq.y);
         for (const wp of sq.path) {
@@ -489,63 +491,291 @@ export class TacticalRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const end = sq.path[sq.path.length - 1];
-        this.drawFormationGhost(ctx, sq, end.x, end.y, sq.targetAngle, isSel ? 0.52 : 0.22);
+        // Walk the path tracking effective formation & facing so ghosts preview accurately
+        let activeForm = sq.formation;
+        let lastFacing = sq.facingOverride;
+        let prevPt = { x: sq.x, y: sq.y };
+
+        for (let i = 0; i < sq.path.length; i++) {
+          const wp = sq.path[i];
+          const isLast = i === sq.path.length - 1;
+          if (wp.formation) activeForm = wp.formation;
+          if (wp.clearFacing) lastFacing = null;
+          if (wp.facing !== null && wp.facing !== undefined) lastFacing = wp.facing;
+
+          // Ranged ability planned target preview line & area
+          if (wp.ability && wp.ability.target) {
+            const ab = sq.abilities.find((a) => a.id === wp.ability.id);
+            const t = wp.ability.target;
+            ctx.save();
+            ctx.strokeStyle = isSel ? 'rgba(251, 191, 36, 0.72)' : 'rgba(251, 191, 36, 0.28)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(wp.x, wp.y);
+            ctx.lineTo(t.x, t.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (ab?.id === 'water_sweep') {
+              const ang = Math.atan2(t.y - wp.y, t.x - wp.x);
+              const len = Math.min(ab.range || 300, Math.max(125, Math.hypot(t.x - wp.x, t.y - wp.y)));
+              const halfArc = ab.sweepHalfAngle || 0.62;
+              ctx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.12)' : 'rgba(56, 189, 248, 0.04)';
+              ctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.6)' : 'rgba(56, 189, 248, 0.25)';
+              ctx.beginPath();
+              ctx.moveTo(wp.x, wp.y);
+              ctx.arc(wp.x, wp.y, len, ang - halfArc, ang + halfArc);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              const rad = ab?.radius || 20;
+              ctx.fillStyle = isSel ? 'rgba(251, 191, 36, 0.12)' : 'rgba(251, 191, 36, 0.04)';
+              ctx.strokeStyle = isSel ? 'rgba(251, 191, 36, 0.65)' : 'rgba(251, 191, 36, 0.28)';
+              ctx.beginPath();
+              ctx.arc(t.x, t.y, rad, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              if (ab?.glyph) {
+                ctx.font = '700 11px sans-serif';
+                ctx.fillStyle = '#fde68a';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(ab.glyph, t.x, t.y);
+              }
+            }
+            ctx.restore();
+          }
+
+          // Mid-path facing indicator cone & subtle ghost
+          if (wp.facing !== null && wp.facing !== undefined && !isLast) {
+            ctx.save();
+            ctx.translate(wp.x, wp.y);
+            ctx.rotate(wp.facing);
+            ctx.fillStyle = isSel ? 'rgba(253, 224, 71, 0.16)' : 'rgba(253, 224, 71, 0.08)';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 34, -0.52, 0.52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(30, 0);
+            ctx.lineTo(23, -5);
+            ctx.moveTo(30, 0);
+            ctx.lineTo(23, 5);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Order badges right on the waypoint node
+          if (hasWaypointOrders(wp)) {
+            this.drawWaypointOrderBadges(ctx, sq, wp, i === 0, isSel, elapsed);
+          }
+
+          // Final destination formation ghost
+          if (isLast) {
+            const moveAng =
+              Math.hypot(wp.x - prevPt.x, wp.y - prevPt.y) > 4
+                ? Math.atan2(wp.y - prevPt.y, wp.x - prevPt.x)
+                : sq.angle;
+            const ghostAng = lastFacing !== null ? lastFacing : moveAng;
+            this.drawFormationGhost(ctx, sq, wp.x, wp.y, ghostAng, isSel ? 0.52 : 0.22, activeForm);
+          }
+
+          prevPt = wp;
+        }
         ctx.restore();
       }
     }
 
-    const sel = squads.find((s) => s.id === selectedSquadId);
-    if (sel && !sel.downed && interaction.mode === 'draw_path' && interaction.draftPath.length > 0) {
+    // Hover highlight dot when mouse hovers over any editable path
+    if (interaction.hoveredPath && interaction.mode === 'idle') {
+      const hp = interaction.hoveredPath;
       ctx.save();
+      ctx.strokeStyle = '#fde68a';
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hp.x, hp.y, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(12, 16, 21, 0.85)';
+      ctx.textAlign = 'center';
+      ctx.fillText('R-CLICK: ORDERS', hp.x + 1, hp.y - 13);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('R-CLICK: ORDERS', hp.x, hp.y - 14);
+      ctx.restore();
+    }
+
+    const sel = squads.find((s) => s.id === selectedSquadId);
+    if (sel && !sel.downed && interaction.mode === 'draw_path') {
+      ctx.save();
+      const prefix = interaction.draftPrefix || [];
+      const draft = interaction.draftPath || [];
+      const livePt = interaction.mouseWorld;
+
       ctx.strokeStyle = sel.color;
       ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(sel.x, sel.y);
-      for (const pt of interaction.draftPath) {
-        ctx.lineTo(pt.x, pt.y);
-      }
+      for (const pt of prefix) ctx.lineTo(pt.x, pt.y);
+      for (const pt of draft) ctx.lineTo(pt.x, pt.y);
+      if (livePt) ctx.lineTo(livePt.x, livePt.y);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const end = interaction.draftPath[interaction.draftPath.length - 1];
-      const prev =
-        interaction.draftPath.length >= 2
-          ? interaction.draftPath[interaction.draftPath.length - 2]
-          : { x: sel.x, y: sel.y };
-      const ang =
-        Math.hypot(end.x - prev.x, end.y - prev.y) > 4
-          ? Math.atan2(end.y - prev.y, end.x - prev.x)
-          : sel.angle;
-      this.drawFormationGhost(ctx, sel, end.x, end.y, ang, 0.78);
+      const allPts = prefix.concat(draft);
+      const end = livePt || allPts[allPts.length - 1];
+      if (end) {
+        const prev = allPts.length >= 1 ? allPts[allPts.length - 1] : { x: sel.x, y: sel.y };
+        const ang =
+          Math.hypot(end.x - prev.x, end.y - prev.y) > 4
+            ? Math.atan2(end.y - prev.y, end.x - prev.x)
+            : sel.angle;
+        this.drawFormationGhost(ctx, sel, end.x, end.y, ang, 0.78);
+      }
       ctx.restore();
-    } else if (sel && !sel.downed && interaction.mode === 'rotate_facing' && interaction.anchor) {
+    } else if (
+      sel &&
+      !sel.downed &&
+      (interaction.mode === 'rotate_facing' || interaction.mode === 'waypoint_facing') &&
+      interaction.anchor
+    ) {
       ctx.save();
       const { anchor, facingAngle } = interaction;
-      ctx.strokeStyle = hexWithAlpha(sel.color, 0.65);
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 5]);
+      if (interaction.mode === 'rotate_facing') {
+        ctx.strokeStyle = hexWithAlpha(sel.color, 0.65);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(sel.x, sel.y);
+        ctx.lineTo(anchor.x, anchor.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Bright golden facing arrow & vision cone
+      ctx.save();
+      ctx.translate(anchor.x, anchor.y);
+      ctx.rotate(facingAngle);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
       ctx.beginPath();
-      ctx.moveTo(sel.x, sel.y);
-      ctx.lineTo(anchor.x, anchor.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 52, -0.58, 0.58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
 
       ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(anchor.x, anchor.y);
-      ctx.lineTo(anchor.x + Math.cos(facingAngle) * 46, anchor.y + Math.sin(facingAngle) * 46);
+      ctx.lineTo(anchor.x + Math.cos(facingAngle) * 50, anchor.y + Math.sin(facingAngle) * 50);
       ctx.stroke();
 
-      this.drawFormationGhost(ctx, sel, anchor.x, anchor.y, facingAngle, 0.9);
+      // Determine formation active at this waypoint
+      let formId = sel.formation;
+      if (interaction.mode === 'waypoint_facing' && interaction.waypointEdit) {
+        for (let k = 0; k <= interaction.waypointEdit.wpIndex; k++) {
+          if (sel.path[k]?.formation) formId = sel.path[k].formation;
+        }
+      }
+      this.drawFormationGhost(ctx, sel, anchor.x, anchor.y, facingAngle, 0.9, formId);
       ctx.restore();
     }
   }
 
-  drawFormationGhost(ctx, squad, cx, cy, angle, alpha = 0.5) {
-    const slots = computeFormationWorldSlots(squad, cx, cy, angle);
+  drawWaypointOrderBadges(ctx, sq, wp, isCurrent, isSel, elapsed) {
+    ctx.save();
+    // Base node dot
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = isSel ? sq.color : hexWithAlpha(sq.color, 0.6);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(wp.x, wp.y, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Go-Code badge (bold A/B/C circle, pulses when squad is actively holding there)
+    if (wp.goCode && GO_CODES[wp.goCode]) {
+      const def = GO_CODES[wp.goCode];
+      const waitingHere = isCurrent && sq.waitingGoCode === wp.goCode;
+      if (waitingHere) {
+        const pr = 12 + ((elapsed * 26) % 16);
+        const pa = Math.max(0, 1 - (pr - 12) / 16) * 0.7;
+        ctx.strokeStyle = hexWithAlpha(def.color, pa);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, pr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = def.color;
+      ctx.beginPath();
+      ctx.arc(wp.x, wp.y, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0c1015';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#0c1015';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.letter, wp.x, wp.y + 0.5);
+    }
+
+    // Compact stacked order tags above the waypoint
+    const tags = [];
+    if (wp.formation && FORMATIONS[wp.formation]) {
+      tags.push({ text: FORMATIONS[wp.formation].label.toUpperCase(), color: sq.color });
+    }
+    if (wp.ability && wp.ability.id) {
+      const ab = sq.abilities.find((a) => a.id === wp.ability.id);
+      if (ab) tags.push({ text: `${ab.glyph} ${ab.name.toUpperCase()}`, color: '#fbbf24' });
+    }
+    if (wp.pauseDuration > 0) {
+      const secs = isCurrent && wp._pauseLeft > 0 ? `${wp._pauseLeft.toFixed(1)}s` : `${wp.pauseDuration}s`;
+      tags.push({ text: `⏱ ${secs}`, color: '#cbd5e1' });
+      if (isCurrent && wp._pauseLeft > 0) {
+        const frac = wp._pauseLeft / wp.pauseDuration;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, 13, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
+        ctx.stroke();
+      }
+    }
+
+    if (tags.length > 0) {
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let oy = wp.y - 16;
+      for (const tag of tags) {
+        const tw = ctx.measureText(tag.text).width + 8;
+        ctx.fillStyle = 'rgba(12, 16, 22, 0.9)';
+        roundRect(ctx, wp.x - tw * 0.5, oy - 7, tw, 13, 3);
+        ctx.fill();
+        ctx.strokeStyle = hexWithAlpha(tag.color, 0.75);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = tag.color;
+        ctx.fillText(tag.text, wp.x, oy - 0.5);
+        oy -= 15;
+      }
+    }
+    ctx.restore();
+  }
+
+  drawFormationGhost(ctx, squad, cx, cy, angle, alpha = 0.5, formationId = squad.formation) {
+    const slots = computeFormationWorldSlots(squad, cx, cy, angle, formationId);
     ctx.save();
     ctx.globalAlpha = alpha;
 
@@ -1458,22 +1688,41 @@ export class TacticalRenderer {
   }
 
   drawTargetingOverlay(ctx, state, interaction) {
-    if (!interaction.activeAbility || !interaction.mouseWorld) return;
-    const sel = state.squads.find((s) => s.id === state.selectedSquadId);
-    if (!sel || sel.downed) return;
-    const ab = sel.abilities.find((a) => a.id === interaction.activeAbility);
-    if (!ab) return;
+    if (!interaction.mouseWorld) return;
+
+    let originX = 0;
+    let originY = 0;
+    let ab = null;
+
+    if (interaction.mode === 'waypoint_target' && interaction.waypointEdit) {
+      const sq = state.squads.find((s) => s.id === interaction.waypointEdit.squadId);
+      const wp = sq?.path[interaction.waypointEdit.wpIndex];
+      if (!sq || !wp) return;
+      ab = sq.abilities.find((a) => a.id === interaction.waypointEdit.abilityId);
+      if (!ab) return;
+      originX = wp.x;
+      originY = wp.y;
+    } else if (interaction.activeAbility) {
+      const sel = state.squads.find((s) => s.id === state.selectedSquadId);
+      if (!sel || sel.downed) return;
+      ab = sel.abilities.find((a) => a.id === interaction.activeAbility);
+      if (!ab) return;
+      originX = sel.x;
+      originY = sel.y;
+    } else {
+      return;
+    }
 
     const mx = interaction.mouseWorld.x;
     const my = interaction.mouseWorld.y;
     const maxR = ab.range || 300;
-    const dist = Math.hypot(mx - sel.x, my - sel.y);
+    const dist = Math.hypot(mx - originX, my - originY);
     let tx = mx;
     let ty = my;
     if (dist > maxR) {
-      const ang = Math.atan2(my - sel.y, mx - sel.x);
-      tx = sel.x + Math.cos(ang) * maxR;
-      ty = sel.y + Math.sin(ang) * maxR;
+      const ang = Math.atan2(my - originY, mx - originX);
+      tx = originX + Math.cos(ang) * maxR;
+      ty = originY + Math.sin(ang) * maxR;
     }
 
     ctx.save();
@@ -1481,21 +1730,21 @@ export class TacticalRenderer {
     ctx.lineWidth = 1.5;
     ctx.setLineDash([7, 6]);
     ctx.beginPath();
-    ctx.arc(sel.x, sel.y, maxR, 0, Math.PI * 2);
+    ctx.arc(originX, originY, maxR, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
     if (ab.id === 'water_sweep') {
-      const ang = Math.atan2(ty - sel.y, tx - sel.x);
-      const len = Math.min(maxR, Math.max(125, Math.hypot(tx - sel.x, ty - sel.y)));
+      const ang = Math.atan2(ty - originY, tx - originX);
+      const len = Math.min(maxR, Math.max(125, Math.hypot(tx - originX, ty - originY)));
       const halfArc = ab.sweepHalfAngle || 0.62;
 
       ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(sel.x, sel.y);
-      ctx.arc(sel.x, sel.y, len, ang - halfArc, ang + halfArc);
+      ctx.moveTo(originX, originY);
+      ctx.arc(originX, originY, len, ang - halfArc, ang + halfArc);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -1503,8 +1752,8 @@ export class TacticalRenderer {
       ctx.strokeStyle = 'rgba(186, 230, 253, 0.7)';
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
-      ctx.moveTo(sel.x, sel.y);
-      ctx.lineTo(sel.x + Math.cos(ang) * len, sel.y + Math.sin(ang) * len);
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(originX + Math.cos(ang) * len, originY + Math.sin(ang) * len);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
@@ -1515,7 +1764,7 @@ export class TacticalRenderer {
     ctx.strokeStyle = isWater ? 'rgba(56, 189, 248, 0.85)' : 'rgba(245, 158, 11, 0.7)';
     ctx.lineWidth = isWater ? 2.4 : 1.8;
     ctx.beginPath();
-    ctx.moveTo(sel.x, sel.y);
+    ctx.moveTo(originX, originY);
     ctx.lineTo(tx, ty);
     ctx.stroke();
 

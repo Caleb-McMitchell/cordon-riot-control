@@ -253,6 +253,14 @@ export class TacticalAudio {
     this.playTone(1040, 1280, 0.05, 'sine', 0.045);
   }
 
+  playGoCode() {
+    this.unlock();
+    // Crisp Door Kickers Go-Code radio execute chirp
+    this.playNoise(0.05, 2800, 'bandpass', 0.06, 2.5);
+    this.playTone(880, 1180, 0.06, 'triangle', 0.08);
+    setTimeout(() => this.playTone(1320, 1560, 0.09, 'triangle', 0.08), 65);
+  }
+
   playPauseToggle(paused) {
     this.unlock();
     if (paused) {

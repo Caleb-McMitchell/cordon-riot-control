@@ -4,6 +4,7 @@ import {
   SQUAD_TYPES,
   FORMATIONS,
   CROWD_STATE,
+  GO_CODES,
   getFormationSlots,
 } from './constants.js';
 import { resolveMapCollision } from './maps.js';
@@ -17,6 +18,34 @@ export function normalizeAngle(a) {
 export function lerpAngle(a, b, t) {
   const diff = normalizeAngle(b - a);
   return a + diff * Math.min(1, t);
+}
+
+export function createWaypoint(x, y, opts = {}) {
+  return {
+    x,
+    y,
+    formation: opts.formation || null,
+    facing: opts.facing !== undefined && opts.facing !== null ? opts.facing : null,
+    clearFacing: !!opts.clearFacing,
+    ability: opts.ability ? { id: opts.ability.id, target: opts.ability.target ? { ...opts.ability.target } : null } : null,
+    goCode: opts.goCode || null,
+    pauseDuration: opts.pauseDuration || 0,
+    _pauseLeft: 0,
+    _arrived: false,
+    _ordersDone: false,
+  };
+}
+
+export function hasWaypointOrders(wp) {
+  if (!wp) return false;
+  return !!(
+    wp.formation ||
+    wp.facing !== null ||
+    wp.clearFacing ||
+    wp.ability ||
+    wp.goCode ||
+    wp.pauseDuration > 0
+  );
 }
 
 export function createSquads(mission) {
@@ -72,8 +101,11 @@ export function createSquads(mission) {
       y: spec.y,
       angle: spec.angle,
       targetAngle: spec.angle,
+      facingOverride: null,
       customFacingLocked: false,
       path: [],
+      waitingGoCode: null,
+      pauseHoldLeft: 0,
       members,
       abilities,
       // Snatch squad active target
@@ -98,28 +130,76 @@ export function createSquads(mission) {
   });
 }
 
-export function setSquadPath(squad, points, endAngle = null) {
+export function setSquadPath(squad, points, endAngle = null, preserveExisting = false) {
   if (squad.downed || squad.demonstrating) return;
-  squad.path = points.map((p) => ({ x: p.x, y: p.y }));
+  squad.path = points.map((p) =>
+    p && Object.prototype.hasOwnProperty.call(p, 'goCode')
+      ? { ...p, _arrived: false, _ordersDone: false, _pauseLeft: 0 }
+      : createWaypoint(p.x, p.y)
+  );
   squad.arrestTargetId = null;
-  if (endAngle !== null && !Number.isNaN(endAngle)) {
+  if (!preserveExisting) {
+    squad.facingOverride = null;
+    squad.waitingGoCode = null;
+    squad.pauseHoldLeft = 0;
+  }
+  if (endAngle !== null && !Number.isNaN(endAngle) && squad.path.length > 0) {
+    squad.path[squad.path.length - 1].facing = endAngle;
     squad.targetAngle = endAngle;
     squad.customFacingLocked = true;
-  } else if (points.length >= 2) {
-    const p1 = points[points.length - 2];
-    const p2 = points[points.length - 1];
+  } else if (squad.path.length >= 2) {
+    const p1 = squad.path[squad.path.length - 2];
+    const p2 = squad.path[squad.path.length - 1];
     if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > 4) {
       squad.targetAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
       squad.customFacingLocked = false;
     }
-  } else if (points.length === 1) {
-    const dx = points[0].x - squad.x;
-    const dy = points[0].y - squad.y;
+  } else if (squad.path.length === 1) {
+    const dx = squad.path[0].x - squad.x;
+    const dy = squad.path[0].y - squad.y;
     if (Math.hypot(dx, dy) > 8) {
       squad.targetAngle = Math.atan2(dy, dx);
       squad.customFacingLocked = false;
     }
   }
+}
+
+export function triggerGoCode(state, codeId) {
+  const def = GO_CODES[codeId];
+  if (!def) return 0;
+  let released = 0;
+  for (const sq of state.squads) {
+    if (sq.downed) continue;
+    if (sq.waitingGoCode === codeId) {
+      sq.waitingGoCode = null;
+      if (sq.path.length > 0 && sq.path[0].goCode === codeId) {
+        sq.path[0].goCode = null;
+        // If no pause left either, advance past this waypoint cleanly
+        if (sq.path[0]._pauseLeft <= 0) {
+          sq.path.shift();
+        }
+      }
+      released++;
+      state.addFloatingText(sq.x, sq.y - 20, `GO ${def.letter}!`, def.color);
+    }
+  }
+  if (released > 0) {
+    state.audio.playGoCode?.();
+    state.pushRadio('COMMAND', `GO-CODE ${def.label} executed — ${released} squad${released > 1 ? 's' : ''} moving!`, 'good');
+  } else {
+    state.audio.playSelect();
+  }
+  return released;
+}
+
+export function getWaitingGoCodeCounts(squads) {
+  const counts = { alpha: 0, bravo: 0, charlie: 0 };
+  for (const sq of squads) {
+    if (!sq.downed && sq.waitingGoCode && counts[sq.waitingGoCode] !== undefined) {
+      counts[sq.waitingGoCode]++;
+    }
+  }
+  return counts;
 }
 
 export function setSquadFormation(squad, formationId) {
@@ -155,6 +235,44 @@ export function computeFormationWorldSlots(squad, cx, cy, angle, formationId = s
   }));
 }
 
+function executeWaypointOrders(state, squad, wp) {
+  if (wp._ordersDone) return;
+  wp._ordersDone = true;
+
+  if (wp.clearFacing) {
+    squad.facingOverride = null;
+    squad.customFacingLocked = false;
+  }
+  if (wp.facing !== null && wp.facing !== undefined) {
+    squad.facingOverride = wp.facing;
+    squad.targetAngle = wp.facing;
+    squad.customFacingLocked = true;
+  }
+  if (wp.formation && squad.canChangeFormation && FORMATIONS[wp.formation]) {
+    if (squad.formation !== wp.formation) {
+      squad.formation = wp.formation;
+      state.audio.playFormationSwitch();
+      state.addFloatingText(squad.x, squad.y - 18, `FORM: ${FORMATIONS[wp.formation].label.toUpperCase()}`, squad.color);
+    }
+  }
+  if (wp.ability && wp.ability.id) {
+    const ab = getAbility(squad, wp.ability.id);
+    if (ab && canUseAbility(squad, ab)) {
+      triggerSquadAbility(state, squad, wp.ability.id, wp.ability.target || null, true);
+    }
+  }
+  if (wp.pauseDuration > 0) {
+    wp._pauseLeft = wp.pauseDuration;
+    squad.pauseHoldLeft = wp.pauseDuration;
+  }
+  if (wp.goCode && GO_CODES[wp.goCode]) {
+    squad.waitingGoCode = wp.goCode;
+    const def = GO_CODES[wp.goCode];
+    state.addFloatingText(squad.x, squad.y - 20, `HOLD FOR ${def.label}`, def.color);
+    state.pushRadio(squad.callsign, `Holding at waypoint — awaiting Go-Code ${def.label} (${def.key}).`, 'info');
+  }
+}
+
 export function updateSquads(state, dt) {
   const { squads, map, crowd, audio, addFloatingText, pushRadio } = state;
 
@@ -183,12 +301,13 @@ export function updateSquads(state, dt) {
     if (aliveMembers.length === 0) {
       squad.downed = true;
       squad.waterActive = false;
+      squad.waitingGoCode = null;
+      squad.pauseHoldLeft = 0;
       continue;
     }
 
     // Synchronized shield-drumming cadence during Demonstrate Force
     if (squad.demonstrating) {
-      squad.path = [];
       squad.drumPhase += dt * 2.55 * Math.PI * 2;
       squad.drumTimer -= dt;
       if (squad.drumTimer <= 0) {
@@ -218,8 +337,11 @@ export function updateSquads(state, dt) {
       } else {
         const d = Math.hypot(target.x - squad.x, target.y - squad.y);
         if (d > 22) {
-          squad.path = [{ x: target.x, y: target.y }];
+          squad.path = [createWaypoint(target.x, target.y)];
           squad.targetAngle = Math.atan2(target.y - squad.y, target.x - squad.x);
+          squad.facingOverride = null;
+          squad.waitingGoCode = null;
+          squad.pauseHoldLeft = 0;
         } else {
           squad.path = [];
         }
@@ -233,41 +355,92 @@ export function updateSquads(state, dt) {
     if (squad.demonstrating) speed = 0;
     if (squad.waterActive) speed *= 0.45;
 
+    squad.pauseHoldLeft = 0;
+
     // Move squad anchor along path (disabled while Demonstrate Force holds ground)
     if (squad.path.length > 0 && !squad.demonstrating) {
       const wp = squad.path[0];
       const dx = wp.x - squad.x;
       const dy = wp.y - squad.y;
       const dist = Math.hypot(dx, dy);
+      const isOrderNode = hasWaypointOrders(wp);
+      const arriveDist = isOrderNode || squad.path.length === 1 ? 8 : 14;
 
-      if (dist < 10) {
-        squad.path.shift();
+      if (dist <= arriveDist || wp._arrived) {
+        wp._arrived = true;
+        if (!wp._ordersDone) {
+          executeWaypointOrders(state, squad, wp);
+        }
+
+        // Handle timed pause countdown at this waypoint
+        if (wp._pauseLeft > 0) {
+          wp._pauseLeft = Math.max(0, wp._pauseLeft - dt);
+          squad.pauseHoldLeft = wp._pauseLeft;
+        }
+
+        // Hold here if waiting on a Go-Code or timer (or if Demonstrate Force just fired!)
+        const holding = squad.waitingGoCode !== null || wp._pauseLeft > 0 || squad.demonstrating;
+        if (holding) {
+          const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
+          squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
+        } else {
+          squad.path.shift();
+          // If that was the final waypoint and no explicit facing lock remains, keep final angle
+        }
       } else {
         const moveAng = Math.atan2(dy, dx);
-        // Vehicles rotate more smoothly before driving
         if (squad.isVehicle) {
-          const turnRate = 2.6;
+          const turnRate = 2.8;
           squad.angle = lerpAngle(squad.angle, moveAng, turnRate * dt);
           const align = Math.cos(normalizeAngle(moveAng - squad.angle));
-          const step = speed * Math.max(0.25, align) * dt;
+          const step = speed * Math.max(0.28, align) * dt;
           squad.x += Math.cos(moveAng) * Math.min(dist, step);
           squad.y += Math.sin(moveAng) * Math.min(dist, step);
         } else {
-          const step = speed * dt;
-          squad.x += (dx / dist) * Math.min(dist, step);
-          squad.y += (dy / dist) * Math.min(dist, step);
-          // Turn toward movement unless close to end with custom facing locked
-          if (squad.path.length === 1 && dist < 44 && squad.customFacingLocked) {
-            squad.angle = lerpAngle(squad.angle, squad.targetAngle, 6.5 * dt);
+          // Consume remaining step smoothly across multiple short curve segments!
+          let remaining = speed * dt;
+          while (remaining > 0.01 && squad.path.length > 0) {
+            const cur = squad.path[0];
+            const cdx = cur.x - squad.x;
+            const cdy = cur.y - squad.y;
+            const cdist = Math.hypot(cdx, cdy);
+            const curOrder = hasWaypointOrders(cur);
+            if (cdist <= remaining) {
+              squad.x = cur.x;
+              squad.y = cur.y;
+              remaining -= cdist;
+              if (curOrder || squad.path.length === 1) {
+                cur._arrived = true;
+                if (!cur._ordersDone) executeWaypointOrders(state, squad, cur);
+                if (squad.waitingGoCode === null && cur._pauseLeft <= 0 && !squad.demonstrating) {
+                  squad.path.shift();
+                }
+                break;
+              } else {
+                squad.path.shift();
+              }
+            } else {
+              squad.x += (cdx / cdist) * remaining;
+              squad.y += (cdy / cdist) * remaining;
+              remaining = 0;
+            }
+          }
+
+          // Facing direction: honor active mid-path facing override, else smoothly face movement/next node
+          if (squad.facingOverride !== null) {
+            squad.angle = lerpAngle(squad.angle, squad.facingOverride, 7.2 * dt);
+          } else if (squad.path.length === 1 && dist < 44 && squad.path[0].facing !== null) {
+            squad.angle = lerpAngle(squad.angle, squad.path[0].facing, 7.0 * dt);
           } else {
-            squad.angle = lerpAngle(squad.angle, moveAng, 6.0 * dt);
+            squad.angle = lerpAngle(squad.angle, moveAng, 7.5 * dt);
           }
         }
       }
       resolveMapCollision(map, squad, squad.isVehicle ? 22 : 14);
     } else if (!squad.demonstrating) {
-      // Smoothly orient into target facing angle when stationary
-      squad.angle = lerpAngle(squad.angle, squad.targetAngle, (squad.isVehicle ? 3.2 : 6.5) * dt);
+      squad.waitingGoCode = null;
+      const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
+      squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
     }
 
     // Update individual officers toward their formation slots
@@ -284,7 +457,7 @@ export function updateSquads(state, dt) {
       const dx = tx - m.x;
       const dy = ty - m.y;
       const dist = Math.hypot(dx, dy);
-      const catchupSpeed = speed * 1.48;
+      const catchupSpeed = (squad.demonstrating ? 0 : Math.max(squad.baseSpeed, speed)) * 1.52;
 
       if (dist > 1.2 && catchupSpeed > 0) {
         const move = Math.min(dist, catchupSpeed * dt);
@@ -553,7 +726,7 @@ export function pointToSegmentProjection(px, py, ax, ay, bx, by) {
   return { t, cx, cy, dist: Math.hypot(px - cx, py - cy) };
 }
 
-export function triggerSquadAbility(state, squad, abilityId, targetPos = null) {
+export function triggerSquadAbility(state, squad, abilityId, targetPos = null, fromWaypoint = false) {
   const ab = getAbility(squad, abilityId);
   if (!canUseAbility(squad, ab)) return false;
 
@@ -603,7 +776,7 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null) {
     if (batonAb) batonAb.activeLeft = 0;
     squad.bracing = false;
     squad.batonCharging = false;
-    squad.path = [];
+    if (!fromWaypoint) squad.path = [];
     ab.cooldownLeft = ab.cooldown;
     ab.activeLeft = ab.duration;
     squad.demonstrating = true;

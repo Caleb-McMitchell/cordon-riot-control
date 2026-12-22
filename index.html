@@ -90,7 +90,7 @@
       <!-- PAUSE BANNER -->
       <div id="pause-banner" class="pause-banner hidden">
         <span class="pause-dot"></span>
-        <span>TACTICAL PAUSE · L-DRAG PATH · R-DRAG FACING</span>
+        <span>TACTICAL PAUSE · L-DRAG PATH · R-CLICK PATH FOR ORDERS</span>
         <kbd>SPACE TO EXECUTE</kbd>
       </div>
 
@@ -107,6 +107,32 @@
         <div class="obj-title">MISSION OBJECTIVES</div>
         <ul id="objective-list" class="obj-list"></ul>
       </aside>
+
+      <!-- DOOR KICKERS GO-CODE BAR -->
+      <div id="gocode-bar" class="gocode-bar" aria-label="Go-Codes">
+        <span class="gocode-label">GO-CODES</span>
+        <button id="btn-go-alpha" class="gocode-btn go-alpha" data-gocode="alpha" title="Execute Go-Code Alpha (Z)">
+          <span class="go-badge">A</span>
+          <span class="go-text">ALPHA</span>
+          <span class="go-count mono-val hidden">0</span>
+          <kbd>Z</kbd>
+        </button>
+        <button id="btn-go-bravo" class="gocode-btn go-bravo" data-gocode="bravo" title="Execute Go-Code Bravo (X)">
+          <span class="go-badge">B</span>
+          <span class="go-text">BRAVO</span>
+          <span class="go-count mono-val hidden">0</span>
+          <kbd>X</kbd>
+        </button>
+        <button id="btn-go-charlie" class="gocode-btn go-charlie" data-gocode="charlie" title="Execute Go-Code Charlie (V)">
+          <span class="go-badge">C</span>
+          <span class="go-text">CHARLIE</span>
+          <span class="go-count mono-val hidden">0</span>
+          <kbd>V</kbd>
+        </button>
+      </div>
+
+      <!-- WAYPOINT CONTEXT MENU (RIGHT-CLICK ON PATH) -->
+      <div id="waypoint-menu" class="waypoint-menu hidden" role="menu"></div>
 
       <!-- ZOOM / VIEW CONTROLS -->
       <div class="camera-controls">
@@ -276,13 +302,14 @@
           <div class="help-section">
             <h3>COMMAND CONTROLS</h3>
             <ul>
-              <li><strong>Left-Click Squad (or 1–5)</strong> — Select squad.</li>
-              <li><strong>Left-Drag</strong> — Draw a custom movement path (Door Kickers style).</li>
-              <li><strong>Right-Drag (or Shift+Left-Drag)</strong> — Position &amp; rotate formation facing with ghost preview.</li>
+              <li><strong>Left-Click Squad (or 1–5)</strong> — Select squad (double-tap to center camera).</li>
+              <li><strong>Left-Drag</strong> — Draw a smooth custom path (drag from a path's end to extend it).</li>
+              <li><strong>Right-Click on Path</strong> — Set waypoint Formation, Tactical Tool (including ranged target), Go-Code hold, Pause timer, or Facing direction.</li>
+              <li><strong>Right-Drag on Path or Map</strong> — Quick-set facing angle with live formation ghost preview.</li>
+              <li><strong>Z / X / V</strong> — Trigger Go-Codes <strong>Alpha / Bravo / Charlie</strong> for synchronized maneuvers.</li>
               <li><strong>Q / W / E / R / T</strong> — Switch Shield Squad formation (Line, Wedge, Echelon L/R, Box).</li>
               <li><strong>F / G / H</strong> — Activate selected squad's tactical tool (Closed Cordon, Baton Charge, Demonstrate Force, Snatch Arrest, Tear Gas, Flashbang, Pulse, Sweep).</li>
-              <li><strong>Space</strong> — Pause/Resume anytime to issue coordinated orders.</li>
-              <li><strong>Arrows / Middle-Drag / Scroll</strong> — Pan &amp; zoom camera (<kbd>C</kbd> resets view).</li>
+              <li><strong>Space</strong> — Pause/Resume anytime · <strong>Arrows / Scroll</strong> — Pan &amp; zoom (<kbd>C</kbd> resets).</li>
             </ul>
           </div>
           <div class="help-section">

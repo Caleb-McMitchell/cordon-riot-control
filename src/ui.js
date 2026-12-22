@@ -1,6 +1,6 @@
-import { FORMATIONS, CROWD_STATE } from './constants.js';
+import { FORMATIONS, CROWD_STATE, GO_CODES } from './constants.js';
 import { MISSION_CATALOG, buildSandboxMission } from './maps.js';
-import { canUseAbility } from './squads.js';
+import { canUseAbility, getWaitingGoCodeCounts } from './squads.js';
 
 const STORAGE_KEY = 'cordon_best_stars_v1';
 
@@ -10,6 +10,7 @@ export class TacticalUI {
     this.bestStars = this.loadBestStars();
     this.currentMission = null;
     this.radioCounter = 0;
+    this.wpMenuState = null;
 
     this.els = {
       missionName: document.getElementById('hud-mission-name'),
@@ -39,6 +40,8 @@ export class TacticalUI {
       targetBannerText: document.getElementById('target-banner-text'),
       radioFeed: document.getElementById('radio-feed'),
       objectiveList: document.getElementById('objective-list'),
+      gocodeBar: document.getElementById('gocode-bar'),
+      waypointMenu: document.getElementById('waypoint-menu'),
 
       squadRoster: document.getElementById('squad-roster'),
       formationPanel: document.getElementById('formation-panel'),
@@ -140,6 +143,15 @@ export class TacticalUI {
         this.engine.setFormation(btn.dataset.formation);
       });
     });
+
+    // Go-Code buttons (Alpha / Bravo / Charlie)
+    if (this.els.gocodeBar) {
+      this.els.gocodeBar.querySelectorAll('.gocode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.engine.fireGoCode(btn.dataset.gocode);
+        });
+      });
+    }
 
     // Sandbox sliders live readouts
     const sliderBindings = [
@@ -356,14 +368,38 @@ export class TacticalUI {
 
     this.els.pauseBanner.classList.toggle('hidden', !state.paused || state.ended);
 
-    // Targeting Banner
-    if (interaction.activeAbility) {
+    // Targeting Banner (immediate ability, waypoint facing, or waypoint ranged tool)
+    if (interaction.mode === 'waypoint_facing') {
+      this.els.targetBannerText.textContent =
+        'SET WAYPOINT FACING — MOVE MOUSE TO AIM · LEFT CLICK TO LOCK · RIGHT CLICK / ESC TO CANCEL';
+      this.els.targetBanner.classList.remove('hidden');
+    } else if (interaction.mode === 'waypoint_target' && interaction.waypointEdit) {
+      const sq = state.squads.find((s) => s.id === interaction.waypointEdit.squadId);
+      const ab = sq?.abilities.find((a) => a.id === interaction.waypointEdit.abilityId);
+      this.els.targetBannerText.textContent = `WAYPOINT TOOL: ${ab?.name.toUpperCase() || 'TOOL'} — LEFT CLICK TARGET LOCATION · RIGHT CLICK / ESC TO CANCEL`;
+      this.els.targetBanner.classList.remove('hidden');
+    } else if (interaction.activeAbility) {
       const sel = state.squads.find((s) => s.id === state.selectedSquadId);
       const ab = sel?.abilities.find((a) => a.id === interaction.activeAbility);
       this.els.targetBannerText.textContent = `DEPLOYING ${ab?.name.toUpperCase() || 'TOOL'} — LEFT CLICK TARGET · RIGHT CLICK / ESC TO CANCEL`;
       this.els.targetBanner.classList.remove('hidden');
     } else {
       this.els.targetBanner.classList.add('hidden');
+    }
+
+    // Update Go-Code Bar waiting counts
+    if (this.els.gocodeBar) {
+      const waitCounts = getWaitingGoCodeCounts(state.squads);
+      this.els.gocodeBar.querySelectorAll('.gocode-btn').forEach((btn) => {
+        const code = btn.dataset.gocode;
+        const cnt = waitCounts[code] || 0;
+        btn.classList.toggle('has-waiting', cnt > 0);
+        const badge = btn.querySelector('.go-count');
+        if (badge) {
+          badge.textContent = String(cnt);
+          badge.classList.toggle('hidden', cnt === 0);
+        }
+      });
     }
 
     // Objectives list
@@ -414,6 +450,14 @@ export class TacticalUI {
         else if (sq.demonstrating) { stText = 'DRUM'; stCls = 'drum'; }
         else if (sq.batonCharging) { stText = 'BATON'; stCls = 'baton'; }
         else if (sq.bracing) { stText = 'CORDON'; stCls = 'surge'; }
+        else if (sq.waitingGoCode && GO_CODES[sq.waitingGoCode]) {
+          stText = `GO-${GO_CODES[sq.waitingGoCode].letter}`;
+          stCls = 'surge';
+        }
+        else if (sq.pauseHoldLeft > 0.05) {
+          stText = `WAIT ${Math.ceil(sq.pauseHoldLeft)}s`;
+          stCls = 'moving';
+        }
         else if (arresting || sq.arrestTargetId !== null) { stText = 'ARREST'; stCls = 'active'; }
         else if (sq.path.length > 0) { stText = 'MOVING'; stCls = 'moving'; }
         statusEl.textContent = stText;
@@ -435,6 +479,206 @@ export class TacticalUI {
 
     // Update Ability buttons for selected squad
     this.renderAbilityButtons(sel, interaction);
+  }
+
+  openWaypointMenu(squad, wpIndex, screenX, screenY) {
+    this.wpMenuState = { squadId: squad.id, wpIndex, screenX, screenY };
+    this.renderWaypointMenu();
+  }
+
+  closeWaypointMenu() {
+    this.wpMenuState = null;
+    if (this.els.waypointMenu) {
+      this.els.waypointMenu.classList.add('hidden');
+      this.els.waypointMenu.innerHTML = '';
+    }
+  }
+
+  renderWaypointMenu() {
+    const menu = this.els.waypointMenu;
+    if (!menu || !this.wpMenuState || !this.engine.state) return;
+    const { squadId, wpIndex, screenX, screenY } = this.wpMenuState;
+    const sq = this.engine.state.squads.find((s) => s.id === squadId);
+    const wp = sq?.path[wpIndex];
+    if (!sq || !wp) {
+      this.closeWaypointMenu();
+      return;
+    }
+
+    menu.innerHTML = '';
+
+    // Header
+    const head = document.createElement('div');
+    head.className = 'wp-menu-head';
+    head.innerHTML = `
+      <span class="wp-menu-title">${sq.callsign} · WAYPOINT #${wpIndex + 1}</span>
+      <button class="wp-menu-close" title="Close">✕</button>
+    `;
+    head.querySelector('.wp-menu-close').addEventListener('click', () => this.closeWaypointMenu());
+    menu.appendChild(head);
+
+    // 1. Facing Direction
+    const faceSec = document.createElement('div');
+    faceSec.className = 'wp-section';
+    faceSec.innerHTML = `<div class="wp-section-label">FACING DIRECTION</div>`;
+    const faceRow = document.createElement('div');
+    faceRow.className = 'wp-pill-row';
+
+    const setFaceBtn = document.createElement('button');
+    setFaceBtn.className = `wp-pill ${wp.facing !== null ? 'active' : ''}`;
+    setFaceBtn.textContent = wp.facing !== null ? '↻ Re-Aim Facing' : '↻ Set Facing';
+    setFaceBtn.addEventListener('click', () => this.engine.startWaypointFacing(squadId, wpIndex));
+    faceRow.appendChild(setFaceBtn);
+
+    const freeFaceBtn = document.createElement('button');
+    freeFaceBtn.className = `wp-pill ${wp.clearFacing ? 'active' : ''}`;
+    freeFaceBtn.textContent = '→ Follow Path';
+    freeFaceBtn.title = 'Unlock any earlier facing override so squad faces movement direction';
+    freeFaceBtn.addEventListener('click', () => {
+      this.engine.updateWaypointOrder(squadId, wpIndex, { clearFacing: !wp.clearFacing });
+      this.renderWaypointMenu();
+    });
+    faceRow.appendChild(freeFaceBtn);
+    faceSec.appendChild(faceRow);
+    menu.appendChild(faceSec);
+
+    // 2. Formation (Shield Squads)
+    if (sq.canChangeFormation) {
+      const formSec = document.createElement('div');
+      formSec.className = 'wp-section';
+      formSec.innerHTML = `<div class="wp-section-label">FORMATION AT POINT</div>`;
+      const formRow = document.createElement('div');
+      formRow.className = 'wp-pill-row';
+      for (const fId of Object.keys(FORMATIONS)) {
+        const f = FORMATIONS[fId];
+        const b = document.createElement('button');
+        b.className = `wp-pill ${wp.formation === fId ? 'active' : ''}`;
+        b.textContent = f.label;
+        b.addEventListener('click', () => {
+          this.engine.updateWaypointOrder(squadId, wpIndex, {
+            formation: wp.formation === fId ? null : fId,
+          });
+          this.renderWaypointMenu();
+        });
+        formRow.appendChild(b);
+      }
+      formSec.appendChild(formRow);
+      menu.appendChild(formSec);
+    }
+
+    // 3. Tactical Tool at Point
+    if (sq.abilities.length > 0) {
+      const abSec = document.createElement('div');
+      abSec.className = 'wp-section';
+      abSec.innerHTML = `<div class="wp-section-label">TACTICAL TOOL AT POINT</div>`;
+      const abRow = document.createElement('div');
+      abRow.className = 'wp-pill-row';
+      for (const ab of sq.abilities) {
+        const activeHere = wp.ability?.id === ab.id;
+        const b = document.createElement('button');
+        b.className = `wp-pill ${activeHere ? 'active' : ''}`;
+        b.textContent = `${ab.glyph} ${ab.name}${ab.targeted ? ' ◎' : ''}`;
+        b.title = ab.targeted
+          ? `Click to aim where ${sq.callsign} deploys ${ab.name} upon reaching this point`
+          : `Trigger ${ab.name} automatically upon reaching this point`;
+        b.addEventListener('click', () => {
+          if (activeHere && !ab.targeted) {
+            this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
+            this.renderWaypointMenu();
+          } else if (ab.targeted) {
+            this.engine.startWaypointAbilityTarget(squadId, wpIndex, ab.id);
+          } else {
+            this.engine.updateWaypointOrder(squadId, wpIndex, {
+              ability: { id: ab.id, target: null },
+            });
+            this.renderWaypointMenu();
+          }
+        });
+        abRow.appendChild(b);
+      }
+      if (wp.ability) {
+        const clr = document.createElement('button');
+        clr.className = 'wp-pill';
+        clr.textContent = '✕ None';
+        clr.addEventListener('click', () => {
+          this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
+          this.renderWaypointMenu();
+        });
+        abRow.appendChild(clr);
+      }
+      abSec.appendChild(abRow);
+      menu.appendChild(abSec);
+    }
+
+    // 4. Hold for Go-Code
+    const goSec = document.createElement('div');
+    goSec.className = 'wp-section';
+    goSec.innerHTML = `<div class="wp-section-label">HOLD FOR GO-CODE</div>`;
+    const goRow = document.createElement('div');
+    goRow.className = 'wp-pill-row';
+    for (const codeId of ['alpha', 'bravo', 'charlie']) {
+      const def = GO_CODES[codeId];
+      const b = document.createElement('button');
+      b.className = `wp-pill go-${def.letter.toLowerCase()} ${wp.goCode === codeId ? 'active' : ''}`;
+      b.textContent = `${def.letter} ${def.label}`;
+      b.addEventListener('click', () => {
+        this.engine.updateWaypointOrder(squadId, wpIndex, {
+          goCode: wp.goCode === codeId ? null : codeId,
+        });
+        this.renderWaypointMenu();
+      });
+      goRow.appendChild(b);
+    }
+    goSec.appendChild(goRow);
+    menu.appendChild(goSec);
+
+    // 5. Timed Pause
+    const pauseSec = document.createElement('div');
+    pauseSec.className = 'wp-section';
+    pauseSec.innerHTML = `<div class="wp-section-label">TIMED PAUSE AT POINT</div>`;
+    const pauseRow = document.createElement('div');
+    pauseRow.className = 'wp-pill-row';
+    for (const secs of [0, 2, 4, 6, 10]) {
+      const b = document.createElement('button');
+      b.className = `wp-pill ${wp.pauseDuration === secs ? 'active' : ''}`;
+      b.textContent = secs === 0 ? 'None' : `${secs}s`;
+      b.addEventListener('click', () => {
+        this.engine.updateWaypointOrder(squadId, wpIndex, { pauseDuration: secs });
+        this.renderWaypointMenu();
+      });
+      pauseRow.appendChild(b);
+    }
+    pauseSec.appendChild(pauseRow);
+    menu.appendChild(pauseSec);
+
+    // Footer actions
+    const foot = document.createElement('div');
+    foot.className = 'wp-menu-footer';
+    const clearNodeBtn = document.createElement('button');
+    clearNodeBtn.className = 'wp-pill';
+    clearNodeBtn.textContent = 'Clear Orders';
+    clearNodeBtn.addEventListener('click', () => {
+      this.engine.updateWaypointOrder(squadId, wpIndex, { clearAll: true });
+      this.renderWaypointMenu();
+    });
+    const clearPathBtn = document.createElement('button');
+    clearPathBtn.className = 'wp-pill danger';
+    clearPathBtn.textContent = 'Clear Path';
+    clearPathBtn.addEventListener('click', () => this.engine.clearSquadPath(squadId));
+    foot.appendChild(clearNodeBtn);
+    foot.appendChild(clearPathBtn);
+    menu.appendChild(foot);
+
+    menu.classList.remove('hidden');
+
+    // Clamp menu cleanly inside viewport bounds
+    const mw = menu.offsetWidth || 268;
+    const mh = menu.offsetHeight || 310;
+    const pad = 12;
+    const left = Math.max(pad, Math.min(window.innerWidth - mw - pad, screenX + 10));
+    const top = Math.max(pad, Math.min(window.innerHeight - mh - pad, screenY - 24));
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
   }
 
   renderAbilityButtons(sel, interaction) {

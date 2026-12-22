@@ -37,8 +37,10 @@ This generates `dist/cordon-standalone.html`, which is also published as a downl
 
 ## Controls
 - **Select Squad**: Left-click squad or `1`–`5` (double-click card or double-tap `1`–`5` to focus camera)
-- **Draw Path**: Left-click & drag on the map
-- **Set Position & Facing**: Right-click & drag (or `Shift + Left-Drag`)
+- **Draw / Extend Smooth Path**: Left-click & drag on the map (or drag from an existing path's end to continue it)
+- **Waypoint Orders (Door Kickers Style)**: Right-click anywhere on a drawn path to set **Formation**, **Tactical Tool** (including aiming ranged tools like Tear Gas / Sweep from that point), **Go-Code hold (`A`/`B`/`C`)**, **Timed Pause (`2s`–`10s`)**, or **Mid-Path Facing Direction**
+- **Quick Facing**: Right-click & drag on a path or open ground (or `Shift + Left-Drag`)
+- **Execute Go-Codes**: `Z` Alpha · `X` Bravo · `V` Charlie (or click the Go-Code bar)
 - **Shield Formations**: `Q` Line · `W` Wedge · `E` Echelon-L · `R` Echelon-R · `T` Box
 - **Tactical Tools**: `F` / `G` / `H` (Left-click target when targeted; Right-click or `Esc` to cancel)
 - **Pause / Execute**: `Space` · **Speed (`1×` / `1.75×`)**: `Tab` · **Restart**: `Backspace`

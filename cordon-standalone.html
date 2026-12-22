@@ -454,6 +454,187 @@ justify-content: center;
 background: var(--bg-elevated);
 border-color: var(--border-strong);
 }
+.gocode-bar {
+position: absolute;
+bottom: 12px;
+left: 12px;
+display: flex;
+align-items: center;
+gap: 6px;
+padding: 5px 8px;
+background: rgba(15, 20, 28, 0.9);
+backdrop-filter: blur(6px);
+border: 1px solid var(--border-subtle);
+border-radius: var(--radius-md);
+box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+z-index: 18;
+}
+.gocode-label {
+font-family: var(--font-mono);
+font-size: 9.5px;
+font-weight: 700;
+letter-spacing: 0.09em;
+color: var(--text-muted);
+padding-right: 4px;
+}
+.gocode-btn {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+height: 28px;
+padding: 0 8px 0 5px;
+background: var(--bg-surface);
+border: 1px solid var(--border-subtle);
+border-radius: var(--radius-sm);
+color: var(--text-primary);
+font-family: var(--font-mono);
+font-size: 10px;
+font-weight: 700;
+cursor: pointer;
+transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.gocode-btn:hover {
+background: var(--bg-elevated);
+border-color: var(--border-strong);
+}
+.go-badge {
+width: 18px;
+height: 18px;
+border-radius: 50%;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+font-size: 10px;
+font-weight: 700;
+color: #0c1015;
+}
+.go-alpha .go-badge { background: #38bdf8; }
+.go-bravo .go-badge { background: #f59e0b; }
+.go-charlie .go-badge { background: #10b981; }
+.go-count {
+padding: 0 4px;
+border-radius: 3px;
+font-size: 9.5px;
+background: rgba(255, 255, 255, 0.14);
+color: #ffffff;
+}
+.gocode-btn.has-waiting.go-alpha {
+border-color: #38bdf8;
+background: rgba(56, 189, 248, 0.22);
+box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+.gocode-btn.has-waiting.go-bravo {
+border-color: #f59e0b;
+background: rgba(245, 158, 11, 0.22);
+box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}
+.gocode-btn.has-waiting.go-charlie {
+border-color: #10b981;
+background: rgba(16, 185, 129, 0.22);
+box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+}
+.waypoint-menu {
+position: fixed;
+width: 268px;
+padding: 10px 11px;
+background: rgba(17, 23, 32, 0.96);
+backdrop-filter: blur(8px);
+border: 1px solid var(--border-strong);
+border-radius: var(--radius-md);
+box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65);
+z-index: 60;
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+.wp-menu-head {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding-bottom: 6px;
+border-bottom: 1px solid var(--border-subtle);
+}
+.wp-menu-title {
+font-family: var(--font-mono);
+font-size: 10.5px;
+font-weight: 700;
+letter-spacing: 0.08em;
+color: var(--accent-cyan);
+}
+.wp-menu-close {
+width: 22px;
+height: 22px;
+background: transparent;
+border: 1px solid transparent;
+border-radius: 3px;
+color: var(--text-secondary);
+cursor: pointer;
+font-size: 12px;
+}
+.wp-menu-close:hover {
+background: var(--bg-elevated);
+color: var(--text-primary);
+}
+.wp-section {
+display: flex;
+flex-direction: column;
+gap: 4px;
+}
+.wp-section-label {
+font-family: var(--font-mono);
+font-size: 9px;
+font-weight: 700;
+letter-spacing: 0.09em;
+color: var(--text-muted);
+}
+.wp-pill-row {
+display: flex;
+flex-wrap: wrap;
+gap: 4px;
+}
+.wp-pill {
+height: 26px;
+padding: 0 8px;
+background: var(--bg-surface);
+border: 1px solid var(--border-subtle);
+border-radius: 4px;
+color: var(--text-primary);
+font-family: var(--font-ui);
+font-size: 11px;
+font-weight: 600;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+gap: 4px;
+transition: background 0.12s ease, border-color 0.12s ease;
+}
+.wp-pill:hover {
+background: var(--bg-elevated);
+border-color: var(--border-strong);
+}
+.wp-pill.active {
+background: rgba(56, 189, 248, 0.22);
+border-color: var(--accent-cyan);
+color: #e0f2fe;
+}
+.wp-pill.go-a.active { background: rgba(56, 189, 248, 0.28); border-color: #38bdf8; }
+.wp-pill.go-b.active { background: rgba(245, 158, 11, 0.28); border-color: #f59e0b; color: #fef3c7; }
+.wp-pill.go-c.active { background: rgba(16, 185, 129, 0.28); border-color: #10b981; color: #d1fae5; }
+.wp-pill.danger {
+color: #fca5a5;
+border-color: rgba(239, 68, 68, 0.3);
+}
+.wp-pill.danger:hover {
+background: rgba(239, 68, 68, 0.18);
+border-color: #ef4444;
+}
+.wp-menu-footer {
+display: flex;
+justify-content: space-between;
+gap: 6px;
+padding-top: 6px;
+border-top: 1px solid var(--border-subtle);
+}
 .bottom-hud {
 height: 82px;
 flex-shrink: 0;
@@ -1019,7 +1200,7 @@ color: var(--text-primary);
       <!-- PAUSE BANNER -->
       <div id="pause-banner" class="pause-banner hidden">
         <span class="pause-dot"></span>
-        <span>TACTICAL PAUSE · L-DRAG PATH · R-DRAG FACING</span>
+        <span>TACTICAL PAUSE · L-DRAG PATH · R-CLICK PATH FOR ORDERS</span>
         <kbd>SPACE TO EXECUTE</kbd>
       </div>
 
@@ -1036,6 +1217,32 @@ color: var(--text-primary);
         <div class="obj-title">MISSION OBJECTIVES</div>
         <ul id="objective-list" class="obj-list"></ul>
       </aside>
+
+      <!-- DOOR KICKERS GO-CODE BAR -->
+      <div id="gocode-bar" class="gocode-bar" aria-label="Go-Codes">
+        <span class="gocode-label">GO-CODES</span>
+        <button id="btn-go-alpha" class="gocode-btn go-alpha" data-gocode="alpha" title="Execute Go-Code Alpha (Z)">
+          <span class="go-badge">A</span>
+          <span class="go-text">ALPHA</span>
+          <span class="go-count mono-val hidden">0</span>
+          <kbd>Z</kbd>
+        </button>
+        <button id="btn-go-bravo" class="gocode-btn go-bravo" data-gocode="bravo" title="Execute Go-Code Bravo (X)">
+          <span class="go-badge">B</span>
+          <span class="go-text">BRAVO</span>
+          <span class="go-count mono-val hidden">0</span>
+          <kbd>X</kbd>
+        </button>
+        <button id="btn-go-charlie" class="gocode-btn go-charlie" data-gocode="charlie" title="Execute Go-Code Charlie (V)">
+          <span class="go-badge">C</span>
+          <span class="go-text">CHARLIE</span>
+          <span class="go-count mono-val hidden">0</span>
+          <kbd>V</kbd>
+        </button>
+      </div>
+
+      <!-- WAYPOINT CONTEXT MENU (RIGHT-CLICK ON PATH) -->
+      <div id="waypoint-menu" class="waypoint-menu hidden" role="menu"></div>
 
       <!-- ZOOM / VIEW CONTROLS -->
       <div class="camera-controls">
@@ -1205,13 +1412,14 @@ color: var(--text-primary);
           <div class="help-section">
             <h3>COMMAND CONTROLS</h3>
             <ul>
-              <li><strong>Left-Click Squad (or 1–5)</strong> — Select squad.</li>
-              <li><strong>Left-Drag</strong> — Draw a custom movement path (Door Kickers style).</li>
-              <li><strong>Right-Drag (or Shift+Left-Drag)</strong> — Position &amp; rotate formation facing with ghost preview.</li>
+              <li><strong>Left-Click Squad (or 1–5)</strong> — Select squad (double-tap to center camera).</li>
+              <li><strong>Left-Drag</strong> — Draw a smooth custom path (drag from a path's end to extend it).</li>
+              <li><strong>Right-Click on Path</strong> — Set waypoint Formation, Tactical Tool (including ranged target), Go-Code hold, Pause timer, or Facing direction.</li>
+              <li><strong>Right-Drag on Path or Map</strong> — Quick-set facing angle with live formation ghost preview.</li>
+              <li><strong>Z / X / V</strong> — Trigger Go-Codes <strong>Alpha / Bravo / Charlie</strong> for synchronized maneuvers.</li>
               <li><strong>Q / W / E / R / T</strong> — Switch Shield Squad formation (Line, Wedge, Echelon L/R, Box).</li>
               <li><strong>F / G / H</strong> — Activate selected squad's tactical tool (Closed Cordon, Baton Charge, Demonstrate Force, Snatch Arrest, Tear Gas, Flashbang, Pulse, Sweep).</li>
-              <li><strong>Space</strong> — Pause/Resume anytime to issue coordinated orders.</li>
-              <li><strong>Arrows / Middle-Drag / Scroll</strong> — Pan &amp; zoom camera (<kbd>C</kbd> resets view).</li>
+              <li><strong>Space</strong> — Pause/Resume anytime · <strong>Arrows / Scroll</strong> — Pan &amp; zoom (<kbd>C</kbd> resets).</li>
             </ul>
           </div>
           <div class="help-section">
@@ -1246,6 +1454,11 @@ const SQUAD_COLORS = [
 '#fbbf24', // Delta - Grenadier Amber
 '#a78bfa', // Echo - Heavy Support Slate-Violet (vehicle callsign swatch)
 ];
+const GO_CODES = {
+alpha: { id: 'alpha', letter: 'A', label: 'ALPHA', key: 'Z', color: '#38bdf8' },
+bravo: { id: 'bravo', letter: 'B', label: 'BRAVO', key: 'X', color: '#f59e0b' },
+charlie: { id: 'charlie', letter: 'C', label: 'CHARLIE', key: 'V', color: '#10b981' },
+};
 const FORMATIONS = {
 line: {
 id: 'line',
@@ -2134,6 +2347,32 @@ function lerpAngle(a, b, t) {
 const diff = normalizeAngle(b - a);
 return a + diff * Math.min(1, t);
 }
+function createWaypoint(x, y, opts = {}) {
+return {
+x,
+y,
+formation: opts.formation || null,
+facing: opts.facing !== undefined && opts.facing !== null ? opts.facing : null,
+clearFacing: !!opts.clearFacing,
+ability: opts.ability ? { id: opts.ability.id, target: opts.ability.target ? { ...opts.ability.target } : null } : null,
+goCode: opts.goCode || null,
+pauseDuration: opts.pauseDuration || 0,
+_pauseLeft: 0,
+_arrived: false,
+_ordersDone: false,
+};
+}
+function hasWaypointOrders(wp) {
+if (!wp) return false;
+return !!(
+wp.formation ||
+wp.facing !== null ||
+wp.clearFacing ||
+wp.ability ||
+wp.goCode ||
+wp.pauseDuration > 0
+);
+}
 function createSquads(mission) {
 return mission.squads.map((spec, index) => {
 const def = SQUAD_TYPES[spec.type];
@@ -2183,8 +2422,11 @@ x: spec.x,
 y: spec.y,
 angle: spec.angle,
 targetAngle: spec.angle,
+facingOverride: null,
 customFacingLocked: false,
 path: [],
+waitingGoCode: null,
+pauseHoldLeft: 0,
 members,
 abilities,
 arrestTargetId: null,
@@ -2205,28 +2447,73 @@ downed: false,
 };
 });
 }
-function setSquadPath(squad, points, endAngle = null) {
+function setSquadPath(squad, points, endAngle = null, preserveExisting = false) {
 if (squad.downed || squad.demonstrating) return;
-squad.path = points.map((p) => ({ x: p.x, y: p.y }));
+squad.path = points.map((p) =>
+p && Object.prototype.hasOwnProperty.call(p, 'goCode')
+? { ...p, _arrived: false, _ordersDone: false, _pauseLeft: 0 }
+: createWaypoint(p.x, p.y)
+);
 squad.arrestTargetId = null;
-if (endAngle !== null && !Number.isNaN(endAngle)) {
+if (!preserveExisting) {
+squad.facingOverride = null;
+squad.waitingGoCode = null;
+squad.pauseHoldLeft = 0;
+}
+if (endAngle !== null && !Number.isNaN(endAngle) && squad.path.length > 0) {
+squad.path[squad.path.length - 1].facing = endAngle;
 squad.targetAngle = endAngle;
 squad.customFacingLocked = true;
-} else if (points.length >= 2) {
-const p1 = points[points.length - 2];
-const p2 = points[points.length - 1];
+} else if (squad.path.length >= 2) {
+const p1 = squad.path[squad.path.length - 2];
+const p2 = squad.path[squad.path.length - 1];
 if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > 4) {
 squad.targetAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
 squad.customFacingLocked = false;
 }
-} else if (points.length === 1) {
-const dx = points[0].x - squad.x;
-const dy = points[0].y - squad.y;
+} else if (squad.path.length === 1) {
+const dx = squad.path[0].x - squad.x;
+const dy = squad.path[0].y - squad.y;
 if (Math.hypot(dx, dy) > 8) {
 squad.targetAngle = Math.atan2(dy, dx);
 squad.customFacingLocked = false;
 }
 }
+}
+function triggerGoCode(state, codeId) {
+const def = GO_CODES[codeId];
+if (!def) return 0;
+let released = 0;
+for (const sq of state.squads) {
+if (sq.downed) continue;
+if (sq.waitingGoCode === codeId) {
+sq.waitingGoCode = null;
+if (sq.path.length > 0 && sq.path[0].goCode === codeId) {
+sq.path[0].goCode = null;
+if (sq.path[0]._pauseLeft <= 0) {
+sq.path.shift();
+}
+}
+released++;
+state.addFloatingText(sq.x, sq.y - 20, `GO ${def.letter}!`, def.color);
+}
+}
+if (released > 0) {
+state.audio.playGoCode?.();
+state.pushRadio('COMMAND', `GO-CODE ${def.label} executed — ${released} squad${released > 1 ? 's' : ''} moving!`, 'good');
+} else {
+state.audio.playSelect();
+}
+return released;
+}
+function getWaitingGoCodeCounts(squads) {
+const counts = { alpha: 0, bravo: 0, charlie: 0 };
+for (const sq of squads) {
+if (!sq.downed && sq.waitingGoCode && counts[sq.waitingGoCode] !== undefined) {
+counts[sq.waitingGoCode]++;
+}
+}
+return counts;
 }
 function setSquadFormation(squad, formationId) {
 if (!squad.canChangeFormation || !FORMATIONS[formationId] || squad.downed) return false;
@@ -2257,6 +2544,42 @@ y: cy + s.lx * sin + s.ly * cos,
 angle: angle + s.relAngle,
 }));
 }
+function executeWaypointOrders(state, squad, wp) {
+if (wp._ordersDone) return;
+wp._ordersDone = true;
+if (wp.clearFacing) {
+squad.facingOverride = null;
+squad.customFacingLocked = false;
+}
+if (wp.facing !== null && wp.facing !== undefined) {
+squad.facingOverride = wp.facing;
+squad.targetAngle = wp.facing;
+squad.customFacingLocked = true;
+}
+if (wp.formation && squad.canChangeFormation && FORMATIONS[wp.formation]) {
+if (squad.formation !== wp.formation) {
+squad.formation = wp.formation;
+state.audio.playFormationSwitch();
+state.addFloatingText(squad.x, squad.y - 18, `FORM: ${FORMATIONS[wp.formation].label.toUpperCase()}`, squad.color);
+}
+}
+if (wp.ability && wp.ability.id) {
+const ab = getAbility(squad, wp.ability.id);
+if (ab && canUseAbility(squad, ab)) {
+triggerSquadAbility(state, squad, wp.ability.id, wp.ability.target || null, true);
+}
+}
+if (wp.pauseDuration > 0) {
+wp._pauseLeft = wp.pauseDuration;
+squad.pauseHoldLeft = wp.pauseDuration;
+}
+if (wp.goCode && GO_CODES[wp.goCode]) {
+squad.waitingGoCode = wp.goCode;
+const def = GO_CODES[wp.goCode];
+state.addFloatingText(squad.x, squad.y - 20, `HOLD FOR ${def.label}`, def.color);
+state.pushRadio(squad.callsign, `Holding at waypoint — awaiting Go-Code ${def.label} (${def.key}).`, 'info');
+}
+}
 function updateSquads(state, dt) {
 const { squads, map, crowd, audio, addFloatingText, pushRadio } = state;
 for (const squad of squads) {
@@ -2282,10 +2605,11 @@ const aliveMembers = squad.members.filter((m) => !m.downed);
 if (aliveMembers.length === 0) {
 squad.downed = true;
 squad.waterActive = false;
+squad.waitingGoCode = null;
+squad.pauseHoldLeft = 0;
 continue;
 }
 if (squad.demonstrating) {
-squad.path = [];
 squad.drumPhase += dt * 2.55 * Math.PI * 2;
 squad.drumTimer -= dt;
 if (squad.drumTimer <= 0) {
@@ -2313,8 +2637,11 @@ squad.arrestTargetId = null;
 } else {
 const d = Math.hypot(target.x - squad.x, target.y - squad.y);
 if (d > 22) {
-squad.path = [{ x: target.x, y: target.y }];
+squad.path = [createWaypoint(target.x, target.y)];
 squad.targetAngle = Math.atan2(target.y - squad.y, target.x - squad.x);
+squad.facingOverride = null;
+squad.waitingGoCode = null;
+squad.pauseHoldLeft = 0;
 } else {
 squad.path = [];
 }
@@ -2326,36 +2653,81 @@ if (squad.bracing) speed *= 0.85;
 if (squad.batonCharging) speed *= 1.26;
 if (squad.demonstrating) speed = 0;
 if (squad.waterActive) speed *= 0.45;
+squad.pauseHoldLeft = 0;
 if (squad.path.length > 0 && !squad.demonstrating) {
 const wp = squad.path[0];
 const dx = wp.x - squad.x;
 const dy = wp.y - squad.y;
 const dist = Math.hypot(dx, dy);
-if (dist < 10) {
+const isOrderNode = hasWaypointOrders(wp);
+const arriveDist = isOrderNode || squad.path.length === 1 ? 8 : 14;
+if (dist <= arriveDist || wp._arrived) {
+wp._arrived = true;
+if (!wp._ordersDone) {
+executeWaypointOrders(state, squad, wp);
+}
+if (wp._pauseLeft > 0) {
+wp._pauseLeft = Math.max(0, wp._pauseLeft - dt);
+squad.pauseHoldLeft = wp._pauseLeft;
+}
+const holding = squad.waitingGoCode !== null || wp._pauseLeft > 0 || squad.demonstrating;
+if (holding) {
+const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
+squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
+} else {
 squad.path.shift();
+}
 } else {
 const moveAng = Math.atan2(dy, dx);
 if (squad.isVehicle) {
-const turnRate = 2.6;
+const turnRate = 2.8;
 squad.angle = lerpAngle(squad.angle, moveAng, turnRate * dt);
 const align = Math.cos(normalizeAngle(moveAng - squad.angle));
-const step = speed * Math.max(0.25, align) * dt;
+const step = speed * Math.max(0.28, align) * dt;
 squad.x += Math.cos(moveAng) * Math.min(dist, step);
 squad.y += Math.sin(moveAng) * Math.min(dist, step);
 } else {
-const step = speed * dt;
-squad.x += (dx / dist) * Math.min(dist, step);
-squad.y += (dy / dist) * Math.min(dist, step);
-if (squad.path.length === 1 && dist < 44 && squad.customFacingLocked) {
-squad.angle = lerpAngle(squad.angle, squad.targetAngle, 6.5 * dt);
+let remaining = speed * dt;
+while (remaining > 0.01 && squad.path.length > 0) {
+const cur = squad.path[0];
+const cdx = cur.x - squad.x;
+const cdy = cur.y - squad.y;
+const cdist = Math.hypot(cdx, cdy);
+const curOrder = hasWaypointOrders(cur);
+if (cdist <= remaining) {
+squad.x = cur.x;
+squad.y = cur.y;
+remaining -= cdist;
+if (curOrder || squad.path.length === 1) {
+cur._arrived = true;
+if (!cur._ordersDone) executeWaypointOrders(state, squad, cur);
+if (squad.waitingGoCode === null && cur._pauseLeft <= 0 && !squad.demonstrating) {
+squad.path.shift();
+}
+break;
 } else {
-squad.angle = lerpAngle(squad.angle, moveAng, 6.0 * dt);
+squad.path.shift();
+}
+} else {
+squad.x += (cdx / cdist) * remaining;
+squad.y += (cdy / cdist) * remaining;
+remaining = 0;
+}
+}
+if (squad.facingOverride !== null) {
+squad.angle = lerpAngle(squad.angle, squad.facingOverride, 7.2 * dt);
+} else if (squad.path.length === 1 && dist < 44 && squad.path[0].facing !== null) {
+squad.angle = lerpAngle(squad.angle, squad.path[0].facing, 7.0 * dt);
+} else {
+squad.angle = lerpAngle(squad.angle, moveAng, 7.5 * dt);
 }
 }
 }
 resolveMapCollision(map, squad, squad.isVehicle ? 22 : 14);
 } else if (!squad.demonstrating) {
-squad.angle = lerpAngle(squad.angle, squad.targetAngle, (squad.isVehicle ? 3.2 : 6.5) * dt);
+squad.waitingGoCode = null;
+const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
+squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
 }
 const slots = getFormationSlots(squad.formation, aliveMembers.length, squad.isVehicle);
 const cos = Math.cos(squad.angle);
@@ -2368,7 +2740,7 @@ const ty = squad.y + slot.lx * sin + slot.ly * cos;
 const dx = tx - m.x;
 const dy = ty - m.y;
 const dist = Math.hypot(dx, dy);
-const catchupSpeed = speed * 1.48;
+const catchupSpeed = (squad.demonstrating ? 0 : Math.max(squad.baseSpeed, speed)) * 1.52;
 if (dist > 1.2 && catchupSpeed > 0) {
 const move = Math.min(dist, catchupSpeed * dt);
 m.vx = (dx / dist) * (move / Math.max(dt, 0.001));
@@ -2597,7 +2969,7 @@ const cx = ax + abx * t;
 const cy = ay + aby * t;
 return { t, cx, cy, dist: Math.hypot(px - cx, py - cy) };
 }
-function triggerSquadAbility(state, squad, abilityId, targetPos = null) {
+function triggerSquadAbility(state, squad, abilityId, targetPos = null, fromWaypoint = false) {
 const ab = getAbility(squad, abilityId);
 if (!canUseAbility(squad, ab)) return false;
 const alive = squad.members.filter((m) => !m.downed);
@@ -2643,7 +3015,7 @@ const batonAb = getAbility(squad, 'baton_charge');
 if (batonAb) batonAb.activeLeft = 0;
 squad.bracing = false;
 squad.batonCharging = false;
-squad.path = [];
+if (!fromWaypoint) squad.path = [];
 ab.cooldownLeft = ab.cooldown;
 ab.activeLeft = ab.duration;
 squad.demonstrating = true;
@@ -3837,6 +4209,12 @@ this.unlock();
 this.playNoise(0.045, 2600, 'bandpass', 0.055, 2.2);
 this.playTone(1040, 1280, 0.05, 'sine', 0.045);
 }
+playGoCode() {
+this.unlock();
+this.playNoise(0.05, 2800, 'bandpass', 0.06, 2.5);
+this.playTone(880, 1180, 0.06, 'triangle', 0.08);
+setTimeout(() => this.playTone(1320, 1560, 0.09, 'triangle', 0.08), 65);
+}
 playPauseToggle(paused) {
 this.unlock();
 if (paused) {
@@ -4349,7 +4727,7 @@ ctx.fillRect(bx, by, bw * ratio, 7);
 }
 }
 drawPathsAndPreviews(ctx, state, interaction) {
-const { squads, selectedSquadId } = state;
+const { squads, selectedSquadId, elapsed } = state;
 for (const sq of squads) {
 if (sq.downed) continue;
 const isSel = sq.id === selectedSquadId;
@@ -4357,7 +4735,9 @@ if (sq.path.length > 0) {
 ctx.save();
 ctx.strokeStyle = isSel ? sq.color : hexWithAlpha(sq.color, 0.45);
 ctx.lineWidth = isSel ? 2.6 : 1.8;
-ctx.setLineDash([8, 6]);
+ctx.lineJoin = 'round';
+ctx.lineCap = 'round';
+ctx.setLineDash([7, 5]);
 ctx.beginPath();
 ctx.moveTo(sq.x, sq.y);
 for (const wp of sq.path) {
@@ -4365,38 +4745,150 @@ ctx.lineTo(wp.x, wp.y);
 }
 ctx.stroke();
 ctx.setLineDash([]);
-const end = sq.path[sq.path.length - 1];
-this.drawFormationGhost(ctx, sq, end.x, end.y, sq.targetAngle, isSel ? 0.52 : 0.22);
+let activeForm = sq.formation;
+let lastFacing = sq.facingOverride;
+let prevPt = { x: sq.x, y: sq.y };
+for (let i = 0; i < sq.path.length; i++) {
+const wp = sq.path[i];
+const isLast = i === sq.path.length - 1;
+if (wp.formation) activeForm = wp.formation;
+if (wp.clearFacing) lastFacing = null;
+if (wp.facing !== null && wp.facing !== undefined) lastFacing = wp.facing;
+if (wp.ability && wp.ability.target) {
+const ab = sq.abilities.find((a) => a.id === wp.ability.id);
+const t = wp.ability.target;
+ctx.save();
+ctx.strokeStyle = isSel ? 'rgba(251, 191, 36, 0.72)' : 'rgba(251, 191, 36, 0.28)';
+ctx.lineWidth = 1.6;
+ctx.setLineDash([4, 4]);
+ctx.beginPath();
+ctx.moveTo(wp.x, wp.y);
+ctx.lineTo(t.x, t.y);
+ctx.stroke();
+ctx.setLineDash([]);
+if (ab?.id === 'water_sweep') {
+const ang = Math.atan2(t.y - wp.y, t.x - wp.x);
+const len = Math.min(ab.range || 300, Math.max(125, Math.hypot(t.x - wp.x, t.y - wp.y)));
+const halfArc = ab.sweepHalfAngle || 0.62;
+ctx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.12)' : 'rgba(56, 189, 248, 0.04)';
+ctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.6)' : 'rgba(56, 189, 248, 0.25)';
+ctx.beginPath();
+ctx.moveTo(wp.x, wp.y);
+ctx.arc(wp.x, wp.y, len, ang - halfArc, ang + halfArc);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+} else {
+const rad = ab?.radius || 20;
+ctx.fillStyle = isSel ? 'rgba(251, 191, 36, 0.12)' : 'rgba(251, 191, 36, 0.04)';
+ctx.strokeStyle = isSel ? 'rgba(251, 191, 36, 0.65)' : 'rgba(251, 191, 36, 0.28)';
+ctx.beginPath();
+ctx.arc(t.x, t.y, rad, 0, Math.PI * 2);
+ctx.fill();
+ctx.stroke();
+if (ab?.glyph) {
+ctx.font = '700 11px sans-serif';
+ctx.fillStyle = '#fde68a';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(ab.glyph, t.x, t.y);
+}
+}
+ctx.restore();
+}
+if (wp.facing !== null && wp.facing !== undefined && !isLast) {
+ctx.save();
+ctx.translate(wp.x, wp.y);
+ctx.rotate(wp.facing);
+ctx.fillStyle = isSel ? 'rgba(253, 224, 71, 0.16)' : 'rgba(253, 224, 71, 0.08)';
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.arc(0, 0, 34, -0.52, 0.52);
+ctx.closePath();
+ctx.fill();
+ctx.strokeStyle = '#fde047';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.lineTo(30, 0);
+ctx.lineTo(23, -5);
+ctx.moveTo(30, 0);
+ctx.lineTo(23, 5);
+ctx.stroke();
+ctx.restore();
+}
+if (hasWaypointOrders(wp)) {
+this.drawWaypointOrderBadges(ctx, sq, wp, i === 0, isSel, elapsed);
+}
+if (isLast) {
+const moveAng =
+Math.hypot(wp.x - prevPt.x, wp.y - prevPt.y) > 4
+? Math.atan2(wp.y - prevPt.y, wp.x - prevPt.x)
+: sq.angle;
+const ghostAng = lastFacing !== null ? lastFacing : moveAng;
+this.drawFormationGhost(ctx, sq, wp.x, wp.y, ghostAng, isSel ? 0.52 : 0.22, activeForm);
+}
+prevPt = wp;
+}
 ctx.restore();
 }
 }
-const sel = squads.find((s) => s.id === selectedSquadId);
-if (sel && !sel.downed && interaction.mode === 'draw_path' && interaction.draftPath.length > 0) {
+if (interaction.hoveredPath && interaction.mode === 'idle') {
+const hp = interaction.hoveredPath;
 ctx.save();
+ctx.strokeStyle = '#fde68a';
+ctx.fillStyle = 'rgba(253, 230, 138, 0.25)';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.arc(hp.x, hp.y, 7.5, 0, Math.PI * 2);
+ctx.fill();
+ctx.stroke();
+ctx.font = '700 9px "JetBrains Mono", monospace';
+ctx.fillStyle = 'rgba(12, 16, 21, 0.85)';
+ctx.textAlign = 'center';
+ctx.fillText('R-CLICK: ORDERS', hp.x + 1, hp.y - 13);
+ctx.fillStyle = '#fde68a';
+ctx.fillText('R-CLICK: ORDERS', hp.x, hp.y - 14);
+ctx.restore();
+}
+const sel = squads.find((s) => s.id === selectedSquadId);
+if (sel && !sel.downed && interaction.mode === 'draw_path') {
+ctx.save();
+const prefix = interaction.draftPrefix || [];
+const draft = interaction.draftPath || [];
+const livePt = interaction.mouseWorld;
 ctx.strokeStyle = sel.color;
 ctx.lineWidth = 3;
+ctx.lineJoin = 'round';
+ctx.lineCap = 'round';
 ctx.setLineDash([6, 4]);
 ctx.beginPath();
 ctx.moveTo(sel.x, sel.y);
-for (const pt of interaction.draftPath) {
-ctx.lineTo(pt.x, pt.y);
-}
+for (const pt of prefix) ctx.lineTo(pt.x, pt.y);
+for (const pt of draft) ctx.lineTo(pt.x, pt.y);
+if (livePt) ctx.lineTo(livePt.x, livePt.y);
 ctx.stroke();
 ctx.setLineDash([]);
-const end = interaction.draftPath[interaction.draftPath.length - 1];
-const prev =
-interaction.draftPath.length >= 2
-? interaction.draftPath[interaction.draftPath.length - 2]
-: { x: sel.x, y: sel.y };
+const allPts = prefix.concat(draft);
+const end = livePt || allPts[allPts.length - 1];
+if (end) {
+const prev = allPts.length >= 1 ? allPts[allPts.length - 1] : { x: sel.x, y: sel.y };
 const ang =
 Math.hypot(end.x - prev.x, end.y - prev.y) > 4
 ? Math.atan2(end.y - prev.y, end.x - prev.x)
 : sel.angle;
 this.drawFormationGhost(ctx, sel, end.x, end.y, ang, 0.78);
+}
 ctx.restore();
-} else if (sel && !sel.downed && interaction.mode === 'rotate_facing' && interaction.anchor) {
+} else if (
+sel &&
+!sel.downed &&
+(interaction.mode === 'rotate_facing' || interaction.mode === 'waypoint_facing') &&
+interaction.anchor
+) {
 ctx.save();
 const { anchor, facingAngle } = interaction;
+if (interaction.mode === 'rotate_facing') {
 ctx.strokeStyle = hexWithAlpha(sel.color, 0.65);
 ctx.lineWidth = 2;
 ctx.setLineDash([5, 5]);
@@ -4405,18 +4897,109 @@ ctx.moveTo(sel.x, sel.y);
 ctx.lineTo(anchor.x, anchor.y);
 ctx.stroke();
 ctx.setLineDash([]);
+}
+ctx.save();
+ctx.translate(anchor.x, anchor.y);
+ctx.rotate(facingAngle);
+ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.arc(0, 0, 52, -0.58, 0.58);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
 ctx.strokeStyle = '#fde68a';
-ctx.lineWidth = 2.5;
+ctx.lineWidth = 2.6;
 ctx.beginPath();
 ctx.moveTo(anchor.x, anchor.y);
-ctx.lineTo(anchor.x + Math.cos(facingAngle) * 46, anchor.y + Math.sin(facingAngle) * 46);
+ctx.lineTo(anchor.x + Math.cos(facingAngle) * 50, anchor.y + Math.sin(facingAngle) * 50);
 ctx.stroke();
-this.drawFormationGhost(ctx, sel, anchor.x, anchor.y, facingAngle, 0.9);
+let formId = sel.formation;
+if (interaction.mode === 'waypoint_facing' && interaction.waypointEdit) {
+for (let k = 0; k <= interaction.waypointEdit.wpIndex; k++) {
+if (sel.path[k]?.formation) formId = sel.path[k].formation;
+}
+}
+this.drawFormationGhost(ctx, sel, anchor.x, anchor.y, facingAngle, 0.9, formId);
 ctx.restore();
 }
 }
-drawFormationGhost(ctx, squad, cx, cy, angle, alpha = 0.5) {
-const slots = computeFormationWorldSlots(squad, cx, cy, angle);
+drawWaypointOrderBadges(ctx, sq, wp, isCurrent, isSel, elapsed) {
+ctx.save();
+ctx.fillStyle = '#0f172a';
+ctx.strokeStyle = isSel ? sq.color : hexWithAlpha(sq.color, 0.6);
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.arc(wp.x, wp.y, 5.5, 0, Math.PI * 2);
+ctx.fill();
+ctx.stroke();
+if (wp.goCode && GO_CODES[wp.goCode]) {
+const def = GO_CODES[wp.goCode];
+const waitingHere = isCurrent && sq.waitingGoCode === wp.goCode;
+if (waitingHere) {
+const pr = 12 + ((elapsed * 26) % 16);
+const pa = Math.max(0, 1 - (pr - 12) / 16) * 0.7;
+ctx.strokeStyle = hexWithAlpha(def.color, pa);
+ctx.lineWidth = 2.2;
+ctx.beginPath();
+ctx.arc(wp.x, wp.y, pr, 0, Math.PI * 2);
+ctx.stroke();
+}
+ctx.fillStyle = def.color;
+ctx.beginPath();
+ctx.arc(wp.x, wp.y, 9.5, 0, Math.PI * 2);
+ctx.fill();
+ctx.strokeStyle = '#0c1015';
+ctx.lineWidth = 1.6;
+ctx.stroke();
+ctx.font = '700 10px "JetBrains Mono", monospace';
+ctx.fillStyle = '#0c1015';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(def.letter, wp.x, wp.y + 0.5);
+}
+const tags = [];
+if (wp.formation && FORMATIONS[wp.formation]) {
+tags.push({ text: FORMATIONS[wp.formation].label.toUpperCase(), color: sq.color });
+}
+if (wp.ability && wp.ability.id) {
+const ab = sq.abilities.find((a) => a.id === wp.ability.id);
+if (ab) tags.push({ text: `${ab.glyph} ${ab.name.toUpperCase()}`, color: '#fbbf24' });
+}
+if (wp.pauseDuration > 0) {
+const secs = isCurrent && wp._pauseLeft > 0 ? `${wp._pauseLeft.toFixed(1)}s` : `${wp.pauseDuration}s`;
+tags.push({ text: `⏱ ${secs}`, color: '#cbd5e1' });
+if (isCurrent && wp._pauseLeft > 0) {
+const frac = wp._pauseLeft / wp.pauseDuration;
+ctx.strokeStyle = '#38bdf8';
+ctx.lineWidth = 2.6;
+ctx.beginPath();
+ctx.arc(wp.x, wp.y, 13, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
+ctx.stroke();
+}
+}
+if (tags.length > 0) {
+ctx.font = '700 8.5px "JetBrains Mono", monospace';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+let oy = wp.y - 16;
+for (const tag of tags) {
+const tw = ctx.measureText(tag.text).width + 8;
+ctx.fillStyle = 'rgba(12, 16, 22, 0.9)';
+roundRect(ctx, wp.x - tw * 0.5, oy - 7, tw, 13, 3);
+ctx.fill();
+ctx.strokeStyle = hexWithAlpha(tag.color, 0.75);
+ctx.lineWidth = 1;
+ctx.stroke();
+ctx.fillStyle = tag.color;
+ctx.fillText(tag.text, wp.x, oy - 0.5);
+oy -= 15;
+}
+}
+ctx.restore();
+}
+drawFormationGhost(ctx, squad, cx, cy, angle, alpha = 0.5, formationId = squad.formation) {
+const slots = computeFormationWorldSlots(squad, cx, cy, angle, formationId);
 ctx.save();
 ctx.globalAlpha = alpha;
 ctx.strokeStyle = squad.color;
@@ -5191,48 +5774,65 @@ ctx.restore();
 }
 }
 drawTargetingOverlay(ctx, state, interaction) {
-if (!interaction.activeAbility || !interaction.mouseWorld) return;
+if (!interaction.mouseWorld) return;
+let originX = 0;
+let originY = 0;
+let ab = null;
+if (interaction.mode === 'waypoint_target' && interaction.waypointEdit) {
+const sq = state.squads.find((s) => s.id === interaction.waypointEdit.squadId);
+const wp = sq?.path[interaction.waypointEdit.wpIndex];
+if (!sq || !wp) return;
+ab = sq.abilities.find((a) => a.id === interaction.waypointEdit.abilityId);
+if (!ab) return;
+originX = wp.x;
+originY = wp.y;
+} else if (interaction.activeAbility) {
 const sel = state.squads.find((s) => s.id === state.selectedSquadId);
 if (!sel || sel.downed) return;
-const ab = sel.abilities.find((a) => a.id === interaction.activeAbility);
+ab = sel.abilities.find((a) => a.id === interaction.activeAbility);
 if (!ab) return;
+originX = sel.x;
+originY = sel.y;
+} else {
+return;
+}
 const mx = interaction.mouseWorld.x;
 const my = interaction.mouseWorld.y;
 const maxR = ab.range || 300;
-const dist = Math.hypot(mx - sel.x, my - sel.y);
+const dist = Math.hypot(mx - originX, my - originY);
 let tx = mx;
 let ty = my;
 if (dist > maxR) {
-const ang = Math.atan2(my - sel.y, mx - sel.x);
-tx = sel.x + Math.cos(ang) * maxR;
-ty = sel.y + Math.sin(ang) * maxR;
+const ang = Math.atan2(my - originY, mx - originX);
+tx = originX + Math.cos(ang) * maxR;
+ty = originY + Math.sin(ang) * maxR;
 }
 ctx.save();
 ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
 ctx.lineWidth = 1.5;
 ctx.setLineDash([7, 6]);
 ctx.beginPath();
-ctx.arc(sel.x, sel.y, maxR, 0, Math.PI * 2);
+ctx.arc(originX, originY, maxR, 0, Math.PI * 2);
 ctx.stroke();
 ctx.setLineDash([]);
 if (ab.id === 'water_sweep') {
-const ang = Math.atan2(ty - sel.y, tx - sel.x);
-const len = Math.min(maxR, Math.max(125, Math.hypot(tx - sel.x, ty - sel.y)));
+const ang = Math.atan2(ty - originY, tx - originX);
+const len = Math.min(maxR, Math.max(125, Math.hypot(tx - originX, ty - originY)));
 const halfArc = ab.sweepHalfAngle || 0.62;
 ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
 ctx.strokeStyle = '#38bdf8';
 ctx.lineWidth = 2;
 ctx.beginPath();
-ctx.moveTo(sel.x, sel.y);
-ctx.arc(sel.x, sel.y, len, ang - halfArc, ang + halfArc);
+ctx.moveTo(originX, originY);
+ctx.arc(originX, originY, len, ang - halfArc, ang + halfArc);
 ctx.closePath();
 ctx.fill();
 ctx.stroke();
 ctx.strokeStyle = 'rgba(186, 230, 253, 0.7)';
 ctx.setLineDash([5, 5]);
 ctx.beginPath();
-ctx.moveTo(sel.x, sel.y);
-ctx.lineTo(sel.x + Math.cos(ang) * len, sel.y + Math.sin(ang) * len);
+ctx.moveTo(originX, originY);
+ctx.lineTo(originX + Math.cos(ang) * len, originY + Math.sin(ang) * len);
 ctx.stroke();
 ctx.setLineDash([]);
 ctx.restore();
@@ -5242,7 +5842,7 @@ const isWater = ab.id === 'water_pulse';
 ctx.strokeStyle = isWater ? 'rgba(56, 189, 248, 0.85)' : 'rgba(245, 158, 11, 0.7)';
 ctx.lineWidth = isWater ? 2.4 : 1.8;
 ctx.beginPath();
-ctx.moveTo(sel.x, sel.y);
+ctx.moveTo(originX, originY);
 ctx.lineTo(tx, ty);
 ctx.stroke();
 const r = ab.radius || 28;
@@ -5302,6 +5902,39 @@ const b = parseInt(clean.substring(4, 6), 16);
 return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 /* engine.js */
+function slideToValidPoint(map, x, y, radius = 12) {
+const pt = { x, y };
+resolveMapCollision(map, pt, radius);
+return pt;
+}
+function perpendicularDist(p, a, b) {
+const dx = b.x - a.x;
+const dy = b.y - a.y;
+const lenSq = dx * dx + dy * dy;
+if (lenSq < 0.0001) return Math.hypot(p.x - a.x, p.y - a.y);
+const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+function rdpSimplify(points, epsilon = 3.5) {
+if (points.length <= 2) return points.slice();
+let maxD = 0;
+let maxIdx = 0;
+const first = points[0];
+const last = points[points.length - 1];
+for (let i = 1; i < points.length - 1; i++) {
+const d = perpendicularDist(points[i], first, last);
+if (d > maxD) {
+maxD = d;
+maxIdx = i;
+}
+}
+if (maxD > epsilon) {
+const left = rdpSimplify(points.slice(0, maxIdx + 1), epsilon);
+const right = rdpSimplify(points.slice(maxIdx), epsilon);
+return left.slice(0, -1).concat(right);
+}
+return [first, last];
+}
 class GameEngine {
 constructor(canvas, callbacks) {
 this.canvas = canvas;
@@ -5325,13 +5958,17 @@ shakeY: 0,
 this.keys = new Set();
 this.lastSquadKeyTap = { id: null, time: 0 };
 this.interaction = {
-mode: 'idle', // 'idle' | 'draw_path' | 'rotate_facing' | 'pan'
+mode: 'idle', // 'idle' | 'draw_path' | 'rotate_facing' | 'pan' | 'waypoint_facing' | 'waypoint_target'
 draftPath: [],
+draftPrefix: [], // preserved existing waypoints when extending/continuing a path
 anchor: null,
 facingAngle: 0,
 dragStartScreen: null,
 panStartCam: null,
+pendingRightClick: null,
 activeAbility: null,
+waypointEdit: null, // { squadId, wpIndex, abilityId? }
+hoveredPath: null, // { squadId, x, y }
 mouseWorld: null,
 };
 this.lastTime = 0;
@@ -5407,9 +6044,7 @@ pushRadio: (tag, text, tone = 'info') => {
 this.callbacks.onRadioMessage?.(tag, text, tone);
 },
 };
-this.interaction.mode = 'idle';
-this.interaction.activeAbility = null;
-this.interaction.draftPath = [];
+this.cancelInteractions();
 this.resetCamera();
 this.callbacks.onMissionLoaded?.(this.state);
 this.callbacks.onRadioMessage?.('BRIEFING', mission.briefingTip, 'info');
@@ -5418,6 +6053,16 @@ if (!this.rafId) {
 this.lastTime = performance.now();
 this.rafId = requestAnimationFrame((t) => this.loop(t));
 }
+}
+cancelInteractions() {
+this.interaction.mode = 'idle';
+this.interaction.activeAbility = null;
+this.interaction.waypointEdit = null;
+this.interaction.draftPath = [];
+this.interaction.draftPrefix = [];
+this.interaction.anchor = null;
+this.interaction.pendingRightClick = null;
+this.callbacks.onCloseWaypointMenu?.();
 }
 handleResize() {
 const rect = this.canvas.parentElement.getBoundingClientRect();
@@ -5483,6 +6128,9 @@ const sq = this.state.squads.find((s) => s.id === squadId);
 if (!sq) return;
 this.state.selectedSquadId = sq.id;
 this.interaction.activeAbility = null;
+this.interaction.waypointEdit = null;
+this.interaction.mode = 'idle';
+this.callbacks.onCloseWaypointMenu?.();
 this.audio.playSelect();
 this.callbacks.onHudUpdate?.(this.state, this.interaction);
 }
@@ -5496,12 +6144,97 @@ this.state.addFloatingText(sq.x, sq.y - 18, `FORMATION: ${formationId.replace('_
 this.callbacks.onHudUpdate?.(this.state, this.interaction);
 }
 }
+fireGoCode(codeId) {
+if (!this.state || this.state.ended) return;
+this.audio.unlock();
+triggerGoCode(this.state, codeId);
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+}
+startWaypointFacing(squadId, wpIndex) {
+if (!this.state) return;
+const sq = this.state.squads.find((s) => s.id === squadId);
+if (!sq || !sq.path[wpIndex]) return;
+const wp = sq.path[wpIndex];
+this.state.selectedSquadId = sq.id;
+this.interaction.activeAbility = null;
+this.interaction.mode = 'waypoint_facing';
+this.interaction.waypointEdit = { squadId, wpIndex };
+this.interaction.anchor = { x: wp.x, y: wp.y };
+this.interaction.facingAngle = wp.facing !== null ? wp.facing : sq.angle;
+this.callbacks.onCloseWaypointMenu?.();
+this.audio.playSelect();
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+}
+startWaypointAbilityTarget(squadId, wpIndex, abilityId) {
+if (!this.state) return;
+const sq = this.state.squads.find((s) => s.id === squadId);
+if (!sq || !sq.path[wpIndex]) return;
+this.state.selectedSquadId = sq.id;
+this.interaction.activeAbility = null;
+this.interaction.mode = 'waypoint_target';
+this.interaction.waypointEdit = { squadId, wpIndex, abilityId };
+this.callbacks.onCloseWaypointMenu?.();
+this.audio.playSelect();
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+}
+updateWaypointOrder(squadId, wpIndex, patch) {
+if (!this.state) return;
+const sq = this.state.squads.find((s) => s.id === squadId);
+if (!sq || !sq.path[wpIndex]) return;
+const wp = sq.path[wpIndex];
+if (patch.clearAll) {
+wp.formation = null;
+wp.facing = null;
+wp.clearFacing = false;
+wp.ability = null;
+wp.goCode = null;
+wp.pauseDuration = 0;
+wp._pauseLeft = 0;
+if (wpIndex === 0 && sq.waitingGoCode) sq.waitingGoCode = null;
+} else {
+if ('formation' in patch) wp.formation = patch.formation;
+if ('facing' in patch) {
+wp.facing = patch.facing;
+wp.clearFacing = false;
+}
+if ('clearFacing' in patch) {
+wp.clearFacing = !!patch.clearFacing;
+if (wp.clearFacing) wp.facing = null;
+}
+if ('ability' in patch) wp.ability = patch.ability;
+if ('goCode' in patch) {
+wp.goCode = patch.goCode;
+if (wpIndex === 0 && !patch.goCode) sq.waitingGoCode = null;
+}
+if ('pauseDuration' in patch) {
+wp.pauseDuration = patch.pauseDuration;
+if (wp._arrived) wp._pauseLeft = patch.pauseDuration;
+}
+}
+this.audio.playRadioConfirm();
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+}
+clearSquadPath(squadId) {
+if (!this.state) return;
+const sq = this.state.squads.find((s) => s.id === squadId);
+if (!sq) return;
+sq.path = [];
+sq.waitingGoCode = null;
+sq.pauseHoldLeft = 0;
+sq.facingOverride = null;
+this.callbacks.onCloseWaypointMenu?.();
+this.audio.playSelect();
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+}
 activateAbilitySlot(abilityId) {
 if (!this.state || this.state.ended) return;
 const sq = this.getSelectedSquad();
 if (!sq) return;
 const ab = getAbility(sq, abilityId);
 if (!ab) return;
+this.callbacks.onCloseWaypointMenu?.();
+this.interaction.waypointEdit = null;
+this.interaction.mode = 'idle';
 if (
 (abilityId === 'water_pulse' && sq.waterActive && sq.waterMode === 'pulse' && this.interaction.activeAbility !== 'water_pulse') ||
 (abilityId === 'water_sweep' && sq.waterActive && sq.waterMode === 'sweep' && this.interaction.activeAbility !== 'water_sweep')
@@ -5541,7 +6274,7 @@ return this.state.squads.find((s) => s.id === this.state.selectedSquadId) || nul
 findSquadAt(wx, wy) {
 if (!this.state) return null;
 let best = null;
-let bestD = 38;
+let bestD = 36;
 for (const sq of this.state.squads) {
 if (sq.downed) continue;
 const dc = Math.hypot(sq.x - wx, sq.y - wy);
@@ -5552,13 +6285,72 @@ best = sq;
 for (const m of sq.members) {
 if (m.downed) continue;
 const dm = Math.hypot(m.x - wx, m.y - wy);
-if (dm < 26 && dm < bestD) {
+if (dm < 24 && dm < bestD) {
 bestD = dm;
 best = sq;
 }
 }
 }
 return best;
+}
+/**
+* Finds the closest point on ANY active squad's drawn path within hit threshold.
+* Returns { squad, isVertex, wpIndex, insertIndex, x, y, dist } or null.
+*/
+findPathHit(wx, wy, maxScreenPx = 18) {
+if (!this.state) return null;
+const maxDist = maxScreenPx / Math.max(0.5, this.camera.zoom);
+let best = null;
+const ordered = [...this.state.squads].sort((a, b) =>
+a.id === this.state.selectedSquadId ? -1 : b.id === this.state.selectedSquadId ? 1 : 0
+);
+for (const sq of ordered) {
+if (sq.downed || sq.path.length === 0) continue;
+for (let i = 0; i < sq.path.length; i++) {
+const wp = sq.path[i];
+const d = Math.hypot(wx - wp.x, wy - wp.y);
+const vertexBias = d * 0.78;
+if (d <= maxDist && (!best || vertexBias < best.score)) {
+best = {
+squad: sq,
+isVertex: true,
+wpIndex: i,
+insertIndex: i,
+x: wp.x,
+y: wp.y,
+dist: d,
+score: vertexBias,
+};
+}
+}
+let prevX = sq.x;
+let prevY = sq.y;
+for (let i = 0; i < sq.path.length; i++) {
+const cur = sq.path[i];
+const proj = pointToSegmentProjection(wx, wy, prevX, prevY, cur.x, cur.y);
+if (proj.dist <= maxDist && (!best || proj.dist < best.score)) {
+best = {
+squad: sq,
+isVertex: false,
+wpIndex: i,
+insertIndex: i,
+x: proj.cx,
+y: proj.cy,
+dist: proj.dist,
+score: proj.dist,
+};
+}
+prevX = cur.x;
+prevY = cur.y;
+}
+}
+return best;
+}
+ensureWaypointAtHit(hit) {
+if (hit.isVertex) return hit.wpIndex;
+const wp = createWaypoint(hit.x, hit.y);
+hit.squad.path.splice(hit.insertIndex, 0, wp);
+return hit.insertIndex;
 }
 bindInput() {
 const c = this.canvas;
@@ -5569,26 +6361,78 @@ this.audio.unlock();
 const world = this.screenToWorld(e.clientX, e.clientY);
 this.interaction.mouseWorld = world;
 if (e.button === 1) {
+this.callbacks.onCloseWaypointMenu?.();
 this.interaction.mode = 'pan';
 this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
 this.interaction.panStartCam = { x: this.camera.x, y: this.camera.y };
 return;
 }
-if (e.button === 2 && this.interaction.activeAbility) {
-this.interaction.activeAbility = null;
+if (e.button === 2) {
+if (
+this.interaction.activeAbility ||
+this.interaction.mode === 'waypoint_facing' ||
+this.interaction.mode === 'waypoint_target'
+) {
+this.cancelInteractions();
 this.callbacks.onHudUpdate?.(this.state, this.interaction);
 return;
 }
-if (e.button === 2 || (e.button === 0 && e.shiftKey)) {
+this.callbacks.onCloseWaypointMenu?.();
+const pathHit = this.findPathHit(world.x, world.y, 18);
+this.interaction.pendingRightClick = {
+hit: pathHit,
+screenX: e.clientX,
+screenY: e.clientY,
+world,
+dragged: false,
+};
+this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
+return;
+}
+if (e.button !== 0) return;
+this.callbacks.onCloseWaypointMenu?.();
+if (this.interaction.mode === 'waypoint_facing' && this.interaction.waypointEdit) {
+const { squadId, wpIndex } = this.interaction.waypointEdit;
+this.updateWaypointOrder(squadId, wpIndex, { facing: this.interaction.facingAngle });
+this.interaction.mode = 'idle';
+this.interaction.waypointEdit = null;
+this.interaction.anchor = null;
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+return;
+}
+if (this.interaction.mode === 'waypoint_target' && this.interaction.waypointEdit) {
+const { squadId, wpIndex, abilityId } = this.interaction.waypointEdit;
+const sq = this.state.squads.find((s) => s.id === squadId);
+const wp = sq?.path[wpIndex];
+const ab = sq ? getAbility(sq, abilityId) : null;
+if (sq && wp && ab) {
+const maxR = ab.range || 320;
+const dist = Math.hypot(world.x - wp.x, world.y - wp.y);
+let tx = world.x;
+let ty = world.y;
+if (dist > maxR) {
+const ang = Math.atan2(world.y - wp.y, world.x - wp.x);
+tx = wp.x + Math.cos(ang) * maxR;
+ty = wp.y + Math.sin(ang) * maxR;
+}
+this.updateWaypointOrder(squadId, wpIndex, {
+ability: { id: abilityId, target: { x: tx, y: ty } },
+});
+}
+this.interaction.mode = 'idle';
+this.interaction.waypointEdit = null;
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+return;
+}
+if (e.shiftKey) {
 const sel = this.getSelectedSquad();
-if (sel && !sel.downed) {
+if (sel && !sel.downed && !sel.demonstrating) {
 this.interaction.mode = 'rotate_facing';
-this.interaction.anchor = { x: world.x, y: world.y };
+this.interaction.anchor = slideToValidPoint(this.state.map, world.x, world.y, sel.isVehicle ? 20 : 12);
 this.interaction.facingAngle = sel.angle;
 }
 return;
 }
-if (e.button !== 0) return;
 if (this.interaction.activeAbility) {
 const sel = this.getSelectedSquad();
 if (sel) {
@@ -5602,16 +6446,34 @@ const hitSquad = this.findSquadAt(world.x, world.y);
 if (hitSquad) {
 this.state.selectedSquadId = hitSquad.id;
 this.audio.playSelect();
+if (!hitSquad.demonstrating) {
 this.interaction.mode = 'draw_path';
+this.interaction.draftPrefix = [];
 this.interaction.draftPath = [];
+this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
+}
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+return;
+}
+const pathHit = this.findPathHit(world.x, world.y, 18);
+if (pathHit && !pathHit.squad.demonstrating) {
+const sq = pathHit.squad;
+this.state.selectedSquadId = sq.id;
+this.interaction.mode = 'draw_path';
+const keepCount = pathHit.isVertex ? pathHit.wpIndex + 1 : pathHit.insertIndex;
+this.interaction.draftPrefix = sq.path.slice(0, keepCount);
+const startPt = slideToValidPoint(this.state.map, pathHit.x, pathHit.y, sq.isVehicle ? 20 : 12);
+this.interaction.draftPath = [startPt];
 this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
 this.callbacks.onHudUpdate?.(this.state, this.interaction);
 return;
 }
 const sel = this.getSelectedSquad();
-if (sel && !sel.downed) {
+if (sel && !sel.downed && !sel.demonstrating) {
+const pt = slideToValidPoint(this.state.map, world.x, world.y, sel.isVehicle ? 20 : 12);
 this.interaction.mode = 'draw_path';
-this.interaction.draftPath = [{ x: world.x, y: world.y }];
+this.interaction.draftPrefix = [];
+this.interaction.draftPath = [pt];
 this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
 }
 });
@@ -5619,6 +6481,40 @@ window.addEventListener('mousemove', (e) => {
 if (!this.state) return;
 const world = this.screenToWorld(e.clientX, e.clientY);
 this.interaction.mouseWorld = world;
+if (this.interaction.pendingRightClick) {
+const prc = this.interaction.pendingRightClick;
+const dragDist = Math.hypot(e.clientX - prc.screenX, e.clientY - prc.screenY);
+if (dragDist >= 8) {
+prc.dragged = true;
+if (prc.hit) {
+const sq = prc.hit.squad;
+this.state.selectedSquadId = sq.id;
+const wpIdx = this.ensureWaypointAtHit(prc.hit);
+const wp = sq.path[wpIdx];
+this.interaction.mode = 'waypoint_facing';
+this.interaction.waypointEdit = { squadId: sq.id, wpIndex: wpIdx, fromDrag: true };
+this.interaction.anchor = { x: wp.x, y: wp.y };
+this.interaction.facingAngle = Math.atan2(world.y - wp.y, world.x - wp.x);
+} else {
+const sel = this.getSelectedSquad();
+if (sel && !sel.downed && !sel.demonstrating) {
+this.interaction.mode = 'rotate_facing';
+this.interaction.anchor = slideToValidPoint(
+this.state.map,
+prc.world.x,
+prc.world.y,
+sel.isVehicle ? 20 : 12
+);
+this.interaction.facingAngle = Math.atan2(
+world.y - this.interaction.anchor.y,
+world.x - this.interaction.anchor.x
+);
+}
+}
+this.interaction.pendingRightClick = null;
+}
+return;
+}
 if (this.interaction.mode === 'pan') {
 const dx = (e.clientX - this.interaction.dragStartScreen.x) / this.camera.zoom;
 const dy = (e.clientY - this.interaction.dragStartScreen.y) / this.camera.zoom;
@@ -5628,49 +6524,111 @@ this.clampCamera();
 return;
 }
 if (this.interaction.mode === 'draw_path') {
-const last = this.interaction.draftPath[this.interaction.draftPath.length - 1];
-const ref = last || this.getSelectedSquad();
-if (ref && Math.hypot(world.x - ref.x, world.y - ref.y) >= 22) {
-if (!isBlocked(this.state.map, world.x, world.y, 10)) {
-this.interaction.draftPath.push({ x: world.x, y: world.y });
-}
+const sel = this.getSelectedSquad();
+if (!sel) return;
+const rad = sel.isVehicle ? 20 : 12;
+const pt = slideToValidPoint(this.state.map, world.x, world.y, rad);
+const last =
+this.interaction.draftPath[this.interaction.draftPath.length - 1] ||
+this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] ||
+sel;
+if (Math.hypot(pt.x - last.x, pt.y - last.y) >= 6) {
+this.interaction.draftPath.push(pt);
 }
 return;
 }
-if (this.interaction.mode === 'rotate_facing' && this.interaction.anchor) {
+if (
+(this.interaction.mode === 'rotate_facing' || this.interaction.mode === 'waypoint_facing') &&
+this.interaction.anchor
+) {
 const dx = world.x - this.interaction.anchor.x;
 const dy = world.y - this.interaction.anchor.y;
-if (Math.hypot(dx, dy) > 8) {
+if (Math.hypot(dx, dy) > 6) {
 this.interaction.facingAngle = Math.atan2(dy, dx);
 }
+return;
+}
+if (this.interaction.mode === 'idle' && !this.interaction.activeAbility) {
+const hit = this.findPathHit(world.x, world.y, 14);
+this.interaction.hoveredPath = hit ? { squadId: hit.squad.id, x: hit.x, y: hit.y } : null;
+} else {
+this.interaction.hoveredPath = null;
 }
 });
 window.addEventListener('mouseup', (e) => {
 if (!this.state) return;
+if (e.button === 2 && this.interaction.pendingRightClick) {
+const prc = this.interaction.pendingRightClick;
+this.interaction.pendingRightClick = null;
+if (prc.hit) {
+const sq = prc.hit.squad;
+this.state.selectedSquadId = sq.id;
+const wpIndex = this.ensureWaypointAtHit(prc.hit);
+this.audio.playSelect();
+this.callbacks.onOpenWaypointMenu?.(sq, wpIndex, prc.screenX, prc.screenY);
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+}
+return;
+}
 if (this.interaction.mode === 'draw_path') {
 const sel = this.getSelectedSquad();
-if (sel && this.interaction.draftPath.length > 0) {
-setSquadPath(sel, this.interaction.draftPath, null);
+if (sel && !sel.demonstrating) {
+const rad = sel.isVehicle ? 20 : 12;
+if (this.interaction.mouseWorld && this.interaction.draftPath.length > 0) {
+const endPt = slideToValidPoint(
+this.state.map,
+this.interaction.mouseWorld.x,
+this.interaction.mouseWorld.y,
+rad
+);
+const prev = this.interaction.draftPath[this.interaction.draftPath.length - 1];
+if (Math.hypot(endPt.x - prev.x, endPt.y - prev.y) > 3) {
+this.interaction.draftPath.push(endPt);
+}
+}
+if (this.interaction.draftPath.length > 0) {
+const simplified = rdpSimplify(this.interaction.draftPath, 3.5);
+const newWps = simplified.map((pt) => createWaypoint(pt.x, pt.y));
+const combined = this.interaction.draftPrefix.concat(newWps);
+const preserve = this.interaction.draftPrefix.length > 0;
+setSquadPath(sel, combined, null, preserve);
 this.audio.playRadioConfirm();
+}
 }
 } else if (this.interaction.mode === 'rotate_facing') {
 const sel = this.getSelectedSquad();
-if (sel && this.interaction.anchor) {
+if (sel && this.interaction.anchor && !sel.demonstrating) {
 const { anchor, facingAngle } = this.interaction;
 const dist = Math.hypot(anchor.x - sel.x, anchor.y - sel.y);
 if (dist < 22) {
 sel.path = [];
 sel.targetAngle = facingAngle;
+sel.facingOverride = facingAngle;
 sel.customFacingLocked = true;
 } else {
-setSquadPath(sel, [anchor], facingAngle);
+setSquadPath(sel, [createWaypoint(anchor.x, anchor.y, { facing: facingAngle })], facingAngle);
 }
 this.audio.playRadioConfirm();
 }
+} else if (
+this.interaction.mode === 'waypoint_facing' &&
+this.interaction.waypointEdit?.fromDrag
+) {
+const { squadId, wpIndex } = this.interaction.waypointEdit;
+this.updateWaypointOrder(squadId, wpIndex, { facing: this.interaction.facingAngle });
+this.interaction.waypointEdit = null;
+this.interaction.anchor = null;
+this.interaction.mode = 'idle';
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
+return;
+} else if (this.interaction.mode === 'waypoint_facing' || this.interaction.mode === 'waypoint_target') {
+return;
 }
 this.interaction.mode = 'idle';
 this.interaction.draftPath = [];
+this.interaction.draftPrefix = [];
 this.interaction.anchor = null;
+this.callbacks.onHudUpdate?.(this.state, this.interaction);
 });
 c.addEventListener(
 'wheel',
@@ -5692,10 +6650,16 @@ this.togglePause();
 e.preventDefault();
 this.toggleSpeed();
 } else if (e.code === 'Escape') {
-this.interaction.activeAbility = null;
+this.cancelInteractions();
 this.callbacks.onHudUpdate?.(this.state, this.interaction);
 } else if (e.code === 'KeyC') {
 this.resetCamera();
+} else if (e.code === 'KeyZ') {
+this.fireGoCode('alpha');
+} else if (e.code === 'KeyX') {
+this.fireGoCode('bravo');
+} else if (e.code === 'KeyV') {
+this.fireGoCode('charlie');
 } else if (e.code.startsWith('Digit')) {
 const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
 if (idx >= 0 && idx < this.state.squads.length) {
@@ -5866,6 +6830,7 @@ this.engine = engine;
 this.bestStars = this.loadBestStars();
 this.currentMission = null;
 this.radioCounter = 0;
+this.wpMenuState = null;
 this.els = {
 missionName: document.getElementById('hud-mission-name'),
 missionTimer: document.getElementById('hud-mission-timer'),
@@ -5892,6 +6857,8 @@ targetBanner: document.getElementById('target-banner'),
 targetBannerText: document.getElementById('target-banner-text'),
 radioFeed: document.getElementById('radio-feed'),
 objectiveList: document.getElementById('objective-list'),
+gocodeBar: document.getElementById('gocode-bar'),
+waypointMenu: document.getElementById('waypoint-menu'),
 squadRoster: document.getElementById('squad-roster'),
 formationPanel: document.getElementById('formation-panel'),
 formationButtons: document.getElementById('formation-buttons'),
@@ -5977,6 +6944,13 @@ btn.addEventListener('click', () => {
 this.engine.setFormation(btn.dataset.formation);
 });
 });
+if (this.els.gocodeBar) {
+this.els.gocodeBar.querySelectorAll('.gocode-btn').forEach((btn) => {
+btn.addEventListener('click', () => {
+this.engine.fireGoCode(btn.dataset.gocode);
+});
+});
+}
 const sliderBindings = [
 ['sb-crowd', 'sb-crowd-val', (v) => v],
 ['sb-rioter', 'sb-rioter-val', (v) => `${v}%`],
@@ -6162,13 +7136,35 @@ this.els.pauseIcon.textContent = state.paused ? '▶' : '⏸';
 this.els.pauseLabel.textContent = state.paused ? 'EXECUTE' : 'PAUSE';
 this.els.speedLabel.textContent = `${state.speed.toFixed(2).replace(/0$/, '')}×`;
 this.els.pauseBanner.classList.toggle('hidden', !state.paused || state.ended);
-if (interaction.activeAbility) {
+if (interaction.mode === 'waypoint_facing') {
+this.els.targetBannerText.textContent =
+'SET WAYPOINT FACING — MOVE MOUSE TO AIM · LEFT CLICK TO LOCK · RIGHT CLICK / ESC TO CANCEL';
+this.els.targetBanner.classList.remove('hidden');
+} else if (interaction.mode === 'waypoint_target' && interaction.waypointEdit) {
+const sq = state.squads.find((s) => s.id === interaction.waypointEdit.squadId);
+const ab = sq?.abilities.find((a) => a.id === interaction.waypointEdit.abilityId);
+this.els.targetBannerText.textContent = `WAYPOINT TOOL: ${ab?.name.toUpperCase() || 'TOOL'} — LEFT CLICK TARGET LOCATION · RIGHT CLICK / ESC TO CANCEL`;
+this.els.targetBanner.classList.remove('hidden');
+} else if (interaction.activeAbility) {
 const sel = state.squads.find((s) => s.id === state.selectedSquadId);
 const ab = sel?.abilities.find((a) => a.id === interaction.activeAbility);
 this.els.targetBannerText.textContent = `DEPLOYING ${ab?.name.toUpperCase() || 'TOOL'} — LEFT CLICK TARGET · RIGHT CLICK / ESC TO CANCEL`;
 this.els.targetBanner.classList.remove('hidden');
 } else {
 this.els.targetBanner.classList.add('hidden');
+}
+if (this.els.gocodeBar) {
+const waitCounts = getWaitingGoCodeCounts(state.squads);
+this.els.gocodeBar.querySelectorAll('.gocode-btn').forEach((btn) => {
+const code = btn.dataset.gocode;
+const cnt = waitCounts[code] || 0;
+btn.classList.toggle('has-waiting', cnt > 0);
+const badge = btn.querySelector('.go-count');
+if (badge) {
+badge.textContent = String(cnt);
+badge.classList.toggle('hidden', cnt === 0);
+}
+});
 }
 const dispDone = dispPct >= state.mission.targetDispersedPct;
 const instDone = remainingInstigators === 0;
@@ -6212,6 +7208,14 @@ stCls = 'active';
 else if (sq.demonstrating) { stText = 'DRUM'; stCls = 'drum'; }
 else if (sq.batonCharging) { stText = 'BATON'; stCls = 'baton'; }
 else if (sq.bracing) { stText = 'CORDON'; stCls = 'surge'; }
+else if (sq.waitingGoCode && GO_CODES[sq.waitingGoCode]) {
+stText = `GO-${GO_CODES[sq.waitingGoCode].letter}`;
+stCls = 'surge';
+}
+else if (sq.pauseHoldLeft > 0.05) {
+stText = `WAIT ${Math.ceil(sq.pauseHoldLeft)}s`;
+stCls = 'moving';
+}
 else if (arresting || sq.arrestTargetId !== null) { stText = 'ARREST'; stCls = 'active'; }
 else if (sq.path.length > 0) { stText = 'MOVING'; stCls = 'moving'; }
 statusEl.textContent = stText;
@@ -6229,6 +7233,183 @@ btn.disabled = !canForm;
 btn.classList.toggle('active', canForm && sel.formation === btn.dataset.formation);
 });
 this.renderAbilityButtons(sel, interaction);
+}
+openWaypointMenu(squad, wpIndex, screenX, screenY) {
+this.wpMenuState = { squadId: squad.id, wpIndex, screenX, screenY };
+this.renderWaypointMenu();
+}
+closeWaypointMenu() {
+this.wpMenuState = null;
+if (this.els.waypointMenu) {
+this.els.waypointMenu.classList.add('hidden');
+this.els.waypointMenu.innerHTML = '';
+}
+}
+renderWaypointMenu() {
+const menu = this.els.waypointMenu;
+if (!menu || !this.wpMenuState || !this.engine.state) return;
+const { squadId, wpIndex, screenX, screenY } = this.wpMenuState;
+const sq = this.engine.state.squads.find((s) => s.id === squadId);
+const wp = sq?.path[wpIndex];
+if (!sq || !wp) {
+this.closeWaypointMenu();
+return;
+}
+menu.innerHTML = '';
+const head = document.createElement('div');
+head.className = 'wp-menu-head';
+head.innerHTML = `
+<span class="wp-menu-title">${sq.callsign} · WAYPOINT #${wpIndex + 1}</span>
+<button class="wp-menu-close" title="Close">✕</button>
+`;
+head.querySelector('.wp-menu-close').addEventListener('click', () => this.closeWaypointMenu());
+menu.appendChild(head);
+const faceSec = document.createElement('div');
+faceSec.className = 'wp-section';
+faceSec.innerHTML = `<div class="wp-section-label">FACING DIRECTION</div>`;
+const faceRow = document.createElement('div');
+faceRow.className = 'wp-pill-row';
+const setFaceBtn = document.createElement('button');
+setFaceBtn.className = `wp-pill ${wp.facing !== null ? 'active' : ''}`;
+setFaceBtn.textContent = wp.facing !== null ? '↻ Re-Aim Facing' : '↻ Set Facing';
+setFaceBtn.addEventListener('click', () => this.engine.startWaypointFacing(squadId, wpIndex));
+faceRow.appendChild(setFaceBtn);
+const freeFaceBtn = document.createElement('button');
+freeFaceBtn.className = `wp-pill ${wp.clearFacing ? 'active' : ''}`;
+freeFaceBtn.textContent = '→ Follow Path';
+freeFaceBtn.title = 'Unlock any earlier facing override so squad faces movement direction';
+freeFaceBtn.addEventListener('click', () => {
+this.engine.updateWaypointOrder(squadId, wpIndex, { clearFacing: !wp.clearFacing });
+this.renderWaypointMenu();
+});
+faceRow.appendChild(freeFaceBtn);
+faceSec.appendChild(faceRow);
+menu.appendChild(faceSec);
+if (sq.canChangeFormation) {
+const formSec = document.createElement('div');
+formSec.className = 'wp-section';
+formSec.innerHTML = `<div class="wp-section-label">FORMATION AT POINT</div>`;
+const formRow = document.createElement('div');
+formRow.className = 'wp-pill-row';
+for (const fId of Object.keys(FORMATIONS)) {
+const f = FORMATIONS[fId];
+const b = document.createElement('button');
+b.className = `wp-pill ${wp.formation === fId ? 'active' : ''}`;
+b.textContent = f.label;
+b.addEventListener('click', () => {
+this.engine.updateWaypointOrder(squadId, wpIndex, {
+formation: wp.formation === fId ? null : fId,
+});
+this.renderWaypointMenu();
+});
+formRow.appendChild(b);
+}
+formSec.appendChild(formRow);
+menu.appendChild(formSec);
+}
+if (sq.abilities.length > 0) {
+const abSec = document.createElement('div');
+abSec.className = 'wp-section';
+abSec.innerHTML = `<div class="wp-section-label">TACTICAL TOOL AT POINT</div>`;
+const abRow = document.createElement('div');
+abRow.className = 'wp-pill-row';
+for (const ab of sq.abilities) {
+const activeHere = wp.ability?.id === ab.id;
+const b = document.createElement('button');
+b.className = `wp-pill ${activeHere ? 'active' : ''}`;
+b.textContent = `${ab.glyph} ${ab.name}${ab.targeted ? ' ◎' : ''}`;
+b.title = ab.targeted
+? `Click to aim where ${sq.callsign} deploys ${ab.name} upon reaching this point`
+: `Trigger ${ab.name} automatically upon reaching this point`;
+b.addEventListener('click', () => {
+if (activeHere && !ab.targeted) {
+this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
+this.renderWaypointMenu();
+} else if (ab.targeted) {
+this.engine.startWaypointAbilityTarget(squadId, wpIndex, ab.id);
+} else {
+this.engine.updateWaypointOrder(squadId, wpIndex, {
+ability: { id: ab.id, target: null },
+});
+this.renderWaypointMenu();
+}
+});
+abRow.appendChild(b);
+}
+if (wp.ability) {
+const clr = document.createElement('button');
+clr.className = 'wp-pill';
+clr.textContent = '✕ None';
+clr.addEventListener('click', () => {
+this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
+this.renderWaypointMenu();
+});
+abRow.appendChild(clr);
+}
+abSec.appendChild(abRow);
+menu.appendChild(abSec);
+}
+const goSec = document.createElement('div');
+goSec.className = 'wp-section';
+goSec.innerHTML = `<div class="wp-section-label">HOLD FOR GO-CODE</div>`;
+const goRow = document.createElement('div');
+goRow.className = 'wp-pill-row';
+for (const codeId of ['alpha', 'bravo', 'charlie']) {
+const def = GO_CODES[codeId];
+const b = document.createElement('button');
+b.className = `wp-pill go-${def.letter.toLowerCase()} ${wp.goCode === codeId ? 'active' : ''}`;
+b.textContent = `${def.letter} ${def.label}`;
+b.addEventListener('click', () => {
+this.engine.updateWaypointOrder(squadId, wpIndex, {
+goCode: wp.goCode === codeId ? null : codeId,
+});
+this.renderWaypointMenu();
+});
+goRow.appendChild(b);
+}
+goSec.appendChild(goRow);
+menu.appendChild(goSec);
+const pauseSec = document.createElement('div');
+pauseSec.className = 'wp-section';
+pauseSec.innerHTML = `<div class="wp-section-label">TIMED PAUSE AT POINT</div>`;
+const pauseRow = document.createElement('div');
+pauseRow.className = 'wp-pill-row';
+for (const secs of [0, 2, 4, 6, 10]) {
+const b = document.createElement('button');
+b.className = `wp-pill ${wp.pauseDuration === secs ? 'active' : ''}`;
+b.textContent = secs === 0 ? 'None' : `${secs}s`;
+b.addEventListener('click', () => {
+this.engine.updateWaypointOrder(squadId, wpIndex, { pauseDuration: secs });
+this.renderWaypointMenu();
+});
+pauseRow.appendChild(b);
+}
+pauseSec.appendChild(pauseRow);
+menu.appendChild(pauseSec);
+const foot = document.createElement('div');
+foot.className = 'wp-menu-footer';
+const clearNodeBtn = document.createElement('button');
+clearNodeBtn.className = 'wp-pill';
+clearNodeBtn.textContent = 'Clear Orders';
+clearNodeBtn.addEventListener('click', () => {
+this.engine.updateWaypointOrder(squadId, wpIndex, { clearAll: true });
+this.renderWaypointMenu();
+});
+const clearPathBtn = document.createElement('button');
+clearPathBtn.className = 'wp-pill danger';
+clearPathBtn.textContent = 'Clear Path';
+clearPathBtn.addEventListener('click', () => this.engine.clearSquadPath(squadId));
+foot.appendChild(clearNodeBtn);
+foot.appendChild(clearPathBtn);
+menu.appendChild(foot);
+menu.classList.remove('hidden');
+const mw = menu.offsetWidth || 268;
+const mh = menu.offsetHeight || 310;
+const pad = 12;
+const left = Math.max(pad, Math.min(window.innerWidth - mw - pad, screenX + 10));
+const top = Math.max(pad, Math.min(window.innerHeight - mh - pad, screenY - 24));
+menu.style.left = `${left}px`;
+menu.style.top = `${top}px`;
 }
 renderAbilityButtons(sel, interaction) {
 const wrap = this.els.abilityButtons;
@@ -6318,6 +7499,8 @@ onMissionEnded: (state) => ui?.showDebrief(state),
 onRestartRequested: () => {
 if (ui?.currentMission) ui.launchMission(ui.currentMission);
 },
+onOpenWaypointMenu: (squad, wpIndex, x, y) => ui?.openWaypointMenu(squad, wpIndex, x, y),
+onCloseWaypointMenu: () => ui?.closeWaypointMenu(),
 });
 ui = new TacticalUI(engine);
 engine.startMission(MISSION_CATALOG[0]);
