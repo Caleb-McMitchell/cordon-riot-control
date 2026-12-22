@@ -319,21 +319,21 @@ export function updateSquads(state, dt) {
 
     // Synchronized shield-drumming cadence during Demonstrate Force
     if (squad.demonstrating) {
-      squad.drumPhase += dt * 2.55 * Math.PI * 2;
+      squad.drumPhase += dt * 1.85 * Math.PI * 2;
       squad.drumTimer -= dt;
       if (squad.drumTimer <= 0) {
-        squad.drumTimer = 0.42;
+        squad.drumTimer = 0.56;
         audio.playShieldDrum?.();
         state.drumWaves?.push({
           x: squad.x,
           y: squad.y,
           radius: 26,
           maxRadius: 225,
-          life: 0.72,
-          maxLife: 0.72,
+          life: 0.95,
+          maxLife: 0.95,
         });
         for (const m of aliveMembers) {
-          m.batonAnim = 0.24;
+          m.batonAnim = 0.28;
         }
       }
     } else {
@@ -388,7 +388,7 @@ export function updateSquads(state, dt) {
         // Wait until player finishes editing this waypoint in the context menu
         if (wp._editing) {
           const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
-          squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
+          squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 2.3 : 4.8) * dt);
         } else {
           if (!wp._ordersDone) {
             executeWaypointOrders(state, squad, wp);
@@ -404,7 +404,7 @@ export function updateSquads(state, dt) {
           const holding = squad.waitingGoCode !== null || wp._pauseLeft > 0 || squad.demonstrating;
           if (holding) {
             const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
-            squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
+            squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 2.3 : 4.8) * dt);
           } else {
             squad.path.shift();
           }
@@ -412,7 +412,7 @@ export function updateSquads(state, dt) {
       } else {
         const moveAng = Math.atan2(dy, dx);
         if (squad.isVehicle) {
-          const turnRate = 2.8;
+          const turnRate = 2.0;
           squad.angle = lerpAngle(squad.angle, moveAng, turnRate * dt);
           const align = Math.cos(normalizeAngle(moveAng - squad.angle));
           const step = speed * Math.max(0.28, align) * dt;
@@ -452,11 +452,11 @@ export function updateSquads(state, dt) {
 
           // Facing direction: honor active mid-path facing override, else smoothly face movement/next node
           if (squad.facingOverride !== null) {
-            squad.angle = lerpAngle(squad.angle, squad.facingOverride, 7.2 * dt);
+            squad.angle = lerpAngle(squad.angle, squad.facingOverride, 5.0 * dt);
           } else if (squad.path.length === 1 && dist < 44 && squad.path[0].facing !== null) {
-            squad.angle = lerpAngle(squad.angle, squad.path[0].facing, 7.0 * dt);
+            squad.angle = lerpAngle(squad.angle, squad.path[0].facing, 5.0 * dt);
           } else {
-            squad.angle = lerpAngle(squad.angle, moveAng, 7.5 * dt);
+            squad.angle = lerpAngle(squad.angle, moveAng, 5.2 * dt);
           }
         }
       }
@@ -479,7 +479,7 @@ export function updateSquads(state, dt) {
     } else if (!squad.demonstrating) {
       squad.waitingGoCode = null;
       const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
-      squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
+      squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 2.3 : 4.8) * dt);
     }
 
     // Update individual officers toward their formation slots (with Prison Architect-style stuck recovery)
@@ -617,7 +617,7 @@ export function updateSquads(state, dt) {
         !squad.isVehicle && m.navPath && m.navPath.length > 0 && Math.hypot(m.vx, m.vy) > 12
           ? Math.atan2(m.vy, m.vx)
           : squad.angle + slot.relAngle;
-      m.angle = lerpAngle(m.angle, desiredAngle, 8.5 * dt);
+      m.angle = lerpAngle(m.angle, desiredAngle, 6.0 * dt);
 
       if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
       if (m.pushAnim > 0) m.pushAnim = Math.max(0, m.pushAnim - dt);
@@ -638,8 +638,8 @@ export function updateSquads(state, dt) {
     avgX /= anchorGroup.length;
     avgY /= anchorGroup.length;
     if (Math.hypot(avgX - squad.x, avgY - squad.y) > 48) {
-      squad.x += (avgX - squad.x) * 3.5 * dt;
-      squad.y += (avgY - squad.y) * 3.5 * dt;
+      squad.x += (avgX - squad.x) * 2.5 * dt;
+      squad.y += (avgY - squad.y) * 2.5 * dt;
     }
 
     // Snatch Squad arrest interaction (auto-detains nearby Instigators, stunned Rioters, or targeted person)
@@ -729,7 +729,7 @@ function updateSnatchArrest(state, squad, aliveMembers, dt) {
     lead.arrestProgress = 0;
   }
 
-  const arrestRate = candidate.stunTimer > 0 ? 1.35 : 0.92;
+  const arrestRate = candidate.stunTimer > 0 ? 0.95 : 0.65;
   lead.arrestProgress += dt * arrestRate;
   lead.batonAnim = 0.25;
 
@@ -792,7 +792,7 @@ function updateWaterCannonStream(state, squad, truck, dt) {
   let streamLen = 0;
 
   if (isSweep) {
-    squad.waterSweepPhase += dt * 2.45;
+    squad.waterSweepPhase += dt * 1.72;
     const halfArc = squad.waterSweepHalfAngle || 0.62;
     aimAngle = centerAngle + Math.sin(squad.waterSweepPhase) * halfArc;
     streamLen = Math.min(300, Math.max(125, dist));
@@ -810,7 +810,7 @@ function updateWaterCannonStream(state, squad, truck, dt) {
     const count = isSweep ? 2 : 3;
     for (let k = 0; k < count; k++) {
       const spread = (Math.random() - 0.5) * (isSweep ? 0.16 : 0.1);
-      const spd = (isSweep ? 320 : 390) + Math.random() * 90;
+      const spd = (isSweep ? 230 : 280) + Math.random() * 65;
       particles.push({
         type: 'water',
         x: truck.x + Math.cos(aimAngle) * 20,
@@ -832,7 +832,7 @@ function updateWaterCannonStream(state, squad, truck, dt) {
     const f = fires[i];
     const proj = pointToSegmentProjection(f.x, f.y, truck.x, truck.y, endX, endY);
     if (proj.dist < f.radius + 22) {
-      f.intensity -= dt * (isSweep ? 1.25 : 1.75);
+      f.intensity -= dt * (isSweep ? 0.9 : 1.25);
       if (f.intensity <= 0) {
         fires.splice(i, 1);
         state.publicOpinion = Math.min(100, state.publicOpinion + 1.5);
@@ -861,24 +861,24 @@ function updateWaterCannonStream(state, squad, truck, dt) {
     const proj = pointToSegmentProjection(p.x, p.y, truck.x, truck.y, endX, endY);
     const coneWidth = (isSweep ? 16 : 14) + proj.t * (isSweep ? 26 : 22);
     if (proj.dist < coneWidth) {
-      const power = (1 - proj.t * 0.35) * (isSweep ? 245 : 340);
+      const power = (1 - proj.t * 0.35) * (isSweep ? 175 : 240);
       p.vx += Math.cos(aimAngle) * power * dt;
       p.vy += Math.sin(aimAngle) * power * dt;
-      p.wetTimer = 1.5;
+      p.wetTimer = 1.8;
 
       if (p.state === CROWD_STATE.PEACEFUL) {
-        p.anger += dt * (isSweep ? 26 : 42);
+        p.anger += dt * (isSweep ? 18 : 30);
         hitPeacefulThisTick = true;
       } else if (p.state === CROWD_STATE.RIOTER) {
-        p.panic += dt * (isSweep ? 38 : 54);
+        p.panic += dt * (isSweep ? 27 : 38);
       } else if (p.state === CROWD_STATE.INSTIGATOR) {
-        p.panic += dt * (isSweep ? 18 : 26);
+        p.panic += dt * (isSweep ? 13 : 18);
       }
     }
   }
 
   if (hitPeacefulThisTick) {
-    state.peacefulHarmAccum += dt * (isSweep ? 0.65 : 1.0);
+    state.peacefulHarmAccum += dt * (isSweep ? 0.45 : 0.7);
     if (state.peacefulHarmAccum > 0.75) {
       state.peacefulHarmAccum = 0;
       state.stats.civilianHarm++;
@@ -1044,7 +1044,7 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
       targetX: tx,
       targetY: ty,
       t: 0,
-      duration: Math.max(0.45, Math.min(0.95, Math.hypot(tx - origin.x, ty - origin.y) / 360)),
+      duration: Math.max(0.6, Math.min(1.3, Math.hypot(tx - origin.x, ty - origin.y) / 255)),
       radius: ab.radius,
     });
 

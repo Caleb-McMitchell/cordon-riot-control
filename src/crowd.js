@@ -65,8 +65,8 @@ export function createCrowd(map, mission) {
       stunTimer: 0,
       wetTimer: 0,
       gasExposure: 0,
-      throwCooldown: 1.5 + Math.random() * 4.5,
-      rallyPulse: Math.random() * 2.5,
+      throwCooldown: 2.2 + Math.random() * 6.0,
+      rallyPulse: Math.random() * 3.1,
       signAngle: (Math.random() - 0.5) * 0.6,
       signColor: ['#e2e8f0', '#fde68a', '#bae6fd', '#fecaca'][i % 4],
       hasSign: state === CROWD_STATE.PEACEFUL && Math.random() < 0.42,
@@ -145,8 +145,8 @@ function resolveProjectileImpact(state, pr) {
       y: pr.targetY,
       radius: 26,
       maxRadius: pr.radius || 86,
-      life: 13.5,
-      maxLife: 13.5,
+      life: 18.0,
+      maxLife: 18.0,
       peacefulPenaltyCooldown: 0,
     });
     audio.playGasPop();
@@ -160,8 +160,8 @@ function resolveProjectileImpact(state, pr) {
       x: pr.targetX,
       y: pr.targetY,
       radius: pr.radius || 68,
-      life: 0.45,
-      maxLife: 0.45,
+      life: 0.5,
+      maxLife: 0.5,
     });
 
     let peacefulHit = 0;
@@ -170,7 +170,7 @@ function resolveProjectileImpact(state, pr) {
       if (!p.active) continue;
       const d = Math.hypot(p.x - pr.targetX, p.y - pr.targetY);
       if (d < (pr.radius || 68)) {
-        p.stunTimer = Math.max(p.stunTimer, 3.6);
+        p.stunTimer = Math.max(p.stunTimer, 4.8);
         if (p.state === CROWD_STATE.PEACEFUL) {
           p.anger += 48;
           peacefulHit++;
@@ -204,19 +204,19 @@ function resolveProjectileImpact(state, pr) {
       y: pr.targetY,
       radius: 36,
       intensity: 1.0,
-      life: 24,
+      life: 32,
     });
     for (let k = 0; k < 14; k++) {
       const a = Math.random() * Math.PI * 2;
-      const spd = 40 + Math.random() * 85;
+      const spd = 30 + Math.random() * 62;
       particles.push({
         type: 'fire',
         x: pr.targetX,
         y: pr.targetY,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        life: 0.45 + Math.random() * 0.3,
-        maxLife: 0.75,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9,
         size: 5 + Math.random() * 4,
       });
     }
@@ -299,9 +299,9 @@ function updateGasClouds(state, dt) {
     }
 
     // Expand quickly then drift gently with wind
-    g.radius += (g.maxRadius - g.radius) * Math.min(1, dt * 2.4);
-    g.x += wind.x * dt * 0.45;
-    g.y += wind.y * dt * 0.45;
+    g.radius += (g.maxRadius - g.radius) * Math.min(1, dt * 1.7);
+    g.x += wind.x * dt * 0.32;
+    g.y += wind.y * dt * 0.32;
 
     if (g.peacefulPenaltyCooldown > 0) g.peacefulPenaltyCooldown -= dt;
 
@@ -311,27 +311,27 @@ function updateGasClouds(state, dt) {
       const d = Math.hypot(p.x - g.x, p.y - g.y);
       if (d < g.radius) {
         const strength = 1 - d / g.radius;
-        p.gasExposure = Math.min(1, p.gasExposure + dt * 1.5);
+        p.gasExposure = Math.min(1, p.gasExposure + dt * 1.05);
         // Push away from gas core
         const awayX = (p.x - g.x) / (d || 1);
         const awayY = (p.y - g.y) / (d || 1);
-        p.vx += awayX * 55 * strength * dt;
-        p.vy += awayY * 55 * strength * dt;
+        p.vx += awayX * 40 * strength * dt;
+        p.vy += awayY * 40 * strength * dt;
 
         if (p.state === CROWD_STATE.PEACEFUL) {
-          p.anger += dt * (28 + 38 * strength);
-          p.panic += dt * 36 * strength;
+          p.anger += dt * (20 + 27 * strength);
+          p.panic += dt * 25 * strength;
           peacefulAffected++;
         } else if (p.state === CROWD_STATE.RIOTER) {
-          p.panic += dt * (44 + 46 * strength);
+          p.panic += dt * (31 + 32 * strength);
         } else if (p.state === CROWD_STATE.INSTIGATOR) {
-          p.panic += dt * 18 * strength;
+          p.panic += dt * 13 * strength;
         }
       }
     }
 
     if (peacefulAffected >= 2 && g.peacefulPenaltyCooldown <= 0) {
-      g.peacefulPenaltyCooldown = 2.6;
+      g.peacefulPenaltyCooldown = 3.6;
       const pen = Math.min(6, 1.5 + peacefulAffected * 0.65);
       state.stats.civilianHarm += Math.min(3, peacefulAffected);
       state.publicOpinion = Math.max(0, state.publicOpinion - pen);
@@ -371,10 +371,10 @@ function updateFires(state, dt) {
         type: 'fire',
         x: f.x + Math.cos(a) * r,
         y: f.y + Math.sin(a) * r,
-        vx: (Math.random() - 0.5) * 16,
-        vy: -18 - Math.random() * 24,
-        life: 0.35 + Math.random() * 0.25,
-        maxLife: 0.6,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -14 - Math.random() * 18,
+        life: 0.4 + Math.random() * 0.28,
+        maxLife: 0.68,
         size: 4 + Math.random() * 4 * f.intensity,
       });
     }
@@ -386,7 +386,7 @@ function updateFires(state, dt) {
         if (m.downed) continue;
         const d = Math.hypot(m.x - f.x, m.y - f.y);
         if (d < f.radius + 6) {
-          damageOfficer(state, sq, m, 24 * f.intensity * dt);
+          damageOfficer(state, sq, m, 17 * f.intensity * dt);
         }
       }
     }
@@ -398,10 +398,10 @@ function updateFires(state, dt) {
       if (d < f.radius + 26) {
         const nx = (p.x - f.x) / (d || 1);
         const ny = (p.y - f.y) / (d || 1);
-        p.vx += nx * 130 * dt;
-        p.vy += ny * 130 * dt;
+        p.vx += nx * 92 * dt;
+        p.vy += ny * 92 * dt;
         if (p.state === CROWD_STATE.PEACEFUL) {
-          p.panic += dt * 28;
+          p.panic += dt * 20;
         }
       }
     }
@@ -522,7 +522,7 @@ function updateCrowdAgents(state, dt) {
     // Instigator megaphone aura
     if (p.state === CROWD_STATE.INSTIGATOR) {
       p.rallyPulse += dt;
-      if (p.rallyPulse >= 2.2) {
+      if (p.rallyPulse >= 3.1) {
         p.rallyPulse = 0;
         if (Math.random() < 0.35) state.audio.playMegaphone?.();
         // Inflame nearby peaceful protesters and rally rioters
@@ -562,47 +562,47 @@ function updateCrowdAgents(state, dt) {
         }
       } else {
         // Gentle calm down if left alone
-        p.anger = Math.max(10, p.anger - dt * 1.4);
+        p.anger = Math.max(10, p.anger - dt * 1.0);
       }
     } else if (p.state === CROWD_STATE.RIOTER) {
       if (p.panic >= 100) {
         p.state = CROWD_STATE.DISPERSING;
       } else {
-        p.panic = Math.max(0, p.panic - dt * 3.5);
+        p.panic = Math.max(0, p.panic - dt * 2.5);
       }
     } else if (p.state === CROWD_STATE.INSTIGATOR) {
       // Instigators rarely flee unless almost nobody is left and heavily panicked
       if (p.panic >= 145) {
         p.state = CROWD_STATE.DISPERSING;
       } else {
-        p.panic = Math.max(0, p.panic - dt * 5.0);
+        p.panic = Math.max(0, p.panic - dt * 3.5);
       }
     }
 
     // Desired movement vector based on psychological state
     let ax = 0;
     let ay = 0;
-    let maxSpeed = 48;
+    let maxSpeed = 34;
 
     if (p.state === CROWD_STATE.DISPERSING) {
       const flow = sampleExitFlow(map, p.x, p.y);
-      ax += flow.dx * 155;
-      ay += flow.dy * 155;
-      maxSpeed = 86;
+      ax += flow.dx * 110;
+      ay += flow.dy * 110;
+      maxSpeed = 60;
     } else if (p.state === CROWD_STATE.PEACEFUL) {
       // Mill around protest zone & gently gravitate toward rally front without charging shields
       const dx = targetX - p.x;
       const dy = targetY - p.y;
       const dist = Math.hypot(dx, dy) || 1;
       if (dist > 280) {
-        ax += (dx / dist) * 28;
-        ay += (dy / dist) * 28;
+        ax += (dx / dist) * 20;
+        ay += (dy / dist) * 20;
       }
       // Subtle organic sway
-      const sway = state.elapsed * 0.9 + p.seed * 20;
-      ax += Math.cos(sway) * 14;
-      ay += Math.sin(sway * 1.3) * 14;
-      maxSpeed = 44;
+      const sway = state.elapsed * 0.65 + p.seed * 20;
+      ax += Math.cos(sway) * 10;
+      ay += Math.sin(sway * 1.3) * 10;
+      maxSpeed = 31;
     } else if (p.state === CROWD_STATE.RIOTER) {
       // Advance aggressively toward protected zone or nearby officers
       let goalX = targetX;
@@ -628,10 +628,10 @@ function updateCrowdAgents(state, dt) {
       const dy = goalY - p.y;
       const dist = Math.hypot(dx, dy) || 1;
       if (p.intimidatedTimer <= 0) {
-        ax += (dx / dist) * 95;
-        ay += (dy / dist) * 95;
+        ax += (dx / dist) * 66;
+        ay += (dy / dist) * 66;
       }
-      maxSpeed = p.intimidatedTimer > 0 ? 52 : 66;
+      maxSpeed = p.intimidatedTimer > 0 ? 36 : 46;
 
       // Throwing bricks / Molotovs
       p.throwCooldown -= dt;
@@ -641,8 +641,8 @@ function updateCrowdAgents(state, dt) {
             mission.crowdConfig.molotovChance > 0 &&
             Math.random() < mission.crowdConfig.molotovChance &&
             state.fires.length < 4;
-          p.throwCooldown = isMolotov ? 8.5 + Math.random() * 4 : 3.2 + Math.random() * 3.5;
-          p.throwAnim = 0.42;
+          p.throwCooldown = isMolotov ? 12.0 + Math.random() * 5.5 : 4.6 + Math.random() * 4.8;
+          p.throwAnim = 0.48;
 
           const jitter = isMolotov ? 22 : 16;
           projectiles.push({
@@ -655,11 +655,11 @@ function updateCrowdAgents(state, dt) {
             targetX: nearestOff.member.x + (Math.random() - 0.5) * jitter,
             targetY: nearestOff.member.y + (Math.random() - 0.5) * jitter,
             t: 0,
-            duration: Math.max(0.45, nearestD / 240),
+            duration: Math.max(0.65, nearestD / 170),
             arcZ: 0,
           });
         } else {
-          p.throwCooldown = 1.2;
+          p.throwCooldown = 1.6;
         }
       }
     } else if (p.state === CROWD_STATE.INSTIGATOR) {
@@ -676,18 +676,18 @@ function updateCrowdAgents(state, dt) {
       if (closestOff && minD < 125) {
         const awayX = (p.x - closestOff.x) / (minD || 1);
         const awayY = (p.y - closestOff.y) / (minD || 1);
-        ax += awayX * 95;
-        ay += awayY * 95;
+        ax += awayX * 66;
+        ay += awayY * 66;
       } else {
         const dx = targetX - p.x;
         const dy = targetY - p.y;
         const dist = Math.hypot(dx, dy) || 1;
         if (dist > 340) {
-          ax += (dx / dist) * 40;
-          ay += (dy / dist) * 40;
+          ax += (dx / dist) * 28;
+          ay += (dy / dist) * 28;
         }
       }
-      maxSpeed = 62;
+      maxSpeed = 44;
     }
 
     // Crowd-to-crowd separation via spatial hash
@@ -706,7 +706,7 @@ function updateCrowdAgents(state, dt) {
           const minDist = WORLD.CROWD_RADIUS * 2.25;
           if (dSq > 0.001 && dSq < minDist * minDist) {
             const d = Math.sqrt(dSq);
-            const push = ((minDist - d) / minDist) * 210;
+            const push = ((minDist - d) / minDist) * 150;
             ax += (dx / d) * push;
             ay += (dy / d) * push;
           }
@@ -735,7 +735,7 @@ function updateCrowdAgents(state, dt) {
         const isShield = squad.type === 'shield';
         const batonMode = isShield && squad.batonCharging;
         const pushStrength =
-          (isShield ? 260 * formDef.pushMult : squad.isVehicle ? 320 : 150) *
+          (isShield ? 185 * formDef.pushMult : squad.isVehicle ? 225 : 105) *
           (squad.bracing ? 2.35 : batonMode ? 0.85 : 1.0);
 
         if (dist < contactDist + (batonMode ? 7 : 0)) {
@@ -747,23 +747,23 @@ function updateCrowdAgents(state, dt) {
             p.state !== CROWD_STATE.DISPERSING &&
             p.state !== CROWD_STATE.ARRESTED
           ) {
-            m.batonAnim = 0.34;
-            m.batonStrikeCooldown = 0.42;
-            p.batonHitCooldown = 1.05;
+            m.batonAnim = 0.36;
+            m.batonStrikeCooldown = 0.58;
+            p.batonHitCooldown = 1.45;
 
             // Sharp baton knockback + impact sparks
-            p.vx += nx * 145;
-            p.vy += ny * 145;
+            p.vx += nx * 105;
+            p.vy += ny * 105;
             state.audio.playBatonHit?.();
             for (let s = 0; s < 4; s++) {
               state.particles.push({
                 type: 'spark',
                 x: (p.x + m.x) * 0.5,
                 y: (p.y + m.y) * 0.5,
-                vx: (Math.random() - 0.5) * 95,
-                vy: (Math.random() - 0.5) * 95,
-                life: 0.2,
-                maxLife: 0.2,
+                vx: (Math.random() - 0.5) * 80,
+                vy: (Math.random() - 0.5) * 80,
+                life: 0.24,
+                maxLife: 0.24,
                 size: 2.3,
               });
             }
@@ -785,7 +785,7 @@ function updateCrowdAgents(state, dt) {
                   addFloatingText(p.x, p.y - 12, 'AGITATED! -2% PR', '#fbbf24');
                 }
                 if (state.batonWarnCooldown <= 0) {
-                  state.batonWarnCooldown = 4.0;
+                  state.batonWarnCooldown = 4.5;
                   pushRadio('MEDIA', 'Batons struck peaceful protesters — crowd escalating!', 'warn');
                 }
               } else {
@@ -802,13 +802,13 @@ function updateCrowdAgents(state, dt) {
                 state.publicOpinion = Math.max(0, state.publicOpinion - 2.5);
                 addFloatingText(p.x, p.y - 12, 'RADICALIZED! -3% PR', '#f97316');
                 if (state.batonWarnCooldown <= 0) {
-                  state.batonWarnCooldown = 4.0;
+                  state.batonWarnCooldown = 4.5;
                   pushRadio('MEDIA', 'Excessive baton force radicalized demonstrators into rioters!', 'danger');
                 }
               }
             } else if (p.state === CROWD_STATE.INSTIGATOR) {
               // Rattles & briefly staggers Instigators
-              p.stunTimer = Math.max(p.stunTimer, 0.9);
+              p.stunTimer = Math.max(p.stunTimer, 1.2);
               p.panic += 24;
             }
           }
@@ -817,7 +817,7 @@ function updateCrowdAgents(state, dt) {
         if (dist < contactDist) {
           pushedByShield = true;
           if (isShield && !batonMode && m.pushAnim <= 0.04) {
-            m.pushAnim = 0.24;
+            m.pushAnim = 0.28;
           }
           const overlap = (contactDist - dist) / contactDist;
 
@@ -830,16 +830,16 @@ function updateCrowdAgents(state, dt) {
             // Wedge splits crowd strongly to the left or right of squad centerline!
             const sideDot = (p.x - squad.x) * rx + (p.y - squad.y) * ry;
             const sideSign = sideDot >= 0 ? 1 : -1;
-            ax += rx * sideSign * 260 * (formDef.splitForce || 1.5);
-            ay += ry * sideSign * 260 * (formDef.splitForce || 1.5);
+            ax += rx * sideSign * 185 * (formDef.splitForce || 1.5);
+            ay += ry * sideSign * 185 * (formDef.splitForce || 1.5);
           } else if (isShield && formDef.deflectSide !== 0) {
             // Echelon funnels/herds crowd cleanly along the angled shield face!
             const sideSign = formDef.deflectSide;
-            ax += rx * sideSign * 240;
-            ay += ry * sideSign * 240;
+            ax += rx * sideSign * 170;
+            ay += ry * sideSign * 170;
             // Bonus peaceful compliance when cleanly funneled by raised shields
             if (!batonMode && p.state === CROWD_STATE.PEACEFUL) {
-              p.compliance += dt * 42;
+              p.compliance += dt * 30;
             }
           }
 
@@ -849,23 +849,23 @@ function updateCrowdAgents(state, dt) {
             // If pushed roughly toward an exit, comply & disperse cleanly!
             const alignedWithExit = fx * flow.dx + fy * flow.dy;
             if (alignedWithExit > -0.25) {
-              p.compliance += dt * (squad.bracing ? 62 : 34);
+              p.compliance += dt * (squad.bracing ? 44 : 24);
             } else {
               // Pushing peaceful crowd away from exits (trapping/kettling!) builds anger
-              p.anger += dt * 22;
+              p.anger += dt * 16;
             }
           } else if (p.state === CROWD_STATE.RIOTER) {
-            p.panic += dt * (squad.bracing ? 50 : 20);
+            p.panic += dt * (squad.bracing ? 35 : 14);
             // Rioters deal melee shove damage — halted if intimidated by Demonstrate Force!
             if (!squad.isVehicle && p.intimidatedTimer <= 0) {
               const incomingAngle = Math.atan2(p.y - m.y, p.x - m.x);
               const diff = Math.abs(normalizeAngle(incomingAngle - m.angle));
               const protectedByShield = isShield && !batonMode && diff <= formDef.shieldArc * 0.55;
               const meleeDmg = protectedByShield
-                ? (squad.bracing ? 0.5 : 2.2)
+                ? (squad.bracing ? 0.35 : 1.55)
                 : batonMode
-                  ? 9.5
-                  : 13.5;
+                  ? 6.8
+                  : 9.5;
               damageOfficer(state, squad, m, meleeDmg * dt);
             }
           }
@@ -900,18 +900,18 @@ function updateCrowdAgents(state, dt) {
 
           const baseDeter =
             p.state === CROWD_STATE.PEACEFUL
-              ? 320
+              ? 225
               : p.state === CROWD_STATE.RIOTER
-                ? 225
-                : 250;
+                ? 160
+                : 175;
           const strength = baseDeter * (0.55 + proximity * 0.75);
           ax += (radX * 0.78 + tanX * 0.45) * strength;
           ay += (radY * 0.78 + tanY * 0.45) * strength;
 
           if (p.state === CROWD_STATE.RIOTER) {
-            p.panic += dt * 14;
+            p.panic += dt * 10;
           } else if (p.state === CROWD_STATE.PEACEFUL) {
-            p.compliance += dt * 12;
+            p.compliance += dt * 8.5;
           }
         }
       }
@@ -944,15 +944,15 @@ function updateCrowdAgents(state, dt) {
 
         if (p.state === CROWD_STATE.PEACEFUL) {
           // Peaceful (blue) and Agitated (yellow) protesters are scared off and move away from the noise
-          const scarePush = 215 + prox * 155;
+          const scarePush = 150 + prox * 110;
           ax += nx * scarePush;
           ay += ny * scarePush;
-          p.compliance += dt * (24 + prox * 34);
+          p.compliance += dt * (17 + prox * 24);
         } else if (p.state === CROWD_STATE.RIOTER && bestDist < 190) {
           // Radicalised (orange) rioters stop melee attacking and back off slightly from the unit
-          p.intimidatedTimer = Math.max(p.intimidatedTimer, 0.45);
+          p.intimidatedTimer = Math.max(p.intimidatedTimer, 0.55);
           if (bestDist < 118) {
-            const backoff = (1 - bestDist / 118) * 195 + 45;
+            const backoff = (1 - bestDist / 118) * 140 + 32;
             ax += nx * backoff;
             ay += ny * backoff;
           }
@@ -963,8 +963,8 @@ function updateCrowdAgents(state, dt) {
     // Integrate velocity & clamp speed
     p.vx += ax * dt;
     p.vy += ay * dt;
-    p.vx *= Math.pow(0.08, dt);
-    p.vy *= Math.pow(0.08, dt);
+    p.vx *= Math.pow(0.16, dt);
+    p.vy *= Math.pow(0.16, dt);
 
     const spd = Math.hypot(p.vx, p.vy);
     if (spd > maxSpeed) {
@@ -983,11 +983,11 @@ function updateCrowdAgents(state, dt) {
     // Kettling / Trapped check: peaceful protesters crushed between shields & walls get angry!
     if (pushedByShield && hitWall && p.state === CROWD_STATE.PEACEFUL) {
       p.trappedTime += dt;
-      if (p.trappedTime > 1.2) {
-        p.anger += dt * 45;
+      if (p.trappedTime > 1.7) {
+        p.anger += dt * 32;
       }
     } else if (p.trappedTime > 0) {
-      p.trappedTime = Math.max(0, p.trappedTime - dt * 0.8);
+      p.trappedTime = Math.max(0, p.trappedTime - dt * 0.6);
     }
 
     if (spd > 6) {
