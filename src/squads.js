@@ -7,7 +7,7 @@ import {
   GO_CODES,
   getFormationSlots,
 } from './constants.js';
-import { resolveMapCollision } from './maps.js';
+import { resolveMapCollision, isSegmentClear, findNavPath } from './maps.js';
 
 export function normalizeAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
@@ -33,6 +33,8 @@ export function createWaypoint(x, y, opts = {}) {
     _pauseLeft: 0,
     _arrived: false,
     _ordersDone: false,
+    _inPlace: !!opts._inPlace,
+    _editing: !!opts._editing,
   };
 }
 
@@ -76,6 +78,9 @@ export function createSquads(mission) {
       batonStrikeCooldown: 0,
       arrestingId: null,
       arrestProgress: 0,
+      navPath: [],
+      stuckTimer: 0,
+      repathCooldown: 0,
     }));
 
     const abilities = def.abilities.map((ab) => ({
@@ -337,8 +342,12 @@ export function updateSquads(state, dt) {
       } else {
         const d = Math.hypot(target.x - squad.x, target.y - squad.y);
         if (d > 22) {
-          squad.path = [createWaypoint(target.x, target.y)];
-          squad.targetAngle = Math.atan2(target.y - squad.y, target.x - squad.x);
+          const routed = isSegmentClear(map, squad.x, squad.y, target.x, target.y, 12)
+            ? [{ x: target.x, y: target.y }]
+            : findNavPath(map, squad.x, squad.y, target.x, target.y, 12);
+          squad.path = routed.map((pt) => createWaypoint(pt.x, pt.y));
+          const nextPt = squad.path[0] || target;
+          squad.targetAngle = Math.atan2(nextPt.y - squad.y, nextPt.x - squad.x);
           squad.facingOverride = null;
           squad.waitingGoCode = null;
           squad.pauseHoldLeft = 0;
@@ -363,29 +372,34 @@ export function updateSquads(state, dt) {
       const dx = wp.x - squad.x;
       const dy = wp.y - squad.y;
       const dist = Math.hypot(dx, dy);
-      const isOrderNode = hasWaypointOrders(wp);
+      const isOrderNode = hasWaypointOrders(wp) || wp._editing;
       const arriveDist = isOrderNode || squad.path.length === 1 ? 8 : 14;
 
       if (dist <= arriveDist || wp._arrived) {
         wp._arrived = true;
-        if (!wp._ordersDone) {
-          executeWaypointOrders(state, squad, wp);
-        }
-
-        // Handle timed pause countdown at this waypoint
-        if (wp._pauseLeft > 0) {
-          wp._pauseLeft = Math.max(0, wp._pauseLeft - dt);
-          squad.pauseHoldLeft = wp._pauseLeft;
-        }
-
-        // Hold here if waiting on a Go-Code or timer (or if Demonstrate Force just fired!)
-        const holding = squad.waitingGoCode !== null || wp._pauseLeft > 0 || squad.demonstrating;
-        if (holding) {
+        // Wait until player finishes editing this waypoint in the context menu
+        if (wp._editing) {
           const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
           squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
         } else {
-          squad.path.shift();
-          // If that was the final waypoint and no explicit facing lock remains, keep final angle
+          if (!wp._ordersDone) {
+            executeWaypointOrders(state, squad, wp);
+          }
+
+          // Handle timed pause countdown at this waypoint
+          if (wp._pauseLeft > 0) {
+            wp._pauseLeft = Math.max(0, wp._pauseLeft - dt);
+            squad.pauseHoldLeft = wp._pauseLeft;
+          }
+
+          // Hold here if waiting on a Go-Code or timer (or if Demonstrate Force just fired!)
+          const holding = squad.waitingGoCode !== null || wp._pauseLeft > 0 || squad.demonstrating;
+          if (holding) {
+            const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
+            squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
+          } else {
+            squad.path.shift();
+          }
         }
       } else {
         const moveAng = Math.atan2(dy, dx);
@@ -404,16 +418,18 @@ export function updateSquads(state, dt) {
             const cdx = cur.x - squad.x;
             const cdy = cur.y - squad.y;
             const cdist = Math.hypot(cdx, cdy);
-            const curOrder = hasWaypointOrders(cur);
+            const curOrder = hasWaypointOrders(cur) || cur._editing;
             if (cdist <= remaining) {
               squad.x = cur.x;
               squad.y = cur.y;
               remaining -= cdist;
               if (curOrder || squad.path.length === 1) {
                 cur._arrived = true;
-                if (!cur._ordersDone) executeWaypointOrders(state, squad, cur);
-                if (squad.waitingGoCode === null && cur._pauseLeft <= 0 && !squad.demonstrating) {
-                  squad.path.shift();
+                if (!cur._editing) {
+                  if (!cur._ordersDone) executeWaypointOrders(state, squad, cur);
+                  if (squad.waitingGoCode === null && cur._pauseLeft <= 0 && !squad.demonstrating) {
+                    squad.path.shift();
+                  }
                 }
                 break;
               } else {
@@ -436,61 +452,182 @@ export function updateSquads(state, dt) {
           }
         }
       }
-      resolveMapCollision(map, squad, squad.isVehicle ? 22 : 14);
+      const anchorRad = squad.isVehicle ? 22 : 14;
+      const anchorHitWall = resolveMapCollision(map, squad, anchorRad);
+      // If a squad anchor ever clips an obstacle on its way to path[0], dynamically route around it
+      if (anchorHitWall && squad.path.length > 0 && !squad.path[0]._arrived) {
+        const nextWp = squad.path[0];
+        if (
+          Math.hypot(nextWp.x - squad.x, nextWp.y - squad.y) > 26 &&
+          !isSegmentClear(map, squad.x, squad.y, nextWp.x, nextWp.y, anchorRad - 1)
+        ) {
+          const detour = findNavPath(map, squad.x, squad.y, nextWp.x, nextWp.y, anchorRad);
+          if (detour.length > 1) {
+            const extra = detour.slice(0, -1).map((pt) => createWaypoint(pt.x, pt.y));
+            squad.path.splice(0, 0, ...extra);
+          }
+        }
+      }
     } else if (!squad.demonstrating) {
       squad.waitingGoCode = null;
       const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
       squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 3.2 : 6.8) * dt);
     }
 
-    // Update individual officers toward their formation slots
+    // Update individual officers toward their formation slots (with Prison Architect-style stuck recovery)
     const slots = getFormationSlots(squad.formation, aliveMembers.length, squad.isVehicle);
     const cos = Math.cos(squad.angle);
     const sin = Math.sin(squad.angle);
+    const unitRad = squad.isVehicle ? 20 : WORLD.UNIT_RADIUS;
+    const catchupSpeed = (squad.demonstrating ? 0 : Math.max(squad.baseSpeed, speed)) * 1.52;
 
     for (let i = 0; i < aliveMembers.length; i++) {
       const m = aliveMembers[i];
+      if (m.repathCooldown > 0) m.repathCooldown = Math.max(0, m.repathCooldown - dt);
+
       const slot = slots[i] || slots[0];
-      const tx = squad.x + slot.lx * cos - slot.ly * sin;
-      const ty = squad.y + slot.lx * sin + slot.ly * cos;
+      const rawTx = squad.x + slot.lx * cos - slot.ly * sin;
+      const rawTy = squad.y + slot.lx * sin + slot.ly * cos;
 
-      const dx = tx - m.x;
-      const dy = ty - m.y;
-      const dist = Math.hypot(dx, dy);
-      const catchupSpeed = (squad.demonstrating ? 0 : Math.max(squad.baseSpeed, speed)) * 1.52;
+      // Clamp formation slot to valid ground on the SAME side of any wall as the squad anchor
+      const safeSlot = squad.isVehicle
+        ? { x: rawTx, y: rawTy }
+        : clampSlotToSameSide(map, squad.x, squad.y, rawTx, rawTy, unitRad);
+      const tx = safeSlot.x;
+      const ty = safeSlot.y;
 
-      if (dist > 1.2 && catchupSpeed > 0) {
-        const move = Math.min(dist, catchupSpeed * dt);
-        m.vx = (dx / dist) * (move / Math.max(dt, 0.001));
-        m.vy = (dy / dist) * (move / Math.max(dt, 0.001));
-        m.x += (dx / dist) * move;
-        m.y += (dy / dist) * move;
-        m.walkPhase += move * 0.24;
-      } else {
-        m.vx *= 0.5;
-        m.vy *= 0.5;
+      const directDx = tx - m.x;
+      const directDy = ty - m.y;
+      const directDist = Math.hypot(directDx, directDy);
+      const prevX = m.x;
+      const prevY = m.y;
+
+      let intendedMove = 0;
+
+      if (!squad.isVehicle && catchupSpeed > 0 && m.navPath && m.navPath.length > 0) {
+        // Check if corner has been cleared and officer can rejoin formation directly
+        if (directDist < 54 && isSegmentClear(map, m.x, m.y, tx, ty, unitRad + 0.5)) {
+          m.navPath = [];
+          m.stuckTimer = 0;
+        } else {
+          // Continuously update path if the squad has moved ahead while officer is catching up
+          const tail = m.navPath[m.navPath.length - 1];
+          if (Math.hypot(tail.x - tx, tail.y - ty) > 42 && m.repathCooldown <= 0) {
+            const refreshed = findNavPath(map, m.x, m.y, tx, ty, unitRad + 1.5);
+            m.navPath = refreshed;
+            m.repathCooldown = 0.35;
+          }
+        }
       }
 
-      const desiredAngle = squad.angle + slot.relAngle;
+      if (!squad.isVehicle && catchupSpeed > 0 && m.navPath && m.navPath.length > 0) {
+        // Follow autonomous recovery path around obstacle at brisk catch-up speed
+        let remaining = catchupSpeed * 1.18 * dt;
+        intendedMove = remaining;
+        while (remaining > 0.01 && m.navPath.length > 0) {
+          const node = m.navPath[0];
+          const ndx = node.x - m.x;
+          const ndy = node.y - m.y;
+          const ndist = Math.hypot(ndx, ndy);
+          if (ndist <= Math.max(remaining, 9)) {
+            if (ndist <= remaining) {
+              m.x = node.x;
+              m.y = node.y;
+              remaining -= ndist;
+              m.walkPhase += ndist * 0.24;
+            }
+            m.navPath.shift();
+          } else {
+            m.x += (ndx / ndist) * remaining;
+            m.y += (ndy / ndist) * remaining;
+            m.walkPhase += remaining * 0.24;
+            remaining = 0;
+          }
+        }
+        const navHit = resolveMapCollision(map, m, unitRad);
+        const actualMove = Math.hypot(m.x - prevX, m.y - prevY);
+        m.vx = (m.x - prevX) / Math.max(dt, 0.001);
+        m.vy = (m.y - prevY) / Math.max(dt, 0.001);
+
+        // If still pinched against an edge during recovery, re-route directly to squad centroid
+        if (navHit && actualMove < intendedMove * 0.35) {
+          m.stuckTimer += dt;
+          if (m.stuckTimer >= 0.22 && m.repathCooldown <= 0) {
+            m.navPath = findNavPath(map, m.x, m.y, squad.x, squad.y, unitRad + 1.5);
+            m.repathCooldown = 0.35;
+            m.stuckTimer = 0;
+          }
+        } else {
+          m.stuckTimer = Math.max(0, m.stuckTimer - dt * 2);
+        }
+      } else {
+        if (directDist > 1.2 && catchupSpeed > 0) {
+          const move = Math.min(directDist, catchupSpeed * dt);
+          intendedMove = move;
+          m.x += (directDx / directDist) * move;
+          m.y += (directDy / directDist) * move;
+          m.walkPhase += move * 0.24;
+        } else {
+          m.vx *= 0.5;
+          m.vy *= 0.5;
+        }
+
+        const hitWall = resolveMapCollision(map, m, unitRad);
+        const actualMove = Math.hypot(m.x - prevX, m.y - prevY);
+        if (intendedMove > 0) {
+          m.vx = (m.x - prevX) / Math.max(dt, 0.001);
+          m.vy = (m.y - prevY) / Math.max(dt, 0.001);
+        }
+
+        // Stuck detection: officer separated behind a corner or making minimal progress against an obstacle
+        if (!squad.isVehicle && catchupSpeed > 0 && directDist > 16) {
+          const losBlocked = !isSegmentClear(map, m.x, m.y, tx, ty, unitRad);
+          const stalled = hitWall && intendedMove > 0.2 && actualMove < intendedMove * 0.45;
+          if (losBlocked || stalled) {
+            m.stuckTimer += dt;
+            const threshold = losBlocked ? 0.12 : 0.24;
+            if (m.stuckTimer >= threshold && m.repathCooldown <= 0) {
+              let detour = findNavPath(map, m.x, m.y, tx, ty, unitRad + 1.5);
+              // Fallback to squad anchor if slot itself is tight
+              if (detour.length <= 1 && !isSegmentClear(map, m.x, m.y, tx, ty, unitRad)) {
+                detour = findNavPath(map, m.x, m.y, squad.x, squad.y, unitRad + 1.5);
+              }
+              m.navPath = detour;
+              m.repathCooldown = 0.35;
+              m.stuckTimer = 0;
+            }
+          } else {
+            m.stuckTimer = Math.max(0, m.stuckTimer - dt * 2.5);
+          }
+        } else {
+          m.stuckTimer = 0;
+        }
+      }
+
+      const desiredAngle =
+        !squad.isVehicle && m.navPath && m.navPath.length > 0 && Math.hypot(m.vx, m.vy) > 12
+          ? Math.atan2(m.vy, m.vx)
+          : squad.angle + slot.relAngle;
       m.angle = lerpAngle(m.angle, desiredAngle, 8.5 * dt);
 
       if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
       if (m.pushAnim > 0) m.pushAnim = Math.max(0, m.pushAnim - dt);
       if (m.batonAnim > 0) m.batonAnim = Math.max(0, m.batonAnim - dt);
       if (m.batonStrikeCooldown > 0) m.batonStrikeCooldown = Math.max(0, m.batonStrikeCooldown - dt);
-
-      resolveMapCollision(map, m, squad.isVehicle ? 20 : WORLD.UNIT_RADIUS);
     }
 
-    // Keep squad anchor loosely centered on members so it doesn't drift far across walls
+    // Keep squad anchor loosely centered on non-rerouting members so a single straggler
+    // recovering around a corner never drags the whole unit backward into the wall
+    const coherent = aliveMembers.filter((m) => !m.navPath || m.navPath.length === 0);
+    const anchorGroup = coherent.length > 0 ? coherent : aliveMembers;
     let avgX = 0;
     let avgY = 0;
-    for (const m of aliveMembers) {
+    for (const m of anchorGroup) {
       avgX += m.x;
       avgY += m.y;
     }
-    avgX /= aliveMembers.length;
-    avgY /= aliveMembers.length;
+    avgX /= anchorGroup.length;
+    avgY /= anchorGroup.length;
     if (Math.hypot(avgX - squad.x, avgY - squad.y) > 48) {
       squad.x += (avgX - squad.x) * 3.5 * dt;
       squad.y += (avgY - squad.y) * 3.5 * dt;
@@ -506,6 +643,33 @@ export function updateSquads(state, dt) {
       updateWaterCannonStream(state, squad, aliveMembers[0], dt);
     }
   }
+}
+
+function clampSlotToSameSide(map, anchorX, anchorY, tx, ty, radius) {
+  const pt = { x: tx, y: ty };
+  resolveMapCollision(map, pt, radius);
+  if (isSegmentClear(map, anchorX, anchorY, pt.x, pt.y, radius * 0.85)) {
+    return pt;
+  }
+  // Pull slot back along the ray toward squad anchor so it stays on the walkable side of the wall
+  let lo = 0;
+  let hi = 1;
+  for (let step = 0; step < 6; step++) {
+    const mid = (lo + hi) * 0.5;
+    const mx = anchorX + (tx - anchorX) * mid;
+    const my = anchorY + (ty - anchorY) * mid;
+    if (isSegmentClear(map, anchorX, anchorY, mx, my, radius * 0.9)) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  const safe = {
+    x: anchorX + (tx - anchorX) * lo,
+    y: anchorY + (ty - anchorY) * lo,
+  };
+  resolveMapCollision(map, safe, radius);
+  return safe;
 }
 
 function updateSnatchArrest(state, squad, aliveMembers, dt) {

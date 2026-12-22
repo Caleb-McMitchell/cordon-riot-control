@@ -1,8 +1,9 @@
 import { CROWD_STATE } from './constants.js';
-import { getMapLayout, resolveMapCollision } from './maps.js';
+import { getMapLayout, resolveMapCollision, isBlocked, isSegmentClear, findNavPath } from './maps.js';
 import {
   createSquads,
   createWaypoint,
+  hasWaypointOrders,
   updateSquads,
   setSquadPath,
   setSquadFormation,
@@ -31,7 +32,7 @@ function perpendicularDist(p, a, b) {
   return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
 }
 
-function rdpSimplify(points, epsilon = 3.5) {
+function rdpSimplify(points, epsilon = 3.5, map = null, radius = 12) {
   if (points.length <= 2) return points.slice();
   let maxD = 0;
   let maxIdx = 0;
@@ -44,9 +45,11 @@ function rdpSimplify(points, epsilon = 3.5) {
       maxIdx = i;
     }
   }
-  if (maxD > epsilon) {
-    const left = rdpSimplify(points.slice(0, maxIdx + 1), epsilon);
-    const right = rdpSimplify(points.slice(maxIdx), epsilon);
+  const segClear = !map || isSegmentClear(map, first.x, first.y, last.x, last.y, radius);
+  if (maxD > epsilon || !segClear) {
+    const splitIdx = maxIdx > 0 && maxIdx < points.length - 1 ? maxIdx : Math.floor(points.length / 2);
+    const left = rdpSimplify(points.slice(0, splitIdx + 1), epsilon, map, radius);
+    const right = rdpSimplify(points.slice(splitIdx), epsilon, map, radius);
     return left.slice(0, -1).concat(right);
   }
   return [first, last];
@@ -80,6 +83,7 @@ export class GameEngine {
       mode: 'idle', // 'idle' | 'draw_path' | 'rotate_facing' | 'pan' | 'waypoint_facing' | 'waypoint_target'
       draftPath: [],
       draftPrefix: [], // preserved existing waypoints when extending/continuing a path
+      liveDetour: null, // live obstacle-routing preview while cursor passes over an obstacle
       anchor: null,
       facingAngle: 0,
       dragStartScreen: null,
@@ -186,9 +190,46 @@ export class GameEngine {
     this.interaction.waypointEdit = null;
     this.interaction.draftPath = [];
     this.interaction.draftPrefix = [];
+    this.interaction.liveDetour = null;
     this.interaction.anchor = null;
     this.interaction.pendingRightClick = null;
-    this.callbacks.onCloseWaypointMenu?.();
+    this.clearAllEditingFlags();
+    this.callbacks.onCloseWaypointMenu?.(false);
+  }
+
+  clearAllEditingFlags() {
+    if (!this.state) return;
+    for (const sq of this.state.squads) {
+      for (let i = sq.path.length - 1; i >= 0; i--) {
+        const wp = sq.path[i];
+        wp._editing = false;
+        if (wp._inPlace && !hasWaypointOrders(wp)) {
+          sq.path.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  finishWaypointEditing(squadId, wpIndex) {
+    if (!this.state) return;
+    const sq = this.state.squads.find((s) => s.id === squadId);
+    const wp = sq?.path[wpIndex];
+    if (!wp) return;
+    wp._editing = false;
+    if (wp._inPlace && !hasWaypointOrders(wp)) {
+      sq.path.splice(wpIndex, 1);
+    }
+    this.callbacks.onHudUpdate?.(this.state, this.interaction);
+  }
+
+  ensureInPlaceWaypoint(squad) {
+    if (squad.path.length > 0 && Math.hypot(squad.path[0].x - squad.x, squad.path[0].y - squad.y) < 14) {
+      squad.path[0]._editing = true;
+      return 0;
+    }
+    const wp = createWaypoint(squad.x, squad.y, { _inPlace: true, _editing: true });
+    squad.path.unshift(wp);
+    return 0;
   }
 
   handleResize() {
@@ -263,7 +304,7 @@ export class GameEngine {
     this.interaction.activeAbility = null;
     this.interaction.waypointEdit = null;
     this.interaction.mode = 'idle';
-    this.callbacks.onCloseWaypointMenu?.();
+    this.callbacks.onCloseWaypointMenu?.(false);
     this.audio.playSelect();
     this.callbacks.onHudUpdate?.(this.state, this.interaction);
   }
@@ -292,13 +333,14 @@ export class GameEngine {
     const sq = this.state.squads.find((s) => s.id === squadId);
     if (!sq || !sq.path[wpIndex]) return;
     const wp = sq.path[wpIndex];
+    wp._editing = true;
     this.state.selectedSquadId = sq.id;
     this.interaction.activeAbility = null;
     this.interaction.mode = 'waypoint_facing';
     this.interaction.waypointEdit = { squadId, wpIndex };
     this.interaction.anchor = { x: wp.x, y: wp.y };
     this.interaction.facingAngle = wp.facing !== null ? wp.facing : sq.angle;
-    this.callbacks.onCloseWaypointMenu?.();
+    this.callbacks.onCloseWaypointMenu?.(true);
     this.audio.playSelect();
     this.callbacks.onHudUpdate?.(this.state, this.interaction);
   }
@@ -307,11 +349,12 @@ export class GameEngine {
     if (!this.state) return;
     const sq = this.state.squads.find((s) => s.id === squadId);
     if (!sq || !sq.path[wpIndex]) return;
+    sq.path[wpIndex]._editing = true;
     this.state.selectedSquadId = sq.id;
     this.interaction.activeAbility = null;
     this.interaction.mode = 'waypoint_target';
     this.interaction.waypointEdit = { squadId, wpIndex, abilityId };
-    this.callbacks.onCloseWaypointMenu?.();
+    this.callbacks.onCloseWaypointMenu?.(true);
     this.audio.playSelect();
     this.callbacks.onHudUpdate?.(this.state, this.interaction);
   }
@@ -364,7 +407,7 @@ export class GameEngine {
     sq.waitingGoCode = null;
     sq.pauseHoldLeft = 0;
     sq.facingOverride = null;
-    this.callbacks.onCloseWaypointMenu?.();
+    this.callbacks.onCloseWaypointMenu?.(false);
     this.audio.playSelect();
     this.callbacks.onHudUpdate?.(this.state, this.interaction);
   }
@@ -528,7 +571,7 @@ export class GameEngine {
 
       // Middle mouse -> Pan camera
       if (e.button === 1) {
-        this.callbacks.onCloseWaypointMenu?.();
+        this.callbacks.onCloseWaypointMenu?.(false);
         this.interaction.mode = 'pan';
         this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
         this.interaction.panStartCam = { x: this.camera.x, y: this.camera.y };
@@ -548,11 +591,13 @@ export class GameEngine {
           return;
         }
 
-        this.callbacks.onCloseWaypointMenu?.();
+        this.callbacks.onCloseWaypointMenu?.(false);
 
         const pathHit = this.findPathHit(world.x, world.y, 18);
+        const squadHit = this.findSquadAt(world.x, world.y);
         this.interaction.pendingRightClick = {
           hit: pathHit,
+          squadHit,
           screenX: e.clientX,
           screenY: e.clientY,
           world,
@@ -564,13 +609,16 @@ export class GameEngine {
 
       if (e.button !== 0) return;
 
-      // Left-click closes open waypoint menu
-      this.callbacks.onCloseWaypointMenu?.();
+      // Left-click closes open waypoint menu (unless we're confirming waypoint_facing / waypoint_target)
+      if (this.interaction.mode !== 'waypoint_facing' && this.interaction.mode !== 'waypoint_target') {
+        this.callbacks.onCloseWaypointMenu?.(false);
+      }
 
       // Confirm waypoint facing angle
       if (this.interaction.mode === 'waypoint_facing' && this.interaction.waypointEdit) {
         const { squadId, wpIndex } = this.interaction.waypointEdit;
         this.updateWaypointOrder(squadId, wpIndex, { facing: this.interaction.facingAngle });
+        this.finishWaypointEditing(squadId, wpIndex);
         this.interaction.mode = 'idle';
         this.interaction.waypointEdit = null;
         this.interaction.anchor = null;
@@ -598,6 +646,7 @@ export class GameEngine {
             ability: { id: abilityId, target: { x: tx, y: ty } },
           });
         }
+        this.finishWaypointEditing(squadId, wpIndex);
         this.interaction.mode = 'idle';
         this.interaction.waypointEdit = null;
         this.callbacks.onHudUpdate?.(this.state, this.interaction);
@@ -635,6 +684,7 @@ export class GameEngine {
           this.interaction.mode = 'draw_path';
           this.interaction.draftPrefix = [];
           this.interaction.draftPath = [];
+          this.interaction.liveDetour = null;
           this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
         }
         this.callbacks.onHudUpdate?.(this.state, this.interaction);
@@ -651,18 +701,24 @@ export class GameEngine {
         this.interaction.draftPrefix = sq.path.slice(0, keepCount);
         const startPt = slideToValidPoint(this.state.map, pathHit.x, pathHit.y, sq.isVehicle ? 20 : 12);
         this.interaction.draftPath = [startPt];
+        this.interaction.liveDetour = null;
         this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
         this.callbacks.onHudUpdate?.(this.state, this.interaction);
         return;
       }
 
-      // 3. Otherwise start drawing a fresh smooth path for the selected squad
+      // 3. Otherwise start drawing a fresh smooth path for the selected squad (routing around obstacles)
       const sel = this.getSelectedSquad();
       if (sel && !sel.downed && !sel.demonstrating) {
-        const pt = slideToValidPoint(this.state.map, world.x, world.y, sel.isVehicle ? 20 : 12);
+        const rad = sel.isVehicle ? 20 : 12;
+        const pt = slideToValidPoint(this.state.map, world.x, world.y, rad);
+        const initial = isSegmentClear(this.state.map, sel.x, sel.y, pt.x, pt.y, rad)
+          ? [pt]
+          : findNavPath(this.state.map, sel.x, sel.y, pt.x, pt.y, rad);
         this.interaction.mode = 'draw_path';
         this.interaction.draftPrefix = [];
-        this.interaction.draftPath = [pt];
+        this.interaction.draftPath = initial;
+        this.interaction.liveDetour = null;
         this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
       }
     });
@@ -684,10 +740,18 @@ export class GameEngine {
             this.state.selectedSquadId = sq.id;
             const wpIdx = this.ensureWaypointAtHit(prc.hit);
             const wp = sq.path[wpIdx];
+            wp._editing = true;
             this.interaction.mode = 'waypoint_facing';
             this.interaction.waypointEdit = { squadId: sq.id, wpIndex: wpIdx, fromDrag: true };
             this.interaction.anchor = { x: wp.x, y: wp.y };
             this.interaction.facingAngle = Math.atan2(world.y - wp.y, world.x - wp.x);
+          } else if (prc.squadHit && !prc.squadHit.downed && !prc.squadHit.demonstrating) {
+            // Right-drag directly on a unit rotates that unit's facing in place!
+            const sq = prc.squadHit;
+            this.state.selectedSquadId = sq.id;
+            this.interaction.mode = 'rotate_facing';
+            this.interaction.anchor = { x: sq.x, y: sq.y };
+            this.interaction.facingAngle = Math.atan2(world.y - sq.y, world.x - sq.x);
           } else {
             // Right-drag on open ground -> position & rotate squad facing
             const sel = this.getSelectedSquad();
@@ -722,14 +786,38 @@ export class GameEngine {
       if (this.interaction.mode === 'draw_path') {
         const sel = this.getSelectedSquad();
         if (!sel) return;
+        const map = this.state.map;
         const rad = sel.isVehicle ? 20 : 12;
-        const pt = slideToValidPoint(this.state.map, world.x, world.y, rad);
+        const target = slideToValidPoint(map, world.x, world.y, rad);
         const last =
           this.interaction.draftPath[this.interaction.draftPath.length - 1] ||
           this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] ||
           sel;
-        if (Math.hypot(pt.x - last.x, pt.y - last.y) >= 6) {
-          this.interaction.draftPath.push(pt);
+        if (Math.hypot(target.x - last.x, target.y - last.y) < 6) {
+          this.interaction.liveDetour = null;
+          return;
+        }
+
+        if (isSegmentClear(map, last.x, last.y, target.x, target.y, rad)) {
+          this.interaction.liveDetour = null;
+          this.interaction.draftPath.push(target);
+        } else if (isBlocked(map, world.x, world.y, rad)) {
+          // Cursor is passing through a solid obstacle: preview clean A* detour around it
+          // without committing intermediate edge jumps until cursor exits to open ground
+          this.interaction.liveDetour = findNavPath(map, last.x, last.y, target.x, target.y, rad);
+        } else {
+          // Cursor is on open ground on the other side of an obstacle: commit detour around it!
+          const detour = findNavPath(map, last.x, last.y, target.x, target.y, rad);
+          for (const dpt of detour) {
+            const curLast =
+              this.interaction.draftPath[this.interaction.draftPath.length - 1] ||
+              this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] ||
+              sel;
+            if (Math.hypot(dpt.x - curLast.x, dpt.y - curLast.y) >= 3) {
+              this.interaction.draftPath.push(dpt);
+            }
+          }
+          this.interaction.liveDetour = null;
         }
         return;
       }
@@ -758,14 +846,29 @@ export class GameEngine {
     window.addEventListener('mouseup', (e) => {
       if (!this.state) return;
 
-      // Right-click tap (no drag) -> open Door Kickers Waypoint Context Menu!
+      // Right-click tap (no drag) -> open Door Kickers Waypoint Context Menu (on path OR directly on unit!)
       if (e.button === 2 && this.interaction.pendingRightClick) {
         const prc = this.interaction.pendingRightClick;
         this.interaction.pendingRightClick = null;
-        if (prc.hit) {
+
+        const preferUnit =
+          prc.squadHit &&
+          (!prc.hit ||
+            (prc.hit.squad.id !== prc.squadHit.id && prc.hit.dist > 10) ||
+            prc.hit.dist > 14);
+
+        if (preferUnit) {
+          const sq = prc.squadHit;
+          this.state.selectedSquadId = sq.id;
+          const wpIndex = this.ensureInPlaceWaypoint(sq);
+          this.audio.playSelect();
+          this.callbacks.onOpenWaypointMenu?.(sq, wpIndex, prc.screenX, prc.screenY);
+          this.callbacks.onHudUpdate?.(this.state, this.interaction);
+        } else if (prc.hit) {
           const sq = prc.hit.squad;
           this.state.selectedSquadId = sq.id;
           const wpIndex = this.ensureWaypointAtHit(prc.hit);
+          if (sq.path[wpIndex]) sq.path[wpIndex]._editing = true;
           this.audio.playSelect();
           this.callbacks.onOpenWaypointMenu?.(sq, wpIndex, prc.screenX, prc.screenY);
           this.callbacks.onHudUpdate?.(this.state, this.interaction);
@@ -776,23 +879,51 @@ export class GameEngine {
       if (this.interaction.mode === 'draw_path') {
         const sel = this.getSelectedSquad();
         if (sel && !sel.demonstrating) {
+          const map = this.state.map;
           const rad = sel.isVehicle ? 20 : 12;
-          // Append final exact cursor point so path ends exactly where user released
-          if (this.interaction.mouseWorld && this.interaction.draftPath.length > 0) {
+
+          // Commit any live obstacle detour preview if user released while cursor was over an obstacle
+          if (this.interaction.liveDetour && this.interaction.liveDetour.length > 0) {
+            for (const dpt of this.interaction.liveDetour) {
+              const prev =
+                this.interaction.draftPath[this.interaction.draftPath.length - 1] ||
+                this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] ||
+                sel;
+              if (Math.hypot(dpt.x - prev.x, dpt.y - prev.y) > 3) {
+                this.interaction.draftPath.push(dpt);
+              }
+            }
+            this.interaction.liveDetour = null;
+          } else if (this.interaction.mouseWorld && this.interaction.draftPath.length > 0) {
+            // Append final exact cursor point (routing around obstacles if needed)
             const endPt = slideToValidPoint(
-              this.state.map,
+              map,
               this.interaction.mouseWorld.x,
               this.interaction.mouseWorld.y,
               rad
             );
             const prev = this.interaction.draftPath[this.interaction.draftPath.length - 1];
             if (Math.hypot(endPt.x - prev.x, endPt.y - prev.y) > 3) {
-              this.interaction.draftPath.push(endPt);
+              if (isSegmentClear(map, prev.x, prev.y, endPt.x, endPt.y, rad)) {
+                this.interaction.draftPath.push(endPt);
+              } else {
+                const tailDetour = findNavPath(map, prev.x, prev.y, endPt.x, endPt.y, rad);
+                for (const dpt of tailDetour) this.interaction.draftPath.push(dpt);
+              }
             }
           }
 
           if (this.interaction.draftPath.length > 0) {
-            const simplified = rdpSimplify(this.interaction.draftPath, 3.5);
+            // Ensure first segment from origin -> draftPath[0] also never cuts through an obstacle
+            const origin =
+              this.interaction.draftPrefix[this.interaction.draftPrefix.length - 1] || sel;
+            let rawDraft = this.interaction.draftPath;
+            if (!isSegmentClear(map, origin.x, origin.y, rawDraft[0].x, rawDraft[0].y, rad)) {
+              const lead = findNavPath(map, origin.x, origin.y, rawDraft[0].x, rawDraft[0].y, rad);
+              rawDraft = lead.slice(0, -1).concat(rawDraft);
+            }
+
+            const simplified = rdpSimplify(rawDraft, 3.5, map, rad);
             const newWps = simplified.map((pt) => createWaypoint(pt.x, pt.y));
             const combined = this.interaction.draftPrefix.concat(newWps);
             const preserve = this.interaction.draftPrefix.length > 0;
@@ -811,7 +942,12 @@ export class GameEngine {
             sel.facingOverride = facingAngle;
             sel.customFacingLocked = true;
           } else {
-            setSquadPath(sel, [createWaypoint(anchor.x, anchor.y, { facing: facingAngle })], facingAngle);
+            const rad = sel.isVehicle ? 20 : 12;
+            const routed = findNavPath(this.state.map, sel.x, sel.y, anchor.x, anchor.y, rad);
+            const wps = routed.map((pt, idx) =>
+              createWaypoint(pt.x, pt.y, idx === routed.length - 1 ? { facing: facingAngle } : {})
+            );
+            setSquadPath(sel, wps, facingAngle);
           }
           this.audio.playRadioConfirm();
         }
@@ -821,6 +957,7 @@ export class GameEngine {
       ) {
         const { squadId, wpIndex } = this.interaction.waypointEdit;
         this.updateWaypointOrder(squadId, wpIndex, { facing: this.interaction.facingAngle });
+        this.finishWaypointEditing(squadId, wpIndex);
         this.interaction.waypointEdit = null;
         this.interaction.anchor = null;
         this.interaction.mode = 'idle';
@@ -834,6 +971,7 @@ export class GameEngine {
       this.interaction.mode = 'idle';
       this.interaction.draftPath = [];
       this.interaction.draftPrefix = [];
+      this.interaction.liveDetour = null;
       this.interaction.anchor = null;
       this.callbacks.onHudUpdate?.(this.state, this.interaction);
     });
@@ -853,6 +991,12 @@ export class GameEngine {
       this.keys.add(e.code);
 
       if (!this.state) return;
+
+      // When the right-click Waypoint Editor is open, route real-time hotkeys directly to it!
+      if (this.callbacks.onWaypointMenuKey?.(e.code)) {
+        e.preventDefault();
+        return;
+      }
 
       if (e.code === 'Space') {
         e.preventDefault();

@@ -3,7 +3,7 @@
 A top-down, real-time-with-pause HTML5 tactical riot control game combining **Door Kickers**-style drawn paths and formation facing with crowd psychology and containment tactics.
 
 ## Features
-- **Door Kickers-Style Squad Controls**: Draw custom movement paths (`Left-Drag`), position & rotate formation facing with live ghost previews (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
+- **Door Kickers-Style Squad Controls**: Draw smooth custom movement paths (`Left-Drag`) with automatic A* obstacle routing around buildings/props, Prison Architect-style stuck-officer recovery, right-click waypoint & unit order menus (with real-time keyboard shortcuts), position & rotate formation facing (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
 - **4 Specialized Squad Types**:
   - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defense while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to scare off blue/yellow protesters and force orange rioters to step back and halt melee attacks).
   - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
@@ -37,9 +37,9 @@ This generates `dist/cordon-standalone.html`, which is also published as a downl
 
 ## Controls
 - **Select Squad**: Left-click squad or `1`–`5` (double-click card or double-tap `1`–`5` to focus camera)
-- **Draw / Extend Smooth Path**: Left-click & drag on the map (or drag from an existing path's end to continue it)
-- **Waypoint Orders (Door Kickers Style)**: Right-click anywhere on a drawn path to set **Formation**, **Tactical Tool** (including aiming ranged tools like Tear Gas / Sweep from that point), **Go-Code hold (`A`/`B`/`C`)**, **Timed Pause (`2s`–`10s`)**, or **Mid-Path Facing Direction**
-- **Quick Facing**: Right-click & drag on a path or open ground (or `Shift + Left-Drag`)
+- **Draw / Extend Smooth Path**: Left-click & drag on the map (automatically routes around obstacles; drag from an existing path's end to continue it)
+- **Waypoint & Unit Orders (Door Kickers Style)**: Right-click directly on any **unit** (even without a path) or anywhere along a **drawn path** to set **Formation**, **Tactical Tool** (including aiming ranged tools like Tear Gas / Sweep from that point), **Go-Code hold (`A`/`B`/`C`)**, **Timed Pause (`2s`–`10s`)**, or **Facing Direction** — using either clicks or the same real-time hotkeys (`Q`–`T`, `F`–`H`, `Z`/`X`/`V`, `Esc`)
+- **Quick Facing**: Right-click & drag on a unit, path, or open ground (or `Shift + Left-Drag`)
 - **Execute Go-Codes**: `Z` Alpha · `X` Bravo · `V` Charlie (or click the Go-Code bar)
 - **Shield Formations**: `Q` Line · `W` Wedge · `E` Echelon-L · `R` Echelon-R · `T` Box
 - **Tactical Tools**: `F` / `G` / `H` (Left-click target when targeted; Right-click or `Esc` to cancel)

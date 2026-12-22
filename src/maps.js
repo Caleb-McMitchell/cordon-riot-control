@@ -566,6 +566,266 @@ export function hasLineOfSight(map, x1, y1, x2, y2) {
 }
 
 /**
+ * Checks if a straight movement segment from (x1,y1) to (x2,y2) is free of all solid
+ * map obstacles (buildings, planters, vehicles, fountain) for an entity of given radius.
+ */
+export function isSegmentClear(map, x1, y1, x2, y2, radius = 12) {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  if (dist < 1) return !isBlocked(map, x2, y2, radius);
+  const step = Math.max(4, Math.min(6, radius * 0.45));
+  const steps = Math.ceil(dist / step);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (isBlocked(map, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function getNavGrid(map, radius) {
+  if (!map._navGrids) map._navGrids = {};
+  const tier = radius <= 10.5 ? 10 : radius <= 16.5 ? 14 : 22;
+  if (map._navGrids[tier]) return map._navGrids[tier];
+
+  const cell = 16;
+  const cols = Math.ceil(map.width / cell);
+  const rows = Math.ceil(map.height / cell);
+  const total = cols * rows;
+  const blocked = new Uint8Array(total);
+  const penalty = new Float32Array(total);
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const wx = c * cell + cell * 0.5;
+      const wy = r * cell + cell * 0.5;
+      if (isBlocked(map, wx, wy, tier)) {
+        blocked[r * cols + c] = 1;
+      }
+    }
+  }
+
+  // Slight wall-proximity cost keeps routed paths smoothly clear of corners
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = r * cols + c;
+      if (blocked[idx]) continue;
+      let nearWall = false;
+      for (let dr = -1; dr <= 1 && !nearWall; dr++) {
+        for (let dc = -1; dc <= 1 && !nearWall; dc++) {
+          if (dc === 0 && dr === 0) continue;
+          const nc = c + dc;
+          const nr = r + dr;
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || blocked[nr * cols + nc]) {
+            nearWall = true;
+          }
+        }
+      }
+      penalty[idx] = nearWall ? 0.45 : 0;
+    }
+  }
+
+  const grid = { cell, cols, rows, total, blocked, penalty, tier };
+  map._navGrids[tier] = grid;
+  return grid;
+}
+
+function findNearestWalkableCell(grid, c0, r0) {
+  const { cols, rows, blocked } = grid;
+  const clampC = Math.max(0, Math.min(cols - 1, c0));
+  const clampR = Math.max(0, Math.min(rows - 1, r0));
+  if (!blocked[clampR * cols + clampC]) return { c: clampC, r: clampR };
+
+  let best = null;
+  let bestD = Infinity;
+  for (let rad = 1; rad <= 7; rad++) {
+    for (let dr = -rad; dr <= rad; dr++) {
+      for (let dc = -rad; dc <= rad; dc++) {
+        if (Math.abs(dc) !== rad && Math.abs(dr) !== rad) continue;
+        const nc = clampC + dc;
+        const nr = clampR + dr;
+        if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+        if (blocked[nr * cols + nc]) continue;
+        const d = dc * dc + dr * dr;
+        if (d < bestD) {
+          bestD = d;
+          best = { c: nc, r: nr };
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/**
+ * Computes a clean obstacle-avoiding waypoint path from (startX,startY) to (goalX,goalY)
+ * using 8-directional A* + greedy line-of-sight string-pulling.
+ * Returns an array of { x, y } waypoints (excluding start, ending at valid goal).
+ */
+export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
+  const startPt = { x: startX, y: startY };
+  const goalPt = { x: goalX, y: goalY };
+  resolveMapCollision(map, startPt, radius);
+  resolveMapCollision(map, goalPt, radius);
+
+  const sx = startPt.x;
+  const sy = startPt.y;
+  const gx = goalPt.x;
+  const gy = goalPt.y;
+
+  if (Math.hypot(gx - sx, gy - sy) < 4) {
+    return [{ x: gx, y: gy }];
+  }
+
+  // Fast path: straight line is completely clear
+  if (isSegmentClear(map, sx, sy, gx, gy, radius)) {
+    return [{ x: gx, y: gy }];
+  }
+
+  const grid = getNavGrid(map, radius);
+  const { cell, cols, rows, total, blocked, penalty } = grid;
+
+  const sc = findNearestWalkableCell(grid, Math.floor(sx / cell), Math.floor(sy / cell));
+  const gc = findNearestWalkableCell(grid, Math.floor(gx / cell), Math.floor(gy / cell));
+  if (!sc || !gc) return [{ x: gx, y: gy }];
+
+  const startIdx = sc.r * cols + sc.c;
+  const goalIdx = gc.r * cols + gc.c;
+  if (startIdx === goalIdx) return [{ x: gx, y: gy }];
+
+  const gScore = new Float32Array(total).fill(1e9);
+  const parent = new Int32Array(total).fill(-1);
+  const closed = new Uint8Array(total);
+
+  // Min-heap storing [fScore, cellIdx] packed in parallel arrays
+  const heapIdx = [];
+  const heapF = [];
+  const pushHeap = (idx, f) => {
+    let i = heapIdx.length;
+    heapIdx.push(idx);
+    heapF.push(f);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heapF[p] <= heapF[i]) break;
+      const ti = heapIdx[p]; heapIdx[p] = heapIdx[i]; heapIdx[i] = ti;
+      const tf = heapF[p]; heapF[p] = heapF[i]; heapF[i] = tf;
+      i = p;
+    }
+  };
+  const popHeap = () => {
+    const top = heapIdx[0];
+    const lastI = heapIdx.pop();
+    const lastF = heapF.pop();
+    if (heapIdx.length > 0) {
+      heapIdx[0] = lastI;
+      heapF[0] = lastF;
+      let i = 0;
+      const n = heapIdx.length;
+      while (true) {
+        const l = i * 2 + 1;
+        const r = l + 1;
+        let s = i;
+        if (l < n && heapF[l] < heapF[s]) s = l;
+        if (r < n && heapF[r] < heapF[s]) s = r;
+        if (s === i) break;
+        const ti = heapIdx[s]; heapIdx[s] = heapIdx[i]; heapIdx[i] = ti;
+        const tf = heapF[s]; heapF[s] = heapF[i]; heapF[i] = tf;
+        i = s;
+      }
+    }
+    return top;
+  };
+
+  const heuristic = (c, r) => {
+    const dx = Math.abs(c - gc.c);
+    const dy = Math.abs(r - gc.r);
+    return Math.max(dx, dy) + 0.41421356 * Math.min(dx, dy);
+  };
+
+  gScore[startIdx] = 0;
+  pushHeap(startIdx, heuristic(sc.c, sc.r));
+
+  const dirs = [
+    [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+    [1, 1, 1.41421356], [1, -1, 1.41421356], [-1, 1, 1.41421356], [-1, -1, 1.41421356],
+  ];
+
+  let found = false;
+  while (heapIdx.length > 0) {
+    const cur = popHeap();
+    if (closed[cur]) continue;
+    closed[cur] = 1;
+    if (cur === goalIdx) {
+      found = true;
+      break;
+    }
+
+    const cr = Math.floor(cur / cols);
+    const cc = cur % cols;
+    const curG = gScore[cur];
+
+    for (let k = 0; k < 8; k++) {
+      const dc = dirs[k][0];
+      const dr = dirs[k][1];
+      const nc = cc + dc;
+      const nr = cr + dr;
+      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+      const nIdx = nr * cols + nc;
+      if (closed[nIdx] || blocked[nIdx]) continue;
+      // Prevent diagonal corner-cutting across obstacle corners
+      if (dc !== 0 && dr !== 0) {
+        if (blocked[cr * cols + nc] || blocked[nr * cols + cc]) continue;
+      }
+      const ng = curG + dirs[k][2] + penalty[nIdx];
+      if (ng < gScore[nIdx]) {
+        gScore[nIdx] = ng;
+        parent[nIdx] = cur;
+        pushHeap(nIdx, ng + heuristic(nc, nr));
+      }
+    }
+  }
+
+  if (!found) {
+    return [{ x: gx, y: gy }];
+  }
+
+  // Reconstruct cell chain
+  const chain = [];
+  let trace = goalIdx;
+  while (trace !== -1) {
+    const tr = Math.floor(trace / cols);
+    const tc = trace % cols;
+    chain.push({ x: tc * cell + cell * 0.5, y: tr * cell + cell * 0.5 });
+    trace = parent[trace];
+  }
+  chain.reverse();
+
+  // Anchor exact start & goal points
+  const raw = [{ x: sx, y: sy }, ...chain, { x: gx, y: gy }];
+
+  // Greedy line-of-sight string-pulling to eliminate grid stair-stepping
+  const losRadius = Math.max(6, radius - 0.5);
+  const smoothed = [raw[0]];
+  let anchorIdx = 0;
+  while (anchorIdx < raw.length - 1) {
+    let farIdx = anchorIdx + 1;
+    for (let j = raw.length - 1; j > anchorIdx + 1; j--) {
+      if (isSegmentClear(map, raw[anchorIdx].x, raw[anchorIdx].y, raw[j].x, raw[j].y, losRadius)) {
+        farIdx = j;
+        break;
+      }
+    }
+    smoothed.push(raw[farIdx]);
+    anchorIdx = farIdx;
+  }
+
+  // Return forward waypoints (exclude start point)
+  const out = smoothed.slice(1);
+  return out.length > 0 ? out : [{ x: gx, y: gy }];
+}
+
+/**
  * Computes a multi-source BFS flow field leading from any open street tile
  * toward the nearest Escape Exit.
  */

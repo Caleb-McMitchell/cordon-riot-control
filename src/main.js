@@ -16,7 +16,8 @@ function bootCordon() {
       if (ui?.currentMission) ui.launchMission(ui.currentMission);
     },
     onOpenWaypointMenu: (squad, wpIndex, x, y) => ui?.openWaypointMenu(squad, wpIndex, x, y),
-    onCloseWaypointMenu: () => ui?.closeWaypointMenu(),
+    onCloseWaypointMenu: (keepEditing = false) => ui?.closeWaypointMenu(keepEditing),
+    onWaypointMenuKey: (code) => ui?.handleWaypointMenuKey(code) || false,
   });
 
   ui = new TacticalUI(engine);

@@ -548,8 +548,9 @@ export class TacticalRenderer {
             ctx.restore();
           }
 
-          // Mid-path facing indicator cone & subtle ghost
-          if (wp.facing !== null && wp.facing !== undefined && !isLast) {
+          // Mid-path or in-place facing indicator cone
+          const isInPlaceNode = Math.hypot(wp.x - sq.x, wp.y - sq.y) < 14;
+          if (wp.facing !== null && wp.facing !== undefined && (!isLast || isInPlaceNode)) {
             ctx.save();
             ctx.translate(wp.x, wp.y);
             ctx.rotate(wp.facing);
@@ -617,7 +618,8 @@ export class TacticalRenderer {
       ctx.save();
       const prefix = interaction.draftPrefix || [];
       const draft = interaction.draftPath || [];
-      const livePt = interaction.mouseWorld;
+      const detour = interaction.liveDetour || [];
+      const livePt = detour.length > 0 ? null : interaction.mouseWorld;
 
       ctx.strokeStyle = sel.color;
       ctx.lineWidth = 3;
@@ -628,14 +630,20 @@ export class TacticalRenderer {
       ctx.moveTo(sel.x, sel.y);
       for (const pt of prefix) ctx.lineTo(pt.x, pt.y);
       for (const pt of draft) ctx.lineTo(pt.x, pt.y);
+      for (const pt of detour) ctx.lineTo(pt.x, pt.y);
       if (livePt) ctx.lineTo(livePt.x, livePt.y);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const allPts = prefix.concat(draft);
+      const allPts = prefix.concat(draft).concat(detour);
       const end = livePt || allPts[allPts.length - 1];
       if (end) {
-        const prev = allPts.length >= 1 ? allPts[allPts.length - 1] : { x: sel.x, y: sel.y };
+        const prev =
+          livePt && allPts.length >= 1
+            ? allPts[allPts.length - 1]
+            : allPts.length >= 2
+              ? allPts[allPts.length - 2]
+              : { x: sel.x, y: sel.y };
         const ang =
           Math.hypot(end.x - prev.x, end.y - prev.y) > 4
             ? Math.atan2(end.y - prev.y, end.x - prev.x)

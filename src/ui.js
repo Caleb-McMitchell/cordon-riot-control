@@ -459,7 +459,12 @@ export class TacticalUI {
           stCls = 'moving';
         }
         else if (arresting || sq.arrestTargetId !== null) { stText = 'ARREST'; stCls = 'active'; }
-        else if (sq.path.length > 0) { stText = 'MOVING'; stCls = 'moving'; }
+        else if (sq.path.length > 0) {
+          const onlyInPlace =
+            sq.path.length === 1 && Math.hypot(sq.path[0].x - sq.x, sq.path[0].y - sq.y) < 14;
+          stText = onlyInPlace ? 'ORDER' : 'MOVING';
+          stCls = onlyInPlace ? 'surge' : 'moving';
+        }
         statusEl.textContent = stText;
         statusEl.className = `sq-status ${stCls}`;
       }
@@ -486,12 +491,94 @@ export class TacticalUI {
     this.renderWaypointMenu();
   }
 
-  closeWaypointMenu() {
+  closeWaypointMenu(keepEditing = false) {
+    const prev = this.wpMenuState;
     this.wpMenuState = null;
     if (this.els.waypointMenu) {
       this.els.waypointMenu.classList.add('hidden');
       this.els.waypointMenu.innerHTML = '';
     }
+    if (!keepEditing && prev) {
+      this.engine.finishWaypointEditing(prev.squadId, prev.wpIndex);
+    }
+  }
+
+  /**
+   * Handles real-time tactical keyboard shortcuts directly while the right-click Waypoint Menu is open:
+   * Q/W/E/R/T = Formations, F/G/H = Tactical Tools, Z/X/V = Go-Codes, Esc = Close.
+   */
+  handleWaypointMenuKey(code) {
+    if (!this.wpMenuState || !this.engine.state) return false;
+    const { squadId, wpIndex } = this.wpMenuState;
+    const sq = this.engine.state.squads.find((s) => s.id === squadId);
+    const wp = sq?.path[wpIndex];
+    if (!sq || !wp) {
+      this.closeWaypointMenu(false);
+      return false;
+    }
+
+    if (code === 'Escape') {
+      this.closeWaypointMenu(false);
+      return true;
+    }
+
+    // Formations (same keys as real-time play: Q / W / E / R / T)
+    const formMap = {
+      KeyQ: 'line',
+      KeyW: 'wedge',
+      KeyE: 'echelon_left',
+      KeyR: 'echelon_right',
+      KeyT: 'box',
+    };
+    if (formMap[code]) {
+      if (sq.canChangeFormation) {
+        const fId = formMap[code];
+        this.engine.updateWaypointOrder(squadId, wpIndex, {
+          formation: wp.formation === fId ? null : fId,
+        });
+        this.renderWaypointMenu();
+      }
+      return true;
+    }
+
+    // Tactical Tools (same keys as real-time play: F / G / H)
+    const abIndexMap = { KeyF: 0, KeyG: 1, KeyH: 2 };
+    if (code in abIndexMap) {
+      const ab = sq.abilities[abIndexMap[code]];
+      if (ab) {
+        const activeHere = wp.ability?.id === ab.id;
+        if (activeHere && !ab.targeted) {
+          this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
+          this.renderWaypointMenu();
+        } else if (ab.targeted) {
+          this.engine.startWaypointAbilityTarget(squadId, wpIndex, ab.id);
+        } else {
+          this.engine.updateWaypointOrder(squadId, wpIndex, {
+            ability: { id: ab.id, target: null },
+          });
+          this.renderWaypointMenu();
+        }
+      }
+      return true;
+    }
+
+    // Go-Codes (same keys as real-time play: Z / X / V)
+    const goMap = { KeyZ: 'alpha', KeyX: 'bravo', KeyV: 'charlie' };
+    if (goMap[code]) {
+      const codeId = goMap[code];
+      this.engine.updateWaypointOrder(squadId, wpIndex, {
+        goCode: wp.goCode === codeId ? null : codeId,
+      });
+      this.renderWaypointMenu();
+      return true;
+    }
+
+    // Guard against accidental mission restart while editing orders
+    if (code === 'Backspace') {
+      return true;
+    }
+
+    return false;
   }
 
   renderWaypointMenu() {
@@ -501,20 +588,23 @@ export class TacticalUI {
     const sq = this.engine.state.squads.find((s) => s.id === squadId);
     const wp = sq?.path[wpIndex];
     if (!sq || !wp) {
-      this.closeWaypointMenu();
+      this.closeWaypointMenu(false);
       return;
     }
 
     menu.innerHTML = '';
 
+    const isStationaryUnit =
+      sq.path.length === 1 && Math.hypot(wp.x - sq.x, wp.y - sq.y) < 14;
+
     // Header
     const head = document.createElement('div');
     head.className = 'wp-menu-head';
     head.innerHTML = `
-      <span class="wp-menu-title">${sq.callsign} · WAYPOINT #${wpIndex + 1}</span>
-      <button class="wp-menu-close" title="Close">✕</button>
+      <span class="wp-menu-title">${sq.callsign} · ${isStationaryUnit ? 'UNIT ORDERS' : `WAYPOINT #${wpIndex + 1}`}</span>
+      <button class="wp-menu-close" title="Close (Esc)">✕</button>
     `;
-    head.querySelector('.wp-menu-close').addEventListener('click', () => this.closeWaypointMenu());
+    head.querySelector('.wp-menu-close').addEventListener('click', () => this.closeWaypointMenu(false));
     menu.appendChild(head);
 
     // 1. Facing Direction
@@ -553,7 +643,8 @@ export class TacticalUI {
         const f = FORMATIONS[fId];
         const b = document.createElement('button');
         b.className = `wp-pill ${wp.formation === fId ? 'active' : ''}`;
-        b.textContent = f.label;
+        b.innerHTML = `${f.label} <kbd>${f.key}</kbd>`;
+        b.title = `${f.label} (${f.key})`;
         b.addEventListener('click', () => {
           this.engine.updateWaypointOrder(squadId, wpIndex, {
             formation: wp.formation === fId ? null : fId,
@@ -577,10 +668,10 @@ export class TacticalUI {
         const activeHere = wp.ability?.id === ab.id;
         const b = document.createElement('button');
         b.className = `wp-pill ${activeHere ? 'active' : ''}`;
-        b.textContent = `${ab.glyph} ${ab.name}${ab.targeted ? ' ◎' : ''}`;
+        b.innerHTML = `${ab.glyph} ${ab.name}${ab.targeted ? ' ◎' : ''} <kbd>${ab.key}</kbd>`;
         b.title = ab.targeted
-          ? `Click to aim where ${sq.callsign} deploys ${ab.name} upon reaching this point`
-          : `Trigger ${ab.name} automatically upon reaching this point`;
+          ? `Click or press ${ab.key} to aim where ${sq.callsign} deploys ${ab.name}`
+          : `Click or press ${ab.key} to trigger ${ab.name} at this point`;
         b.addEventListener('click', () => {
           if (activeHere && !ab.targeted) {
             this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
@@ -620,7 +711,8 @@ export class TacticalUI {
       const def = GO_CODES[codeId];
       const b = document.createElement('button');
       b.className = `wp-pill go-${def.letter.toLowerCase()} ${wp.goCode === codeId ? 'active' : ''}`;
-      b.textContent = `${def.letter} ${def.label}`;
+      b.innerHTML = `${def.letter} ${def.label} <kbd>${def.key}</kbd>`;
+      b.title = `Hold for Go-Code ${def.label} (${def.key})`;
       b.addEventListener('click', () => {
         this.engine.updateWaypointOrder(squadId, wpIndex, {
           goCode: wp.goCode === codeId ? null : codeId,
@@ -662,9 +754,15 @@ export class TacticalUI {
       this.renderWaypointMenu();
     });
     const clearPathBtn = document.createElement('button');
-    clearPathBtn.className = 'wp-pill danger';
-    clearPathBtn.textContent = 'Clear Path';
-    clearPathBtn.addEventListener('click', () => this.engine.clearSquadPath(squadId));
+    clearPathBtn.className = isStationaryUnit ? 'wp-pill active' : 'wp-pill danger';
+    clearPathBtn.textContent = isStationaryUnit ? 'Done' : 'Clear Path';
+    clearPathBtn.addEventListener('click', () => {
+      if (isStationaryUnit) {
+        this.closeWaypointMenu(false);
+      } else {
+        this.engine.clearSquadPath(squadId);
+      }
+    });
     foot.appendChild(clearNodeBtn);
     foot.appendChild(clearPathBtn);
     menu.appendChild(foot);
@@ -672,8 +770,8 @@ export class TacticalUI {
     menu.classList.remove('hidden');
 
     // Clamp menu cleanly inside viewport bounds
-    const mw = menu.offsetWidth || 268;
-    const mh = menu.offsetHeight || 310;
+    const mw = menu.offsetWidth || 284;
+    const mh = menu.offsetHeight || 320;
     const pad = 12;
     const left = Math.max(pad, Math.min(window.innerWidth - mw - pad, screenX + 10));
     const top = Math.max(pad, Math.min(window.innerHeight - mh - pad, screenY - 24));
