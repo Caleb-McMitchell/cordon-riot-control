@@ -121,8 +121,8 @@ html, body {
 .mission-pill {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 9px;
+  gap: 6px;
+  padding: 5px 7px;
   background: rgba(12, 16, 21, 0.55);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -130,17 +130,17 @@ html, body {
 
 .mission-name {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
 #hud-mission-timer {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-primary);
-  padding-left: 8px;
+  padding-left: 6px;
   border-left: 1px solid var(--border-subtle);
 }
 
@@ -148,15 +148,15 @@ html, body {
 .hud-metrics {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   flex: 1;
   justify-content: center;
   min-width: 0;
 }
 
 .metric-block {
-  width: 102px;
-  min-width: 92px;
+  width: 84px;
+  min-width: 76px;
   flex-shrink: 1;
   display: flex;
   flex-direction: column;
@@ -167,19 +167,19 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 5px;
+  gap: 4px;
 }
 
 .metric-label {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .metric-value {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--text-primary);
   white-space: nowrap;
@@ -206,19 +206,19 @@ html, body {
 .metric-counters {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .counter-chip {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 7px;
+  gap: 4px;
+  padding: 4px 6px;
   background: rgba(12, 16, 21, 0.65);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 .counter-dot {
@@ -232,9 +232,9 @@ html, body {
 .dot-blue { background: var(--accent-cyan); }
 
 .counter-label {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -243,18 +243,63 @@ html, body {
 .hud-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
+}
+
+.speed-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 6px 0 3px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.speed-readout {
+  min-width: 32px;
+  height: 24px;
+  padding: 0 3px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.speed-readout:hover {
+  background: var(--bg-elevated);
+}
+
+.speed-readout.is-slow {
+  color: var(--accent-amber);
+}
+
+.speed-readout.is-fast {
+  color: var(--accent-cyan);
+}
+
+.speed-slider {
+  width: 52px;
+  height: 4px;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
 }
 
 .audio-ctrl {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  padding-right: 7px;
+  padding-right: 6px;
 }
 
 .audio-ctrl .ctrl-btn {
@@ -263,7 +308,7 @@ html, body {
 }
 
 .vol-slider {
-  width: 52px;
+  width: 44px;
   height: 4px;
   accent-color: var(--accent-cyan);
   cursor: pointer;

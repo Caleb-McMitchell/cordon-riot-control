@@ -43,5 +43,5 @@ This generates `dist/cordon-standalone.html`, which is also published as a downl
 - **Execute Go-Codes**: `Z` Alpha · `X` Bravo · `V` Charlie (or click the Go-Code bar)
 - **Shield Formations**: `Q` Line · `W` Wedge · `E` Echelon-L · `R` Echelon-R · `T` Box
 - **Tactical Tools**: `F` / `G` / `H` (Left-click target when targeted; Right-click or `Esc` to cancel)
-- **Pause / Execute**: `Space` · **Speed (`1×` / `1.75×`)**: `Tab` · **Restart**: `Backspace`
+- **Pause / Execute**: `Space` · **Game Speed (`0.5×` – `2.0×`)**: Top-right speed slider (or `Tab` to cycle presets) · **Restart**: `Backspace`
 - **Camera**: Arrow keys / Middle-drag to pan · Mouse wheel to zoom toward cursor · `C` to reset view

@@ -29,8 +29,8 @@ export class TacticalUI {
       btnPause: document.getElementById('btn-pause'),
       pauseIcon: document.getElementById('pause-icon'),
       pauseLabel: document.getElementById('pause-label'),
-      btnSpeed: document.getElementById('btn-speed'),
-      speedLabel: document.getElementById('speed-label'),
+      btnSpeedReset: document.getElementById('btn-speed-reset'),
+      speedSlider: document.getElementById('speed-slider'),
       btnRestart: document.getElementById('btn-restart'),
       btnMute: document.getElementById('btn-mute'),
       btnHelp: document.getElementById('btn-help'),
@@ -99,7 +99,21 @@ export class TacticalUI {
 
   bindEvents() {
     this.els.btnPause.addEventListener('click', () => this.engine.togglePause());
-    this.els.btnSpeed.addEventListener('click', () => this.engine.toggleSpeed());
+    if (this.els.btnSpeedReset) {
+      this.els.btnSpeedReset.addEventListener('click', () => {
+        this.engine.setSpeed(1.0);
+        this.engine.audio.playSelect();
+        this.els.btnSpeedReset.blur();
+      });
+    }
+    if (this.els.speedSlider) {
+      this.els.speedSlider.addEventListener('input', () => {
+        this.engine.setSpeed(parseFloat(this.els.speedSlider.value));
+      });
+      this.els.speedSlider.addEventListener('change', () => {
+        this.els.speedSlider.blur();
+      });
+    }
     this.els.btnRestart.addEventListener('click', () => {
       if (this.currentMission) {
         this.els.modalDebrief.classList.add('hidden');
@@ -360,11 +374,21 @@ export class TacticalUI {
     const aliveOfficers = state.stats.totalOfficers - state.stats.officersDowned;
     this.els.valOfficers.textContent = `${aliveOfficers}/${state.stats.totalOfficers}`;
 
-    // Pause / Speed buttons
+    // Pause / Speed controls
     this.els.btnPause.classList.toggle('is-paused', state.paused);
     this.els.pauseIcon.textContent = state.paused ? '▶' : '⏸';
     this.els.pauseLabel.textContent = state.paused ? 'EXECUTE' : 'PAUSE';
-    this.els.speedLabel.textContent = `${state.speed.toFixed(2).replace(/0$/, '')}×`;
+    if (this.els.btnSpeedReset) {
+      this.els.btnSpeedReset.textContent = `${state.speed.toFixed(1)}×`;
+      this.els.btnSpeedReset.classList.toggle('is-slow', state.speed < 0.99);
+      this.els.btnSpeedReset.classList.toggle('is-fast', state.speed > 1.01);
+    }
+    if (this.els.speedSlider) {
+      const nextVal = state.speed.toFixed(1);
+      if (parseFloat(this.els.speedSlider.value).toFixed(1) !== nextVal) {
+        this.els.speedSlider.value = nextVal;
+      }
+    }
 
     this.els.pauseBanner.classList.toggle('hidden', !state.paused || state.ended);
 

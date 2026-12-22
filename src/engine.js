@@ -488,9 +488,19 @@ export class GameEngine {
     this.callbacks.onHudUpdate?.(this.state, this.interaction);
   }
 
+  setSpeed(value) {
+    if (!this.state || this.state.ended) return;
+    const clamped = Math.max(0.5, Math.min(2.0, Math.round(Number(value) * 10) / 10));
+    if (Number.isNaN(clamped)) return;
+    this.state.speed = clamped;
+    this.callbacks.onHudUpdate?.(this.state, this.interaction);
+  }
+
   toggleSpeed() {
     if (!this.state || this.state.ended) return;
-    this.state.speed = this.state.speed === 1.0 ? 1.75 : 1.0;
+    const presets = [0.5, 1.0, 1.5, 2.0];
+    const next = presets.find((p) => p > this.state.speed + 0.01) ?? presets[0];
+    this.state.speed = next;
     this.audio.playSelect();
     this.callbacks.onHudUpdate?.(this.state, this.interaction);
   }
@@ -1091,7 +1101,14 @@ export class GameEngine {
     );
 
     window.addEventListener('keydown', (e) => {
-      if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (
+        e.target &&
+        ((e.target.tagName === 'INPUT' && e.target.type !== 'range') ||
+          e.target.tagName === 'SELECT' ||
+          e.target.tagName === 'TEXTAREA')
+      ) {
+        return;
+      }
       this.keys.add(e.code);
 
       if (!this.state) return;
