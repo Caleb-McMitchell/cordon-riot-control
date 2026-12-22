@@ -658,7 +658,11 @@ export class TacticalRenderer {
           Math.hypot(end.x - prev.x, end.y - prev.y) > 4
             ? Math.atan2(end.y - prev.y, end.x - prev.x)
             : sel.angle;
-        this.drawFormationGhost(ctx, sel, end.x, end.y, ang, 0.78);
+        let previewForm = sel.formation;
+        for (const pwp of prefix) {
+          if (pwp.formation) previewForm = pwp.formation;
+        }
+        this.drawFormationGhost(ctx, sel, end.x, end.y, ang, 0.78, previewForm);
       }
       ctx.restore();
     } else if (

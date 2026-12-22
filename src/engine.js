@@ -709,14 +709,19 @@ export class GameEngine {
         return;
       }
 
-      // 1. Check if clicking directly on a squad -> select & start fresh smooth path
+      // 1. Check if clicking directly on a squad -> select & start path (preserving any in-place unit orders!)
       const hitSquad = this.findSquadAt(world.x, world.y);
       if (hitSquad) {
         this.state.selectedSquadId = hitSquad.id;
         this.audio.playSelect();
         if (!hitSquad.demonstrating) {
+          const firstWp = hitSquad.path[0];
+          const keepInPlaceOrder =
+            firstWp &&
+            hasWaypointOrders(firstWp) &&
+            Math.hypot(firstWp.x - hitSquad.x, firstWp.y - hitSquad.y) < 16;
           this.interaction.mode = 'draw_path';
-          this.interaction.draftPrefix = [];
+          this.interaction.draftPrefix = keepInPlaceOrder ? [firstWp] : [];
           this.interaction.draftPath = [];
           this.interaction.liveDetour = null;
           this.interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
@@ -1019,8 +1024,20 @@ export class GameEngine {
         if (sel && this.interaction.anchor && !sel.demonstrating) {
           const { anchor, facingAngle } = this.interaction;
           const dist = Math.hypot(anchor.x - sel.x, anchor.y - sel.y);
+          const firstWp = sel.path[0];
+          const hasInPlaceOrder =
+            firstWp &&
+            hasWaypointOrders(firstWp) &&
+            Math.hypot(firstWp.x - sel.x, firstWp.y - sel.y) < 16;
+
           if (dist < 22) {
-            sel.path = [];
+            if (hasInPlaceOrder) {
+              firstWp.facing = facingAngle;
+              firstWp.clearFacing = false;
+              sel.path = [firstWp];
+            } else {
+              sel.path = [];
+            }
             sel.targetAngle = facingAngle;
             sel.facingOverride = facingAngle;
             sel.customFacingLocked = true;
@@ -1032,7 +1049,8 @@ export class GameEngine {
               const wps = routed.map((pt, idx) =>
                 createWaypoint(pt.x, pt.y, idx === routed.length - 1 ? { facing: facingAngle } : {})
               );
-              setSquadPath(sel, wps, facingAngle);
+              const combined = hasInPlaceOrder ? [firstWp, ...wps] : wps;
+              setSquadPath(sel, combined, facingAngle, hasInPlaceOrder);
               this.audio.playRadioConfirm();
             }
           }
