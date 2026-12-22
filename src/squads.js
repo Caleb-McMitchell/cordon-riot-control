@@ -155,17 +155,20 @@ export function setSquadPath(squad, points, endAngle = null, preserveExisting = 
     squad.path[squad.path.length - 1].facing = endAngle;
     squad.targetAngle = endAngle;
     squad.customFacingLocked = true;
-  } else if (squad.path.length >= 2) {
-    const p1 = squad.path[squad.path.length - 2];
-    const p2 = squad.path[squad.path.length - 1];
-    if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > 4) {
-      squad.targetAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-      squad.customFacingLocked = false;
+  } else if (squad.path.length >= 1) {
+    const endWp = squad.path[squad.path.length - 1];
+    let ref = { x: squad.x, y: squad.y };
+    for (let i = squad.path.length - 2; i >= 0; i--) {
+      const cand = squad.path[i];
+      if (Math.hypot(endWp.x - cand.x, endWp.y - cand.y) >= 18) {
+        ref = cand;
+        break;
+      }
+      ref = cand;
     }
-  } else if (squad.path.length === 1) {
-    const dx = squad.path[0].x - squad.x;
-    const dy = squad.path[0].y - squad.y;
-    if (Math.hypot(dx, dy) > 8) {
+    const dx = endWp.x - ref.x;
+    const dy = endWp.y - ref.y;
+    if (Math.hypot(dx, dy) > 6) {
       squad.targetAngle = Math.atan2(dy, dx);
       squad.customFacingLocked = false;
     }

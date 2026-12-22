@@ -1,11 +1,47 @@
 import { WORLD, CROWD_STATE, CROWD_COLORS, FORMATIONS, GO_CODES } from './constants.js';
 import { isSegmentClear } from './maps.js';
-import { computeFormationWorldSlots, hasWaypointOrders } from './squads.js';
+import { computeFormationWorldSlots, hasWaypointOrders, lerpAngle } from './squads.js';
+
+function computePolylineEndAngle(points, fallbackAngle, lookback = 24) {
+  if (!points || points.length < 2) return fallbackAngle;
+  const end = points[points.length - 1];
+  let accum = 0;
+  let refX = points[0].x;
+  let refY = points[0].y;
+  let foundRef = false;
+
+  for (let i = points.length - 1; i > 0; i--) {
+    const a = points[i];
+    const b = points[i - 1];
+    const segLen = Math.hypot(a.x - b.x, a.y - b.y);
+    if (segLen < 0.001) continue;
+    if (accum + segLen >= lookback) {
+      const need = lookback - accum;
+      const t = need / segLen;
+      refX = a.x + (b.x - a.x) * t;
+      refY = a.y + (b.y - a.y) * t;
+      foundRef = true;
+      break;
+    }
+    accum += segLen;
+    refX = b.x;
+    refY = b.y;
+  }
+
+  const dx = end.x - refX;
+  const dy = end.y - refY;
+  if ((Math.hypot(dx, dy) > 4 || foundRef) && Math.hypot(dx, dy) > 0.5) {
+    return Math.atan2(dy, dx);
+  }
+  return fallbackAngle;
+}
 
 export class TacticalRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this._dragGhostAngle = null;
+    this._dragGhostSquadId = null;
     this.asphaltPatterns = {
       day: this.createAsphaltPattern('#262d37', 0.036, 0.08),
       dusk: this.createAsphaltPattern('#1d222c', 0.03, 0.09),
@@ -578,12 +614,10 @@ export class TacticalRenderer {
             this.drawWaypointOrderBadges(ctx, sq, wp, i === 0, isSel, elapsed);
           }
 
-          // Final destination formation ghost
-          if (isLast) {
-            const moveAng =
-              Math.hypot(wp.x - prevPt.x, wp.y - prevPt.y) > 4
-                ? Math.atan2(wp.y - prevPt.y, wp.x - prevPt.x)
-                : sq.angle;
+          // Final destination formation ghost (skip stale ghost for squad currently dragging a new path)
+          if (isLast && !(isSel && interaction.mode === 'draw_path')) {
+            const pathChain = [{ x: sq.x, y: sq.y }, ...sq.path];
+            const moveAng = computePolylineEndAngle(pathChain, sq.angle, 24);
             const ghostAng = lastFacing !== null ? lastFacing : moveAng;
             this.drawFormationGhost(ctx, sq, wp.x, wp.y, ghostAng, isSel ? 0.52 : 0.22, activeForm);
           }
@@ -645,27 +679,39 @@ export class TacticalRenderer {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const allPts = prefix.concat(draft).concat(detour);
-      const end = livePt || allPts[allPts.length - 1];
+      const chain = [{ x: sel.x, y: sel.y }, ...prefix, ...draft, ...detour];
+      if (livePt) chain.push(livePt);
+      const end = chain.length > 1 ? chain[chain.length - 1] : null;
       if (end) {
-        const prev =
-          livePt && allPts.length >= 1
-            ? allPts[allPts.length - 1]
-            : allPts.length >= 2
-              ? allPts[allPts.length - 2]
-              : { x: sel.x, y: sel.y };
-        const ang =
-          Math.hypot(end.x - prev.x, end.y - prev.y) > 4
-            ? Math.atan2(end.y - prev.y, end.x - prev.x)
-            : sel.angle;
         let previewForm = sel.formation;
+        let lockedFacing = sel.facingOverride;
         for (const pwp of prefix) {
           if (pwp.formation) previewForm = pwp.formation;
+          if (pwp.clearFacing) lockedFacing = null;
+          if (pwp.facing !== null && pwp.facing !== undefined) lockedFacing = pwp.facing;
         }
-        this.drawFormationGhost(ctx, sel, end.x, end.y, ang, 0.78, previewForm);
+
+        const rawAng =
+          lockedFacing !== null
+            ? lockedFacing
+            : computePolylineEndAngle(chain, sel.angle, 24);
+
+        if (this._dragGhostAngle === null || this._dragGhostSquadId !== sel.id) {
+          this._dragGhostAngle = rawAng;
+          this._dragGhostSquadId = sel.id;
+        } else {
+          this._dragGhostAngle = lerpAngle(this._dragGhostAngle, rawAng, 0.35);
+        }
+
+        this.drawFormationGhost(ctx, sel, end.x, end.y, this._dragGhostAngle, 0.78, previewForm);
       }
       ctx.restore();
-    } else if (
+    } else {
+      this._dragGhostAngle = null;
+      this._dragGhostSquadId = null;
+    }
+
+    if (
       sel &&
       !sel.downed &&
       (interaction.mode === 'rotate_facing' || interaction.mode === 'waypoint_facing') &&
