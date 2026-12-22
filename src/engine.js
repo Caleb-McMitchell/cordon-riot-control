@@ -1300,7 +1300,8 @@ export class GameEngine {
       this.updateCameraPan(rawDt);
 
       if (!this.state.paused && !this.state.ended) {
-        const dt = rawDt * this.state.speed;
+        // Base 0.7× time-scale so default 1.0× matches the calmer tactical 0.7× pace
+        const dt = rawDt * this.state.speed * 0.7;
         this.state.elapsed += dt;
         updateSquads(this.state, dt);
         updateCrowdAndHazards(this.state, dt);
