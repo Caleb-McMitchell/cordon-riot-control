@@ -55,6 +55,10 @@ export class GameEngine {
     this.bindInput();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this._resizeObserver = new ResizeObserver(() => this.handleResize());
+      this._resizeObserver.observe(this.canvas.parentElement);
+    }
   }
 
   startMission(mission) {
@@ -138,6 +142,10 @@ export class GameEngine {
 
   handleResize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) {
+      requestAnimationFrame(() => this.handleResize());
+      return;
+    }
     const dpr = window.devicePixelRatio || 1;
     this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
     this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));

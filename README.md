@@ -26,6 +26,15 @@ python3 -m http.server 8080
 
 Then open `http://localhost:8080` in your browser.
 
+### Standalone Single-File Build
+To bundle the entire game (HTML, CSS, and all JS modules) into a single offline-playable HTML file with zero external dependencies:
+
+```bash
+node scripts/build-standalone.mjs
+```
+
+This generates `dist/cordon-standalone.html`, which is also published as a downloadable asset on the repository's **GitHub Releases** page.
+
 ## Controls
 - **Select Squad**: Left-click squad or `1`–`5` (double-click card or double-tap `1`–`5` to focus camera)
 - **Draw Path**: Left-click & drag on the map
