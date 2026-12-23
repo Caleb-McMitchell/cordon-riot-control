@@ -964,7 +964,7 @@ function updateCrowdAgents(state, dt) {
     // Deterrence from active Water Cannon Sweep arcs (crowds avoid crossing the swept zone)
     for (let sIdx = 0; sIdx < squads.length; sIdx++) {
       const sq = squads[sIdx];
-      if (sq.downed || !sq.isVehicle || !sq.waterActive || sq.waterMode !== 'sweep') continue;
+      if (sq.downed || !sq.isVehicle || !sq.waterActive || !sq.waterValveOpen || sq.waterMode !== 'sweep') continue;
       const truck = sq.members[0];
       if (!truck || truck.downed) continue;
 

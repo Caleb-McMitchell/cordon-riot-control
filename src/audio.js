@@ -185,7 +185,7 @@ export class TacticalAudio {
     this.ambience.crowdFilter.frequency.setTargetAtTime(290 + esc * 260, now, 0.3);
 
     // Water cannon active stream roar
-    const anyWater = state.squads.some((s) => !s.downed && s.waterActive);
+    const anyWater = state.squads.some((s) => !s.downed && s.waterActive && s.waterValveOpen);
     this.ambience.waterGain.gain.setTargetAtTime(anyWater ? 0.11 : 0.0001, now, 0.08);
 
     // Fire crackle

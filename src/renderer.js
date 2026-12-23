@@ -1479,8 +1479,32 @@ export class TacticalRenderer {
         ? sq.waterCurrentAngle
         : truck.angle;
 
-    // Diegetic swept deterrence zone fan on the street while Sweep is active
-    if (isSweep && sq.waterTarget) {
+    // Subtle dashed aim cue while turret smoothly slews from off to initial target
+    if (sq.waterActive && sq.waterTarget && !sq.waterValveOpen) {
+      const targetAng = Math.atan2(sq.waterTarget.y - truck.y, sq.waterTarget.x - truck.x);
+      const targetDist = isSweep
+        ? Math.min(300, Math.max(125, Math.hypot(sq.waterTarget.x - truck.x, sq.waterTarget.y - truck.y)))
+        : Math.min(370, Math.max(145, Math.hypot(sq.waterTarget.x - truck.x, sq.waterTarget.y - truck.y)));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(truck.x, truck.y);
+      ctx.lineTo(truck.x + Math.cos(targetAng) * targetDist, truck.y + Math.sin(targetAng) * targetDist);
+      ctx.stroke();
+      if (isSweep) {
+        const halfArc = sq.waterSweepHalfAngle || 0.62;
+        ctx.beginPath();
+        ctx.arc(truck.x, truck.y, targetDist, targetAng - halfArc, targetAng + halfArc);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Diegetic swept deterrence zone fan on the street while Sweep is actively spraying
+    if (isSweep && sq.waterTarget && sq.waterValveOpen) {
       const sweepLen = sq.waterStreamLen || 280;
       const halfArc = sq.waterSweepHalfAngle || 0.62;
       const center = sq.waterCenterAngle;
@@ -1522,7 +1546,7 @@ export class TacticalRenderer {
     ctx.stroke();
     ctx.restore();
 
-    if (sq.waterActive && sq.waterTarget) {
+    if (sq.waterActive && sq.waterTarget && sq.waterValveOpen) {
       const dist =
         sq.waterStreamLen ||
         (isSweep

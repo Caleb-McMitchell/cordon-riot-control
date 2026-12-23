@@ -123,6 +123,7 @@ export function createSquads(mission) {
       arrestTargetId: null,
       // Water cannon active spray state (Pulse / Sweep)
       waterActive: false,
+      waterValveOpen: false,
       waterMode: null,
       waterTarget: null,
       waterCenterAngle: spec.angle,
@@ -326,6 +327,7 @@ export function updateSquads(state, dt) {
     if (aliveMembers.length === 0) {
       squad.downed = true;
       squad.waterActive = false;
+      squad.waterValveOpen = false;
       squad.batonArcActive = false;
       squad.waitingGoCode = null;
       squad.pauseHoldLeft = 0;
@@ -822,13 +824,13 @@ function updateWaterCannonStream(state, squad, truck, dt) {
     ? Math.min(300, Math.max(125, dist))
     : Math.min(370, Math.max(145, dist));
 
-  // Smoothly slew turret centre angle towards new target (no instant snapping)
+  // Smoothly slew turret centre angle towards target (never snaps)
   const prevCenter =
     typeof squad.waterCenterAngle === 'number' ? squad.waterCenterAngle : truck.angle;
-  squad.waterCenterAngle = stepAngleTowards(prevCenter, desiredCenterAngle, 1.85 * dt);
+  squad.waterCenterAngle = stepAngleTowards(prevCenter, desiredCenterAngle, 2.0 * dt);
 
   let desiredAimAngle = desiredCenterAngle;
-  if (isSweep) {
+  if (isSweep && squad.waterValveOpen) {
     const halfArc = squad.waterSweepHalfAngle || 0.62;
     // Begin oscillating once the turret has slewed close to the new sweep sector
     if (Math.abs(normalizeAngle(desiredCenterAngle - squad.waterCenterAngle)) < 0.32) {
@@ -839,15 +841,28 @@ function updateWaterCannonStream(state, squad, truck, dt) {
     );
   }
 
-  // Smoothly slew live cannon nozzle & stream towards desired aim angle
+  // Smoothly slew live cannon nozzle towards desired aim angle
   const prevCurrent =
     typeof squad.waterCurrentAngle === 'number' ? squad.waterCurrentAngle : truck.angle;
-  squad.waterCurrentAngle = stepAngleTowards(prevCurrent, desiredAimAngle, 2.15 * dt);
+  squad.waterCurrentAngle = stepAngleTowards(prevCurrent, desiredAimAngle, 2.25 * dt);
 
-  // Smoothly ramp stream reach towards new target distance
-  const prevLen = squad.waterStreamLen > 0 ? squad.waterStreamLen : desiredLen;
+  // When turning on from off, wait until turret has smoothly slewed onto target before opening valve
+  if (!squad.waterValveOpen) {
+    if (Math.abs(normalizeAngle(desiredCenterAngle - squad.waterCurrentAngle)) <= 0.16) {
+      squad.waterValveOpen = true;
+      squad.waterCenterAngle = squad.waterCurrentAngle;
+      squad.waterStreamLen = Math.min(desiredLen, 55);
+      audio.playWaterStart();
+    } else {
+      squad.waterStreamLen = 0;
+      return;
+    }
+  }
+
+  // Smoothly ramp stream reach towards target distance
+  const prevLen = squad.waterStreamLen > 0 ? squad.waterStreamLen : Math.min(desiredLen, 55);
   const lenDiff = desiredLen - prevLen;
-  const maxLenStep = 240 * dt;
+  const maxLenStep = (prevLen < desiredLen ? 340 : 240) * dt;
   squad.waterStreamLen =
     Math.abs(lenDiff) <= maxLenStep ? desiredLen : prevLen + Math.sign(lenDiff) * maxLenStep;
 
@@ -1075,6 +1090,7 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
   }
   if ((abilityId === 'water_pulse' || abilityId === 'water_sweep') && !targetPos) {
     squad.waterActive = false;
+    squad.waterValveOpen = false;
     squad.waterMode = null;
     squad.waterTarget = null;
     squad.waterStreamLen = 0;
@@ -1167,6 +1183,7 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
 
   if (abilityId === 'water_stop') {
     squad.waterActive = false;
+    squad.waterValveOpen = false;
     squad.waterMode = null;
     squad.waterTarget = null;
     squad.waterStreamLen = 0;
@@ -1179,6 +1196,7 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
   if (abilityId === 'water_pulse' || abilityId === 'water_sweep') {
     if (!targetPos) {
       squad.waterActive = false;
+      squad.waterValveOpen = false;
       squad.waterMode = null;
       squad.waterTarget = null;
       squad.waterStreamLen = 0;
@@ -1198,17 +1216,21 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
     squad.waterSweepHalfAngle = ab.sweepHalfAngle || 0.62;
 
     if (!wasActive) {
-      // Fresh activation starts aimed at initial target
-      squad.waterCenterAngle = centerAng;
-      squad.waterCurrentAngle = centerAng;
+      // Never snap from off: keep current resting turret angle and slew smoothly onto target
+      const startAng =
+        typeof squad.waterCurrentAngle === 'number' ? squad.waterCurrentAngle : origin.angle;
+      squad.waterCurrentAngle = startAng;
+      squad.waterCenterAngle = startAng;
       squad.waterSweepPhase = 0;
-      squad.waterStreamLen = desiredLen;
+      const alreadyAligned = Math.abs(normalizeAngle(centerAng - startAng)) <= 0.16;
+      squad.waterValveOpen = alreadyAligned;
+      squad.waterStreamLen = alreadyAligned ? Math.min(desiredLen, 55) : 0;
     } else if (isSweep && prevMode !== 'sweep') {
       // Switching from Pulse -> Sweep preserves current turret angle & slews smoothly into new arc
       squad.waterSweepPhase = 0;
     }
     // When redirecting an already-active Pulse or Sweep, keep waterCenterAngle,
-    // waterCurrentAngle, and waterStreamLen intact so updateWaterCannonStream slews smoothly.
+    // waterCurrentAngle, waterValveOpen, and waterStreamLen intact so updateWaterCannonStream slews smoothly.
 
     ab.cooldownLeft = 0.5;
     if (wasActive) {
@@ -1220,7 +1242,11 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
         '#38bdf8'
       );
     } else {
-      state.audio.playWaterStart();
+      if (squad.waterValveOpen) {
+        state.audio.playWaterStart();
+      } else {
+        state.audio.playRadioConfirm?.();
+      }
       if (isSweep) {
         state.addFloatingText(origin.x, origin.y - 24, 'AREA SWEEP ACTIVE', '#38bdf8');
         state.pushRadio(squad.callsign, 'Sweeping water curtain across the arc to deter advances.', 'info');
