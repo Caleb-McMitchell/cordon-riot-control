@@ -650,7 +650,7 @@ kbd {
 /* ==================== WAYPOINT CONTEXT MENU ==================== */
 .waypoint-menu {
   position: fixed;
-  width: 268px;
+  width: 300px;
   padding: 10px 11px;
   background: rgba(17, 23, 32, 0.96);
   backdrop-filter: blur(8px);
@@ -702,11 +702,23 @@ kbd {
 }
 
 .wp-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.09em;
   color: var(--text-muted);
+}
+
+.wp-section-eta {
+  font-family: var(--font-mono);
+  font-size: 8.8px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
 }
 
 .wp-pill-row {
@@ -729,12 +741,20 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
 }
 
-.wp-pill:hover {
+.wp-pill:hover:not(:disabled) {
   background: var(--bg-elevated);
   border-color: var(--border-strong);
+}
+
+.wp-pill:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  background: rgba(14, 19, 27, 0.72);
+  color: var(--text-muted);
+  border-color: rgba(148, 163, 184, 0.14);
 }
 
 .wp-pill kbd {
@@ -742,6 +762,45 @@ kbd {
   padding: 0 3.5px;
   line-height: 1.35;
   opacity: 0.85;
+}
+
+.wp-tool-meta {
+  font-family: var(--font-mono);
+  font-size: 8.8px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.wp-tool-meta.is-active {
+  background: rgba(56, 189, 248, 0.22);
+  color: #7dd3fc;
+}
+
+.wp-tool-meta.is-cd {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+
+.wp-tool-meta.is-empty {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.wp-pill.in-use {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.52);
+  color: #bae6fd;
+}
+
+.wp-pill.in-use:disabled {
+  opacity: 0.64;
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.36);
+  color: #93c5fd;
 }
 
 .wp-form-glyph {
@@ -770,7 +829,7 @@ kbd {
   border-color: rgba(245, 158, 11, 0.35);
 }
 
-.wp-pill.warn:hover {
+.wp-pill.warn:hover:not(:disabled) {
   background: rgba(245, 158, 11, 0.2);
   border-color: #f59e0b;
 }
@@ -780,7 +839,7 @@ kbd {
   border-color: rgba(239, 68, 68, 0.3);
 }
 
-.wp-pill.danger:hover {
+.wp-pill.danger:hover:not(:disabled) {
   background: rgba(239, 68, 68, 0.18);
   border-color: #ef4444;
 }

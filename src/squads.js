@@ -1227,3 +1227,150 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
 
   return false;
 }
+
+/**
+ * Projects each tactical tool's state (active, cooldown, ammo, availability)
+ * when `squad` arrives at `squad.path[wpIndex]`, simulating travel time,
+ * formation/stance speed multipliers, timed pauses, and earlier waypoint tool orders.
+ */
+export function projectSquadToolsAtWaypoint(squad, wpIndex) {
+  const toolStates = {};
+  for (const ab of squad.abilities) {
+    const isToggleOn =
+      (ab.id === 'water_pulse' && squad.waterActive && squad.waterMode === 'pulse') ||
+      (ab.id === 'water_sweep' && squad.waterActive && squad.waterMode === 'sweep') ||
+      (ab.id === 'baton_rounds' && squad.batonArcActive);
+    toolStates[ab.id] = {
+      id: ab.id,
+      cooldownLeft: Math.max(0, ab.cooldownLeft || 0),
+      activeLeft: Math.max(0, ab.activeLeft || 0),
+      ammo: ab.ammo,
+      toggleActive: isToggleOn,
+    };
+  }
+
+  let curFormation = squad.formation;
+  let curX = squad.x;
+  let curY = squad.y;
+  let eta = 0;
+
+  const advanceTime = (dt) => {
+    if (dt <= 0) return;
+    eta += dt;
+    for (const id of Object.keys(toolStates)) {
+      const ts = toolStates[id];
+      if (ts.cooldownLeft > 0) ts.cooldownLeft = Math.max(0, ts.cooldownLeft - dt);
+      if (ts.activeLeft > 0) ts.activeLeft = Math.max(0, ts.activeLeft - dt);
+    }
+  };
+
+  const getCurrentSpeed = () => {
+    if (toolStates.demonstrate_force?.activeLeft > 0.05) return 0;
+    const formDef = FORMATIONS[curFormation] || FORMATIONS.line;
+    let speed = squad.baseSpeed * (squad.canChangeFormation ? formDef.speedMult : 1.0);
+    if (toolStates.brace?.activeLeft > 0.05) speed *= 0.85;
+    if (toolStates.baton_charge?.activeLeft > 0.05) speed *= 1.26;
+    if (toolStates.water_pulse?.toggleActive || toolStates.water_sweep?.toggleActive) speed *= 0.45;
+    if (toolStates.baton_rounds?.toggleActive) speed *= 0.55;
+    return Math.max(10, speed);
+  };
+
+  const travelTo = (tx, ty) => {
+    let remDist = Math.hypot(tx - curX, ty - curY);
+    // Demonstrate Force holds the squad in place until its duration finishes
+    if (remDist > 2 && toolStates.demonstrate_force?.activeLeft > 0.05) {
+      advanceTime(toolStates.demonstrate_force.activeLeft);
+    }
+    let guard = 0;
+    while (remDist > 0.5 && guard < 160) {
+      guard++;
+      const spd = getCurrentSpeed();
+      if (spd <= 0) break;
+      const fullSegTime = remDist / spd;
+      let stepDt = Math.min(fullSegTime, 0.5);
+      for (const id of ['brace', 'baton_charge', 'demonstrate_force']) {
+        const al = toolStates[id]?.activeLeft || 0;
+        if (al > 0.01 && al < stepDt) stepDt = al;
+      }
+      advanceTime(stepDt);
+      remDist -= spd * stepDt;
+    }
+    curX = tx;
+    curY = ty;
+  };
+
+  const simulatePlannedAbility = (abId) => {
+    const ab = squad.abilities.find((a) => a.id === abId);
+    const ts = toolStates[abId];
+    if (!ab || !ts) return;
+    if (ts.cooldownLeft > 0.05) return;
+    if (ts.ammo !== Infinity && ts.ammo <= 0) return;
+
+    if (abId === 'brace' || abId === 'baton_charge' || abId === 'demonstrate_force') {
+      for (const other of ['brace', 'baton_charge', 'demonstrate_force']) {
+        if (other !== abId && toolStates[other]) toolStates[other].activeLeft = 0;
+      }
+      ts.cooldownLeft = ab.cooldown || 0;
+      ts.activeLeft = ab.duration || 0;
+    } else if (abId === 'water_pulse' || abId === 'water_sweep') {
+      if (toolStates.water_pulse) toolStates.water_pulse.toggleActive = abId === 'water_pulse';
+      if (toolStates.water_sweep) toolStates.water_sweep.toggleActive = abId === 'water_sweep';
+      ts.cooldownLeft = 0.5;
+    } else if (abId === 'baton_rounds') {
+      ts.toggleActive = true;
+      ts.cooldownLeft = 0.5;
+    } else {
+      ts.cooldownLeft = ab.cooldown || 0;
+      if (ts.ammo !== Infinity) ts.ammo = Math.max(0, ts.ammo - 1);
+    }
+  };
+
+  if (wpIndex > 0 && squad.pauseHoldLeft > 0.05) {
+    advanceTime(squad.pauseHoldLeft);
+  }
+
+  const limit = Math.min(wpIndex, squad.path.length - 1);
+  for (let i = 0; i <= limit; i++) {
+    const wp = squad.path[i];
+    if (!wp) break;
+
+    if (!(i === 0 && wp._arrived)) {
+      travelTo(wp.x, wp.y);
+    } else {
+      curX = wp.x;
+      curY = wp.y;
+    }
+
+    if (i < limit) {
+      if (wp.formation) curFormation = wp.formation;
+      if (wp.ability?.id && !wp._ordersDone) {
+        simulatePlannedAbility(wp.ability.id);
+      }
+      if (wp.pauseDuration > 0 && !wp._arrived) {
+        advanceTime(wp.pauseDuration);
+      }
+    }
+  }
+
+  const tools = {};
+  for (const ab of squad.abilities) {
+    const ts = toolStates[ab.id];
+    const isToggleTool =
+      ab.id === 'water_pulse' || ab.id === 'water_sweep' || ab.id === 'baton_rounds';
+    const isActive = ts.activeLeft > 0.1 || ts.toggleActive;
+    const isOnCooldown = ts.cooldownLeft > 0.1;
+    const isOutOfAmmo = ts.ammo !== Infinity && ts.ammo <= 0;
+    const locked = squad.downed || isOnCooldown || isOutOfAmmo || (!isToggleTool && isActive);
+
+    tools[ab.id] = {
+      ...ts,
+      isActive,
+      isToggleTool,
+      isOnCooldown,
+      isOutOfAmmo,
+      locked,
+    };
+  }
+
+  return { eta, tools };
+}

@@ -1,6 +1,6 @@
 import { FORMATIONS, CROWD_STATE, GO_CODES } from './constants.js';
 import { MISSION_CATALOG, buildSandboxMission } from './maps.js';
-import { canUseAbility, getWaitingGoCodeCounts } from './squads.js';
+import { canUseAbility, getWaitingGoCodeCounts, projectSquadToolsAtWaypoint } from './squads.js';
 
 const STORAGE_KEY = 'cordon_best_stars_v1';
 
@@ -651,6 +651,11 @@ export class TacticalUI {
 
     // Update Ability buttons for selected squad
     this.renderAbilityButtons(sel, interaction);
+
+    // Keep open right-click menu tool cooldowns & active states live
+    if (this.wpMenuState && !state.paused) {
+      this.refreshWaypointMenuToolStates(state);
+    }
   }
 
   openWaypointMenu(squad, wpIndex, screenX, screenY) {
@@ -668,6 +673,101 @@ export class TacticalUI {
     if (!keepEditing && prev) {
       this.engine.finishWaypointEditing(prev.squadId, prev.wpIndex);
     }
+  }
+
+  formatWaypointToolVisual(sq, ab, toolState, activeHere) {
+    const st = toolState || {
+      isActive: false,
+      isToggleTool: false,
+      isOnCooldown: false,
+      isOutOfAmmo: false,
+      locked: false,
+      activeLeft: 0,
+      cooldownLeft: 0,
+      ammo: ab.ammo,
+    };
+
+    const disabled = st.locked && !activeHere;
+    let meta = '';
+    let metaCls = '';
+    let inUse = false;
+    let title = ab.targeted
+      ? `Click or press ${ab.key} to aim where ${sq.callsign} deploys ${ab.name}`
+      : `Click or press ${ab.key} to trigger ${ab.name} at this point`;
+
+    if (st.isActive && !st.isToggleTool) {
+      inUse = true;
+      meta = `ACTIVE ${st.activeLeft.toFixed(1)}s`;
+      metaCls = 'is-active';
+      title = `${ab.name} is active at this point (${st.activeLeft.toFixed(1)}s remaining; ready again in ${st.cooldownLeft.toFixed(1)}s)`;
+    } else if (st.isActive && st.isToggleTool) {
+      inUse = true;
+      meta = st.ammo !== Infinity ? `ON · ×${st.ammo}` : 'ACTIVE';
+      metaCls = 'is-active';
+      title = st.isOnCooldown
+        ? `${ab.name} is currently active (re-aim ready in ${st.cooldownLeft.toFixed(1)}s)`
+        : `${ab.name} is currently active — click or press ${ab.key} to re-aim at this point`;
+    } else if (st.isOutOfAmmo) {
+      meta = '×0';
+      metaCls = 'is-empty';
+      title = `${ab.name} has no ammunition remaining at this point`;
+    } else if (st.isOnCooldown) {
+      meta = `${st.cooldownLeft.toFixed(1)}s`;
+      metaCls = 'is-cd';
+      title = `${ab.name} is on cooldown at this point (${st.cooldownLeft.toFixed(1)}s remaining)`;
+    } else if (st.ammo !== Infinity) {
+      meta = `×${st.ammo}`;
+    }
+
+    return { disabled, meta, metaCls, inUse, title };
+  }
+
+  refreshWaypointMenuToolStates(state) {
+    const menu = this.els.waypointMenu;
+    if (!menu || !this.wpMenuState || !state) return;
+    const { squadId, wpIndex } = this.wpMenuState;
+    const sq = state.squads.find((s) => s.id === squadId);
+    const wp = sq?.path[wpIndex];
+    if (!sq || !wp) {
+      this.closeWaypointMenu(false);
+      return;
+    }
+
+    const projection = projectSquadToolsAtWaypoint(sq, wpIndex);
+    const isStationaryUnit =
+      sq.path.length === 1 && Math.hypot(wp.x - sq.x, wp.y - sq.y) < 14;
+    const etaEl = menu.querySelector('.wp-section-eta');
+    if (etaEl) {
+      etaEl.textContent =
+        isStationaryUnit || projection.eta < 0.15
+          ? 'LIVE'
+          : `ETA +${projection.eta.toFixed(1)}s`;
+    }
+
+    menu.querySelectorAll('.wp-tool-btn').forEach((btn) => {
+      const abId = btn.dataset.abilityId;
+      const ab = sq.abilities.find((a) => a.id === abId);
+      if (!ab) return;
+      const activeHere = wp.ability?.id === ab.id;
+      const vis = this.formatWaypointToolVisual(sq, ab, projection.tools[ab.id], activeHere);
+      btn.disabled = vis.disabled;
+      btn.classList.toggle('in-use', vis.inUse && !activeHere);
+      btn.title = vis.title;
+
+      let metaEl = btn.querySelector('.wp-tool-meta');
+      if (vis.meta) {
+        if (!metaEl) {
+          metaEl = document.createElement('span');
+          metaEl.className = 'wp-tool-meta';
+          const kbdEl = btn.querySelector('kbd');
+          btn.insertBefore(metaEl, kbdEl || null);
+        }
+        metaEl.textContent = vis.meta;
+        metaEl.className = `wp-tool-meta ${vis.metaCls}`;
+      } else if (metaEl) {
+        metaEl.remove();
+      }
+    });
   }
 
   /**
@@ -714,6 +814,10 @@ export class TacticalUI {
       const ab = sq.abilities[abIndexMap[code]];
       if (ab) {
         const activeHere = wp.ability?.id === ab.id;
+        const projection = projectSquadToolsAtWaypoint(sq, wpIndex);
+        if (projection.tools[ab.id]?.locked && !activeHere) {
+          return true;
+        }
         if (activeHere && !ab.targeted) {
           this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
           this.renderWaypointMenu();
@@ -824,22 +928,31 @@ export class TacticalUI {
       menu.appendChild(formSec);
     }
 
-    // 3. Tactical Tool at Point
+    // 3. Tactical Tool at Point (with live/projected active, cooldown, and ammo state)
     if (sq.abilities.length > 0) {
+      const projection = projectSquadToolsAtWaypoint(sq, wpIndex);
+      const etaLabel =
+        isStationaryUnit || projection.eta < 0.15
+          ? 'LIVE'
+          : `ETA +${projection.eta.toFixed(1)}s`;
+
       const abSec = document.createElement('div');
       abSec.className = 'wp-section';
-      abSec.innerHTML = `<div class="wp-section-label">TACTICAL TOOL AT POINT</div>`;
+      abSec.innerHTML = `<div class="wp-section-label"><span>TACTICAL TOOL AT POINT</span><span class="wp-section-eta">${etaLabel}</span></div>`;
       const abRow = document.createElement('div');
       abRow.className = 'wp-pill-row';
       for (const ab of sq.abilities) {
         const activeHere = wp.ability?.id === ab.id;
+        const vis = this.formatWaypointToolVisual(sq, ab, projection.tools[ab.id], activeHere);
         const b = document.createElement('button');
-        b.className = `wp-pill ${activeHere ? 'active' : ''}`;
-        b.innerHTML = `${ab.glyph} ${ab.name}${ab.targeted ? ' ◎' : ''} <kbd>${ab.key}</kbd>`;
-        b.title = ab.targeted
-          ? `Click or press ${ab.key} to aim where ${sq.callsign} deploys ${ab.name}`
-          : `Click or press ${ab.key} to trigger ${ab.name} at this point`;
+        b.className = `wp-pill wp-tool-btn ${activeHere ? 'active' : ''} ${vis.inUse && !activeHere ? 'in-use' : ''}`.trim();
+        b.dataset.abilityId = ab.id;
+        b.disabled = vis.disabled;
+        const metaHtml = vis.meta ? `<span class="wp-tool-meta ${vis.metaCls}">${vis.meta}</span>` : '';
+        b.innerHTML = `${ab.glyph} ${ab.name} ${metaHtml}<kbd>${ab.key}</kbd>`;
+        b.title = vis.title;
         b.addEventListener('click', () => {
+          if (b.disabled) return;
           if (activeHere && !ab.targeted) {
             this.engine.updateWaypointOrder(squadId, wpIndex, { ability: null });
             this.renderWaypointMenu();
