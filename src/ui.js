@@ -237,9 +237,84 @@ export class TacticalUI {
     }
   }
 
+  getIntelTier(intelLevel) {
+    if (intelLevel >= 75) return { label: 'HIGH', cls: 'intel-high' };
+    if (intelLevel >= 45) return { label: 'MODERATE', cls: 'intel-mod' };
+    if (intelLevel >= 20) return { label: 'LOW', cls: 'intel-low' };
+    return { label: 'MINIMAL', cls: 'intel-none' };
+  }
+
+  formatCrowdIntel(crowdConfig, intelLevel) {
+    const tier = this.getIntelTier(intelLevel);
+    const total = crowdConfig.total;
+    const riotPct = Math.round(crowdConfig.rioterRatio * 100);
+    const inst = crowdConfig.instigators;
+
+    if (intelLevel < 20) {
+      return {
+        tier,
+        crowd: '?',
+        rioting: '?',
+        instigators: '?',
+        unknown: true,
+      };
+    }
+
+    if (intelLevel >= 75) {
+      return {
+        tier,
+        crowd: `${total}`,
+        rioting: `${riotPct}%`,
+        instigators: `${inst}`,
+        unknown: false,
+      };
+    }
+
+    // Ranges widen smoothly as Gold intel drops from 74 down to 20
+    const t = Math.max(0, Math.min(1, (75 - intelLevel) / 55));
+
+    const crowdSpread = Math.max(10, Math.round((total * (0.12 + t * 0.36)) / 5) * 5);
+    const crowdMin = Math.max(10, Math.floor((total - crowdSpread * 0.85) / 5) * 5);
+    const crowdMax = Math.ceil((total + crowdSpread * 1.15) / 5) * 5;
+
+    const pctSpread = Math.max(5, Math.round((7 + t * 21) / 5) * 5);
+    const pctMin = Math.max(5, Math.floor((riotPct - pctSpread * 0.9) / 5) * 5);
+    const pctMax = Math.min(95, Math.ceil((riotPct + pctSpread * 1.1) / 5) * 5);
+
+    const instSpread = Math.max(1, Math.round(1 + t * 3));
+    const instMin = Math.max(1, inst - instSpread);
+    const instMax = inst + instSpread;
+
+    return {
+      tier,
+      crowd: `${crowdMin}–${crowdMax}`,
+      rioting: `${pctMin}–${pctMax}%`,
+      instigators: `${instMin}–${instMax}`,
+      unknown: false,
+    };
+  }
+
+  summarizePoliceUnits(squads) {
+    const order = [
+      { type: 'shield', label: 'Shield', color: '#38bdf8' },
+      { type: 'snatch', label: 'Snatch', color: '#34d399' },
+      { type: 'grenadier', label: 'Gunner', color: '#fbbf24' },
+      { type: 'water_cannon', label: 'Water Cannon', color: '#a78bfa' },
+    ];
+    const counts = {};
+    for (const sq of squads) {
+      counts[sq.type] = (counts[sq.type] || 0) + 1;
+    }
+    return order
+      .filter((entry) => counts[entry.type] > 0)
+      .map((entry) => ({ ...entry, count: counts[entry.type] }));
+  }
+
   renderMissionCatalog() {
     const container = this.els.missionCards;
     container.innerHTML = '';
+
+    const todLabels = { day: 'DAY OPS', dusk: 'DUSK OPS', night: 'NIGHT OPS' };
 
     for (const m of MISSION_CATALOG) {
       const earned = this.bestStars[m.id] || 0;
@@ -247,18 +322,57 @@ export class TacticalUI {
         .map((n) => (n <= earned ? '★' : '<span class="star-off">★</span>'))
         .join('');
 
+      const intelLevel = typeof m.intelLevel === 'number' ? m.intelLevel : 50;
+      const intel = this.formatCrowdIntel(m.crowdConfig, intelLevel);
+      const psuList = this.summarizePoliceUnits(m.squads);
+      const todTag = todLabels[m.timeOfDay] || 'DAY OPS';
+
       const card = document.createElement('button');
       card.className = 'mission-card';
       card.id = `btn-mission-${m.id}`;
       card.innerHTML = `
         <div class="mission-card-head">
-          <span class="mission-code">${m.code} // ${m.subtitle.toUpperCase()}</span>
+          <span class="mission-code">${m.code} // ${todTag}</span>
           <span class="mission-stars">${starHtml}</span>
         </div>
         <h3>${m.title}</h3>
         <p>${m.description}</p>
-        <div class="mission-tags">
-          ${m.tags.map((t) => `<span class="mission-tag">${t}</span>`).join('')}
+        <div class="mission-intel-panel">
+          <div class="intel-bar-row" title="Intelligence assessment supplied by Gold Command to Silver Control">
+            <span class="intel-kicker">GOLD INTEL</span>
+            <div class="intel-track">
+              <div class="intel-fill ${intel.tier.cls}" style="width:${intelLevel}%"></div>
+            </div>
+            <span class="intel-tier ${intel.tier.cls}">${intel.tier.label}</span>
+          </div>
+          <div class="briefing-section">
+            <div class="briefing-label">POLICE SUPPORT UNITS</div>
+            <div class="psu-pill-row">
+              ${psuList
+                .map(
+                  (u) =>
+                    `<span class="psu-pill"><span class="psu-dot" style="background:${u.color}"></span><strong class="psu-num">${u.count}</strong> ${u.label}</span>`
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="briefing-section">
+            <div class="briefing-label">PROTESTERS</div>
+            <div class="protester-stats-grid">
+              <div class="pstat-cell">
+                <span class="pstat-label">Crowd</span>
+                <strong class="pstat-val mono-val ${intel.unknown ? 'is-unknown' : ''}">${intel.crowd}</strong>
+              </div>
+              <div class="pstat-cell">
+                <span class="pstat-label">Rioting</span>
+                <strong class="pstat-val mono-val ${intel.unknown ? 'is-unknown' : ''}">${intel.rioting}</strong>
+              </div>
+              <div class="pstat-cell">
+                <span class="pstat-label">Instigators</span>
+                <strong class="pstat-val mono-val ${intel.unknown ? 'is-unknown' : ''}">${intel.instigators}</strong>
+              </div>
+            </div>
+          </div>
         </div>
       `;
       card.addEventListener('click', () => this.launchMission(m));
@@ -275,11 +389,39 @@ export class TacticalUI {
         <span class="mission-stars">⚙</span>
       </div>
       <h3>Sandbox Mode</h3>
-      <p>Choose any Northern Ireland map, customise crowd size, rioter ratio, instigator count, and assemble your PSNI public order deployment.</p>
-      <div class="mission-tags">
-        <span class="mission-tag">Any Map</span>
-        <span class="mission-tag">40–140 Crowd</span>
-        <span class="mission-tag">Custom Roster</span>
+      <p>Choose any urban map, customise crowd size, rioter ratio, instigator count, and assemble your Police Support Units.</p>
+      <div class="mission-intel-panel">
+        <div class="intel-bar-row" title="Full control over scenario parameters">
+          <span class="intel-kicker">GOLD INTEL</span>
+          <div class="intel-track">
+            <div class="intel-fill intel-high" style="width:100%"></div>
+          </div>
+          <span class="intel-tier intel-high">CUSTOM</span>
+        </div>
+        <div class="briefing-section">
+          <div class="briefing-label">POLICE SUPPORT UNITS</div>
+          <div class="psu-pill-row">
+            <span class="psu-pill"><strong class="psu-num">1–6</strong> Configurable Units</span>
+            <span class="psu-pill">Any Map &amp; Time</span>
+          </div>
+        </div>
+        <div class="briefing-section">
+          <div class="briefing-label">PROTESTERS</div>
+          <div class="protester-stats-grid">
+            <div class="pstat-cell">
+              <span class="pstat-label">Crowd</span>
+              <strong class="pstat-val mono-val">40–140</strong>
+            </div>
+            <div class="pstat-cell">
+              <span class="pstat-label">Rioting</span>
+              <strong class="pstat-val mono-val">10–70%</strong>
+            </div>
+            <div class="pstat-cell">
+              <span class="pstat-label">Instigators</span>
+              <strong class="pstat-val mono-val">1–6</strong>
+            </div>
+          </div>
+        </div>
       </div>
     `;
     sbCard.addEventListener('click', () => {

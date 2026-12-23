@@ -7,8 +7,9 @@ export const MISSION_CATALOG = [
     title: 'City Hall Cordon',
     subtitle: 'Line & Echelon Fundamentals',
     description:
-      'A large protest along Royal Avenue has turned volatile outside City Hall. Hold the steps, funnel peaceful marchers down the north and south side streets using Echelon formations, and detain 2 embedded instigators.',
-    tags: ['2× Shield', '1× Snatch', '64 Crowd', 'Side Exits'],
+      'A large protest along Royal Avenue has turned volatile outside City Hall. Hold the steps, funnel peaceful marchers down the north and south side streets using Echelon formations, and detain embedded instigators.',
+    intelLevel: 88,
+    tags: ['Day Ops', 'Side Exits'],
     mapId: 'boulevard',
     timeOfDay: 'day',
     targetDispersedPct: 82,
@@ -37,8 +38,9 @@ export const MISSION_CATALOG = [
     title: 'Monument Square',
     subtitle: 'Wedge Splits & Snatch Extraction',
     description:
-      'Demonstrators have occupied Monument Square outside the Law Courts. Four agitators hidden behind the front ranks are whipping the crowd into a riot. Push into the square with a Wedge, stun pockets with flashbangs, and extract all 4 instigators.',
-    tags: ['2× Shield', '1× Snatch', '1× Gunner', 'Dusk Ops'],
+      'Demonstrators have occupied Monument Square outside the Law Courts. Agitators hidden behind the front ranks are whipping the crowd into a riot. Push into the square with a Wedge, stun pockets with flashbangs, and extract the instigators.',
+    intelLevel: 54,
+    tags: ['Dusk Ops'],
     mapId: 'plaza',
     timeOfDay: 'dusk',
     targetDispersedPct: 82,
@@ -68,8 +70,9 @@ export const MISSION_CATALOG = [
     title: 'Station Siege',
     subtitle: 'Full-Spectrum Public Order',
     description:
-      'Violent rioters are converging on the PSNI District Station along the main road and flanking entries, hurling petrol bombs. Deploy every specialised asset—including the Water Cannon—to extinguish fires, hold the gates, and disperse the crowd.',
-    tags: ['2× Shield', '1× Snatch', '1× Gunner', '1× Water Cannon', 'Night Ops'],
+      'Violent rioters are converging on the District Station along the main road and flanking entries, hurling petrol bombs. Deploy every specialised asset—including the Water Cannon—to extinguish fires, hold the gates, and disperse the crowd.',
+    intelLevel: 14,
+    tags: ['Night Ops'],
     mapId: 'embassy',
     timeOfDay: 'night',
     targetDispersedPct: 80,
@@ -355,8 +358,8 @@ function createEmbassyMap() {
   const width = 1440;
   const height = 860;
   const buildings = [
-    // PSNI District Station Compound on North-East / North-Centre
-    { x: 540, y: 0, w: 640, h: 120, label: 'PSNI DISTRICT HQ', roofType: 'civic' },
+    // District Station Compound on North-East / North-Centre
+    { x: 540, y: 0, w: 640, h: 120, label: 'DISTRICT HQ', roofType: 'civic' },
     // Compound perimeter walls with main gate & east entry gap
     { x: 495, y: 0, w: 45, h: 300, label: 'WEST WALL', roofType: 'wall' },
     { x: 1180, y: 0, w: 260, h: 300, label: 'STATION ANNEXE', roofType: 'slate' },

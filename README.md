@@ -1,19 +1,20 @@
-# CORDON — PSNI Tactical Public Order
+# CORDON — Tactical Public Order
 
-A top-down, real-time-with-pause HTML5 tactical public order game set in Northern Ireland, combining **Door Kickers**-style drawn paths and formation facing with crowd psychology and containment tactics.
+A top-down, real-time-with-pause HTML5 tactical public order game inspired by **Door Kickers**, placing you in **Silver Control** to direct **Police Support Units** while managing crowd psychology and public opinion.
 
 ## Features
 - **Door Kickers-Style Squad Controls**: Draw smooth custom movement paths (`Left-Drag`) with automatic A* obstacle routing around buildings/props, Prison Architect-style stuck-officer recovery, right-click waypoint & unit order menus (with real-time keyboard shortcuts), position & rotate formation facing (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
-- **4 Specialised PSNI Squad Types**:
+- **Gold Command Intel & Mission Briefings**: Each operation displays an intelligence level supplied by **Gold**, your available **Police Support Units**, and a **Protesters** assessment that reveals exact figures at high intel, widening ranges at lower intel, and `?` when intelligence is minimal.
+- **4 Specialised Police Support Unit Types**:
   - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defence while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to drive back blue/yellow protesters and force orange rioters to step back and halt melee attacks).
   - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
   - **Gunner Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
   - **Water Cannon**: Extended-range concentrated **Pulse** (`F`) to drive back surges & extinguish distant petrol bomb fires, plus **Sweep** (`G`) to oscillate from side to side across a wide arc and deter crowds from crossing.
 - **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly towards green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
-- **3 Northern Ireland Operations + Sandbox Mode**:
-  - `OP-01` **City Hall Cordon** (`Royal Avenue` — Overcast Afternoon)
-  - `OP-02` **Monument Square** (`Law Courts` — Golden Dusk)
-  - `OP-03` **Station Siege** (`Station Quarter` — Night Ops with streetlamp pools, patrol vehicle blue lights, and headlights)
+- **3 Operations + Sandbox Mode**:
+  - `OP-01` **City Hall Cordon** (`Royal Avenue` — Overcast Afternoon, High Gold Intel)
+  - `OP-02` **Monument Square** (`Law Courts` — Golden Dusk, Moderate Gold Intel)
+  - `OP-03` **Station Siege** (`Station Quarter` — Night Ops with streetlamp pools, patrol vehicle blue lights, and headlights, Minimal Gold Intel)
   - **Sandbox Mode** with customisable map, time of day, crowd size, rioter ratio, instigators, and squad roster.
 - **Dynamic Procedural Audio**: Web Audio API soundscape with escalation-reactive crowd murmur, distant sirens, water cannon roar, crackling fires, and layered tactical SFX.
 
