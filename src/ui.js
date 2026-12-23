@@ -943,9 +943,12 @@ export class TacticalUI {
       abRow.className = 'wp-pill-row';
       for (const ab of sq.abilities) {
         const activeHere = wp.ability?.id === ab.id;
-        const vis = this.formatWaypointToolVisual(sq, ab, projection.tools[ab.id], activeHere);
+        const projTool = projection.tools[ab.id];
+        if (ab.onlyWhenActive && projTool?.locked && !activeHere) continue;
+        const vis = this.formatWaypointToolVisual(sq, ab, projTool, activeHere);
         const b = document.createElement('button');
-        b.className = `wp-pill wp-tool-btn ${activeHere ? 'active' : ''} ${vis.inUse && !activeHere ? 'in-use' : ''}`.trim();
+        const stopCls = ab.id === 'water_stop' && !activeHere ? 'danger' : '';
+        b.className = `wp-pill wp-tool-btn ${activeHere ? 'active' : ''} ${vis.inUse && !activeHere ? 'in-use' : ''} ${stopCls}`.trim();
         b.dataset.abilityId = ab.id;
         b.disabled = vis.disabled;
         const metaHtml = vis.meta ? `<span class="wp-tool-meta ${vis.metaCls}">${vis.meta}</span>` : '';
@@ -1075,12 +1078,43 @@ export class TacticalUI {
 
   renderAbilityButtons(sel, interaction) {
     const wrap = this.els.abilityButtons;
-    wrap.innerHTML = '';
-    if (!sel) return;
+    if (!sel) {
+      if (wrap.dataset.renderKey !== '') {
+        wrap.innerHTML = '';
+        wrap.dataset.renderKey = '';
+      }
+      return;
+    }
 
-    for (const ab of sel.abilities) {
-      const btn = document.createElement('button');
-      btn.className = 'tac-btn';
+    const visibleAbilities = sel.abilities.filter((ab) => {
+      if (!ab.onlyWhenActive) return true;
+      return ab.id === 'water_stop' ? !!sel.waterActive : false;
+    });
+
+    const renderKey = `${sel.id}:${visibleAbilities.map((a) => a.id).join(',')}`;
+    if (wrap.dataset.renderKey !== renderKey) {
+      wrap.innerHTML = '';
+      wrap.dataset.renderKey = renderKey;
+      for (const ab of visibleAbilities) {
+        const btn = document.createElement('button');
+        const isStopBtn = ab.id === 'water_stop';
+        btn.className = `tac-btn ${isStopBtn ? 'stop-btn' : ''}`.trim();
+        btn.dataset.abilityId = ab.id;
+        btn.innerHTML = `
+          <kbd>${ab.key}</kbd>
+          <span class="tac-glyph">${ab.glyph}</span>
+          <span class="tac-name">${ab.name}</span>
+          <span class="tac-meta"></span>
+        `;
+        btn.addEventListener('click', () => this.engine.activateAbilitySlot(ab.id));
+        wrap.appendChild(btn);
+      }
+    }
+
+    for (const ab of visibleAbilities) {
+      const btn = wrap.querySelector(`button[data-ability-id="${ab.id}"]`);
+      if (!btn) continue;
+      const isStopBtn = ab.id === 'water_stop';
       btn.title = ab.desc;
       const ready = canUseAbility(sel, ab);
       const isArmed = interaction.activeAbility === ab.id;
@@ -1089,24 +1123,21 @@ export class TacticalUI {
         (ab.id === 'water_sweep' && sel.waterActive && sel.waterMode === 'sweep') ||
         (ab.id === 'baton_rounds' && sel.batonArcActive);
 
-      btn.disabled = !ready && !isActiveToggle;
+      btn.disabled = !ready && !isActiveToggle && !isStopBtn;
       btn.classList.toggle('armed', isArmed);
       btn.classList.toggle('active', isActiveToggle || ab.activeLeft > 0);
 
       let meta = '';
-      if (ab.cooldownLeft > 0.1) meta = `${ab.cooldownLeft.toFixed(1)}s`;
+      if (isStopBtn) meta = 'OFF';
+      else if (ab.cooldownLeft > 0.1) meta = `${ab.cooldownLeft.toFixed(1)}s`;
       else if (isActiveToggle) meta = ab.ammo !== Infinity ? `ON · ×${ab.ammo}` : 'ACTIVE';
       else if (ab.ammo !== Infinity) meta = `×${ab.ammo}`;
       else meta = 'READY';
 
-      btn.innerHTML = `
-        <kbd>${ab.key}</kbd>
-        <span class="tac-glyph">${ab.glyph}</span>
-        <span class="tac-name">${ab.name}</span>
-        <span class="tac-meta">${meta}</span>
-      `;
-      btn.addEventListener('click', () => this.engine.activateAbilitySlot(ab.id));
-      wrap.appendChild(btn);
+      const metaEl = btn.querySelector('.tac-meta');
+      if (metaEl && metaEl.textContent !== meta) {
+        metaEl.textContent = meta;
+      }
     }
   }
 

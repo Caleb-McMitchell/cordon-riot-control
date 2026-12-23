@@ -1475,7 +1475,7 @@ export class TacticalRenderer {
 
     const isSweep = sq.waterActive && sq.waterMode === 'sweep';
     const turretAngle =
-      sq.waterActive && sq.waterTarget
+      typeof sq.waterCurrentAngle === 'number'
         ? sq.waterCurrentAngle
         : truck.angle;
 

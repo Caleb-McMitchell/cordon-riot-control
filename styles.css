@@ -1039,6 +1039,22 @@ kbd {
   color: #fef3c7;
 }
 
+.tac-btn.stop-btn {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.52);
+  color: #fecaca;
+}
+
+.tac-btn.stop-btn:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: #ef4444;
+  color: #fff1f2;
+}
+
+.tac-btn.stop-btn .tac-meta {
+  color: #fca5a5;
+}
+
 .tac-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;

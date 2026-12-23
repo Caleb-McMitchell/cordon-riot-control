@@ -20,6 +20,12 @@ export function lerpAngle(a, b, t) {
   return a + diff * Math.min(1, t);
 }
 
+function stepAngleTowards(current, target, maxStep) {
+  const diff = normalizeAngle(target - current);
+  if (Math.abs(diff) <= maxStep) return normalizeAngle(target);
+  return normalizeAngle(current + Math.sign(diff) * maxStep);
+}
+
 export function createWaypoint(x, y, opts = {}) {
   return {
     x,
@@ -657,9 +663,18 @@ export function updateSquads(state, dt) {
       updateSnatchArrest(state, squad, aliveMembers, dt);
     }
 
-    // Water Cannon continuous high-pressure stream
-    if (squad.type === 'water_cannon' && squad.waterActive && squad.waterTarget) {
-      updateWaterCannonStream(state, squad, aliveMembers[0], dt);
+    // Water Cannon continuous high-pressure stream (or smooth idle turret parking)
+    if (squad.type === 'water_cannon') {
+      if (squad.waterActive && squad.waterTarget) {
+        updateWaterCannonStream(state, squad, aliveMembers[0], dt);
+      } else if (aliveMembers[0]) {
+        squad.waterCurrentAngle = stepAngleTowards(
+          typeof squad.waterCurrentAngle === 'number' ? squad.waterCurrentAngle : aliveMembers[0].angle,
+          aliveMembers[0].angle,
+          1.45 * dt
+        );
+        squad.waterCenterAngle = squad.waterCurrentAngle;
+      }
     }
 
     // Gunner active Baton Rounds arc of fire
@@ -800,25 +815,44 @@ function updateWaterCannonStream(state, squad, truck, dt) {
   const dx = squad.waterTarget.x - truck.x;
   const dy = squad.waterTarget.y - truck.y;
   const dist = Math.hypot(dx, dy);
-  const centerAngle = Math.atan2(dy, dx);
+  const desiredCenterAngle = Math.atan2(dy, dx);
   const isSweep = squad.waterMode === 'sweep';
 
-  let aimAngle = centerAngle;
-  let streamLen = 0;
+  const desiredLen = isSweep
+    ? Math.min(300, Math.max(125, dist))
+    : Math.min(370, Math.max(145, dist));
 
+  // Smoothly slew turret centre angle towards new target (no instant snapping)
+  const prevCenter =
+    typeof squad.waterCenterAngle === 'number' ? squad.waterCenterAngle : truck.angle;
+  squad.waterCenterAngle = stepAngleTowards(prevCenter, desiredCenterAngle, 1.85 * dt);
+
+  let desiredAimAngle = desiredCenterAngle;
   if (isSweep) {
-    squad.waterSweepPhase += dt * 1.72;
     const halfArc = squad.waterSweepHalfAngle || 0.62;
-    aimAngle = centerAngle + Math.sin(squad.waterSweepPhase) * halfArc;
-    streamLen = Math.min(300, Math.max(125, dist));
-  } else {
-    // Extended high-pressure Pulse reach
-    streamLen = Math.min(370, Math.max(145, dist));
+    // Begin oscillating once the turret has slewed close to the new sweep sector
+    if (Math.abs(normalizeAngle(desiredCenterAngle - squad.waterCenterAngle)) < 0.32) {
+      squad.waterSweepPhase += dt * 1.72;
+    }
+    desiredAimAngle = normalizeAngle(
+      squad.waterCenterAngle + Math.sin(squad.waterSweepPhase) * halfArc
+    );
   }
 
-  squad.waterCenterAngle = centerAngle;
-  squad.waterCurrentAngle = aimAngle;
-  squad.waterStreamLen = streamLen;
+  // Smoothly slew live cannon nozzle & stream towards desired aim angle
+  const prevCurrent =
+    typeof squad.waterCurrentAngle === 'number' ? squad.waterCurrentAngle : truck.angle;
+  squad.waterCurrentAngle = stepAngleTowards(prevCurrent, desiredAimAngle, 2.15 * dt);
+
+  // Smoothly ramp stream reach towards new target distance
+  const prevLen = squad.waterStreamLen > 0 ? squad.waterStreamLen : desiredLen;
+  const lenDiff = desiredLen - prevLen;
+  const maxLenStep = 240 * dt;
+  squad.waterStreamLen =
+    Math.abs(lenDiff) <= maxLenStep ? desiredLen : prevLen + Math.sign(lenDiff) * maxLenStep;
+
+  const aimAngle = squad.waterCurrentAngle;
+  const streamLen = squad.waterStreamLen;
 
   // Emit water jet particles
   if (Math.random() < 0.94) {
@@ -1131,6 +1165,17 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
     return true;
   }
 
+  if (abilityId === 'water_stop') {
+    squad.waterActive = false;
+    squad.waterMode = null;
+    squad.waterTarget = null;
+    squad.waterStreamLen = 0;
+    state.audio.playRadioConfirm?.();
+    state.addFloatingText(origin.x, origin.y - 24, 'CANNON OFF', '#94a3b8');
+    state.pushRadio(squad.callsign, 'Water cannon shut down.', 'info');
+    return true;
+  }
+
   if (abilityId === 'water_pulse' || abilityId === 'water_sweep') {
     if (!targetPos) {
       squad.waterActive = false;
@@ -1139,25 +1184,49 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
       squad.waterStreamLen = 0;
       return true;
     }
+    const wasActive = squad.waterActive && !!squad.waterTarget;
+    const prevMode = squad.waterMode;
     const isSweep = abilityId === 'water_sweep';
     const centerAng = Math.atan2(targetPos.y - origin.y, targetPos.x - origin.x);
+    const desiredLen = isSweep
+      ? Math.min(300, Math.max(125, Math.hypot(targetPos.x - origin.x, targetPos.y - origin.y)))
+      : Math.min(370, Math.max(145, Math.hypot(targetPos.x - origin.x, targetPos.y - origin.y)));
+
     squad.waterActive = true;
     squad.waterMode = isSweep ? 'sweep' : 'pulse';
     squad.waterTarget = { x: targetPos.x, y: targetPos.y };
-    squad.waterCenterAngle = centerAng;
-    squad.waterCurrentAngle = centerAng;
-    squad.waterSweepPhase = 0;
     squad.waterSweepHalfAngle = ab.sweepHalfAngle || 0.62;
-    squad.waterStreamLen = isSweep
-      ? Math.min(300, Math.max(125, Math.hypot(targetPos.x - origin.x, targetPos.y - origin.y)))
-      : Math.min(370, Math.max(145, Math.hypot(targetPos.x - origin.x, targetPos.y - origin.y)));
+
+    if (!wasActive) {
+      // Fresh activation starts aimed at initial target
+      squad.waterCenterAngle = centerAng;
+      squad.waterCurrentAngle = centerAng;
+      squad.waterSweepPhase = 0;
+      squad.waterStreamLen = desiredLen;
+    } else if (isSweep && prevMode !== 'sweep') {
+      // Switching from Pulse -> Sweep preserves current turret angle & slews smoothly into new arc
+      squad.waterSweepPhase = 0;
+    }
+    // When redirecting an already-active Pulse or Sweep, keep waterCenterAngle,
+    // waterCurrentAngle, and waterStreamLen intact so updateWaterCannonStream slews smoothly.
+
     ab.cooldownLeft = 0.5;
-    state.audio.playWaterStart();
-    if (isSweep) {
-      state.addFloatingText(origin.x, origin.y - 24, 'AREA SWEEP ACTIVE', '#38bdf8');
-      state.pushRadio(squad.callsign, 'Sweeping water curtain across the arc to deter advances.', 'info');
+    if (wasActive) {
+      state.audio.playRadioConfirm?.();
+      state.addFloatingText(
+        origin.x,
+        origin.y - 24,
+        isSweep ? 'REDIRECTING SWEEP' : 'REDIRECTING PULSE',
+        '#38bdf8'
+      );
     } else {
-      state.addFloatingText(origin.x, origin.y - 24, 'LONG PULSE ACTIVE', '#38bdf8');
+      state.audio.playWaterStart();
+      if (isSweep) {
+        state.addFloatingText(origin.x, origin.y - 24, 'AREA SWEEP ACTIVE', '#38bdf8');
+        state.pushRadio(squad.callsign, 'Sweeping water curtain across the arc to deter advances.', 'info');
+      } else {
+        state.addFloatingText(origin.x, origin.y - 24, 'LONG PULSE ACTIVE', '#38bdf8');
+      }
     }
     return true;
   }
@@ -1316,6 +1385,9 @@ export function projectSquadToolsAtWaypoint(squad, wpIndex) {
       if (toolStates.water_pulse) toolStates.water_pulse.toggleActive = abId === 'water_pulse';
       if (toolStates.water_sweep) toolStates.water_sweep.toggleActive = abId === 'water_sweep';
       ts.cooldownLeft = 0.5;
+    } else if (abId === 'water_stop') {
+      if (toolStates.water_pulse) toolStates.water_pulse.toggleActive = false;
+      if (toolStates.water_sweep) toolStates.water_sweep.toggleActive = false;
     } else if (abId === 'baton_rounds') {
       ts.toggleActive = true;
       ts.cooldownLeft = 0.5;
@@ -1352,6 +1424,10 @@ export function projectSquadToolsAtWaypoint(squad, wpIndex) {
     }
   }
 
+  const anyWaterOn = !!(
+    toolStates.water_pulse?.toggleActive || toolStates.water_sweep?.toggleActive
+  );
+
   const tools = {};
   for (const ab of squad.abilities) {
     const ts = toolStates[ab.id];
@@ -1360,7 +1436,10 @@ export function projectSquadToolsAtWaypoint(squad, wpIndex) {
     const isActive = ts.activeLeft > 0.1 || ts.toggleActive;
     const isOnCooldown = ts.cooldownLeft > 0.1;
     const isOutOfAmmo = ts.ammo !== Infinity && ts.ammo <= 0;
-    const locked = squad.downed || isOnCooldown || isOutOfAmmo || (!isToggleTool && isActive);
+    const locked =
+      ab.id === 'water_stop'
+        ? squad.downed || !anyWaterOn
+        : squad.downed || isOnCooldown || isOutOfAmmo || (!isToggleTool && isActive);
 
     tools[ab.id] = {
       ...ts,
