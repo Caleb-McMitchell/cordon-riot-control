@@ -188,9 +188,9 @@ function resolveProjectileImpact(state, pr) {
       state.stats.civilianHarm += peacefulHit;
       state.publicOpinion = Math.max(0, state.publicOpinion - pen);
       addFloatingText(pr.targetX, pr.targetY - 14, `FLASHBANG ON PEACEFUL -${Math.round(pen)}% PR`, '#ef4444');
-      pushRadio('MEDIA', 'Criticism! Flashbang detonated inside peaceful demonstrators!', 'danger');
+      pushRadio('MEDIA', 'Criticism! Flashbang detonated amongst peaceful demonstrators!', 'danger');
     } else if (riotersHit > 0) {
-      addFloatingText(pr.targetX, pr.targetY - 14, `STUNNED ${riotersHit} HOSTILES`, '#fbbf24');
+      addFloatingText(pr.targetX, pr.targetY - 14, `STUNNED ${riotersHit} RIOTERS`, '#fbbf24');
     }
     return;
   }
@@ -220,7 +220,7 @@ function resolveProjectileImpact(state, pr) {
         size: 5 + Math.random() * 4,
       });
     }
-    pushRadio('ALERT', 'Molotov impact! Deploy Water Cannon to extinguish fire!', 'warn');
+    pushRadio('ALERT', 'Petrol bomb impact! Deploy Water Cannon to extinguish the fire!', 'warn');
     return;
   }
 
@@ -552,7 +552,7 @@ function updateCrowdAgents(state, dt) {
         state.stats.radicalized++;
         state.publicOpinion = Math.max(0, state.publicOpinion - 1.2);
         if (Math.random() < 0.35) {
-          addFloatingText(p.x, p.y - 10, 'RADICALIZED!', '#f97316');
+          addFloatingText(p.x, p.y - 10, 'RADICALISED!', '#f97316');
         }
       } else if (p.compliance >= 100 || p.panic >= 82) {
         p.state = CROWD_STATE.DISPERSING;
@@ -800,10 +800,10 @@ function updateCrowdAgents(state, dt) {
                 state.stats.radicalized++;
                 state.stats.civilianHarm++;
                 state.publicOpinion = Math.max(0, state.publicOpinion - 2.5);
-                addFloatingText(p.x, p.y - 12, 'RADICALIZED! -3% PR', '#f97316');
+                addFloatingText(p.x, p.y - 12, 'RADICALISED! -3% PR', '#f97316');
                 if (state.batonWarnCooldown <= 0) {
                   state.batonWarnCooldown = 4.5;
-                  pushRadio('MEDIA', 'Excessive baton force radicalized demonstrators into rioters!', 'danger');
+                  pushRadio('MEDIA', 'Excessive baton force radicalised demonstrators into rioters!', 'danger');
                 }
               }
             } else if (p.state === CROWD_STATE.INSTIGATOR) {

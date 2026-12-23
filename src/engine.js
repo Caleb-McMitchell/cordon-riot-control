@@ -1253,7 +1253,7 @@ export class GameEngine {
     ).length;
 
     if (s.publicOpinion <= 5) {
-      this.finishMission(false, 'Public opinion collapsed after excessive force on peaceful demonstrators.');
+      this.finishMission(false, 'Public opinion collapsed after excessive force against peaceful demonstrators.');
       return;
     }
 
@@ -1264,12 +1264,12 @@ export class GameEngine {
 
     const activeSquads = s.squads.filter((sq) => !sq.downed).length;
     if (activeSquads === 0 || s.stats.officersDowned >= Math.ceil(s.stats.totalOfficers * 0.5)) {
-      this.finishMission(false, 'Too many officers were incapacitated — command ordered a tactical withdrawal.');
+      this.finishMission(false, 'Too many officers were incapacitated — Command ordered a tactical withdrawal.');
       return;
     }
 
     if (dispersedPct >= s.mission.targetDispersedPct && remainingInstigators === 0) {
-      this.finishMission(true, 'The crowd was cleanly dispersed and all instigators were neutralized.');
+      this.finishMission(true, 'The crowd was cleanly dispersed and all instigators were neutralised.');
     }
   }
 

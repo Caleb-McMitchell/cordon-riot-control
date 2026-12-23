@@ -4,10 +4,10 @@ export const MISSION_CATALOG = [
   {
     id: 'boulevard',
     code: 'OP-01',
-    title: 'Boulevard Push',
+    title: 'City Hall Cordon',
     subtitle: 'Line & Echelon Fundamentals',
     description:
-      'A large protest on Grand Boulevard has turned volatile near City Hall. Hold the steps, funnel peaceful marchers down the North/South side exits using Echelon formations, and detain 2 embedded instigators.',
+      'A large protest along Royal Avenue has turned volatile outside City Hall. Hold the steps, funnel peaceful marchers down the north and south side streets using Echelon formations, and detain 2 embedded instigators.',
     tags: ['2× Shield', '1× Snatch', '64 Crowd', 'Side Exits'],
     mapId: 'boulevard',
     timeOfDay: 'day',
@@ -15,7 +15,7 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 45,
     wind: { x: 10, y: -4 },
     briefingTip:
-      'TIP: Use Echelon (E/R) to guide crowds toward the green side-street exits without trapping them. Avoid hitting peaceful blue protesters!',
+      'TIP: Use Echelon (E/R) to guide crowds towards the green side-street exits without trapping them. Avoid hitting peaceful blue protesters!',
     crowdConfig: {
       total: 64,
       rioterRatio: 0.24,
@@ -34,10 +34,10 @@ export const MISSION_CATALOG = [
   {
     id: 'plaza',
     code: 'OP-02',
-    title: 'Civic Plaza',
-    subtitle: 'Wedge Splits & Surgical Extraction',
+    title: 'Monument Square',
+    subtitle: 'Wedge Splits & Snatch Extraction',
     description:
-      'Demonstrators have occupied Monument Square. Four agitators hidden behind the front ranks are whipping the crowd into a riot. Slice into the square with a Wedge, stun pockets with Flashbangs, and extract all 4 instigators.',
+      'Demonstrators have occupied Monument Square outside the Law Courts. Four agitators hidden behind the front ranks are whipping the crowd into a riot. Push into the square with a Wedge, stun pockets with flashbangs, and extract all 4 instigators.',
     tags: ['2× Shield', '1× Snatch', '1× Gunner', 'Dusk Ops'],
     mapId: 'plaza',
     timeOfDay: 'dusk',
@@ -45,7 +45,7 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 45,
     wind: { x: 14, y: 8 },
     briefingTip:
-      'TIP: Switch a Shield Squad to Wedge (W) to split the crowd around the fountain, then Flashbang (G) near an Instigator and send Snatch 1 to arrest!',
+      'TIP: Switch a Shield Squad to Wedge (W) to split the crowd around the fountain, then use a Flashbang (G) near an Instigator and send Snatch 1 to arrest!',
     crowdConfig: {
       total: 84,
       rioterRatio: 0.3,
@@ -65,10 +65,10 @@ export const MISSION_CATALOG = [
   {
     id: 'embassy',
     code: 'OP-03',
-    title: 'Embassy Siege',
-    subtitle: 'Full-Spectrum Crowd Control',
+    title: 'Station Siege',
+    subtitle: 'Full-Spectrum Public Order',
     description:
-      'Violent rioters are converging on the Northern Embassy compound through main avenues and flanking alleys, hurling Molotovs. Deploy every specialized asset—including the Water Cannon—to extinguish fires, hold the gates, and disperse the mob.',
+      'Violent rioters are converging on the PSNI District Station along the main road and flanking entries, hurling petrol bombs. Deploy every specialised asset—including the Water Cannon—to extinguish fires, hold the gates, and disperse the crowd.',
     tags: ['2× Shield', '1× Snatch', '1× Gunner', '1× Water Cannon', 'Night Ops'],
     mapId: 'embassy',
     timeOfDay: 'night',
@@ -76,7 +76,7 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 40,
     wind: { x: -12, y: 9 },
     briefingTip:
-      'TIP: Keep Water Cannon 1 ready on the main avenue to extinguish Molotov fires and break violent surges while Shield squads plug the alleys.',
+      'TIP: Keep Water Cannon 1 ready on the main road to extinguish petrol bomb fires and break violent surges while Shield squads plug the side entries.',
     crowdConfig: {
       total: 100,
       rioterRatio: 0.42,
@@ -132,14 +132,14 @@ export function buildSandboxMission(cfg) {
     id: 'sandbox',
     code: 'SANDBOX',
     title: `Sandbox // ${baseMap.name}`,
-    subtitle: 'Custom Tactical Exercise',
-    description: 'Custom scenario configured for experimentation.',
+    subtitle: 'Custom Public Order Exercise',
+    description: 'Custom scenario configured for public order training.',
     mapId: cfg.mapId,
     timeOfDay: cfg.timeOfDay || refMission.timeOfDay || 'day',
     targetDispersedPct: 80,
     minPublicOpinion: 35,
     wind: { x: 10, y: 4 },
-    briefingTip: 'SANDBOX: Experiment freely with formations, tear gas drift, snatch raids, and crowd psychology.',
+    briefingTip: 'SANDBOX: Experiment freely with formations, CS gas drift, snatch extractions, and crowd psychology.',
     crowdConfig: {
       total: cfg.crowdTotal,
       rioterRatio: cfg.rioterRatio,
@@ -162,22 +162,22 @@ function createBoulevardMap() {
   const height = 860;
   const buildings = [
     // North blocks with a wide side street exit at x: 640..810 and x: 1120..1270
-    { x: 0, y: 0, w: 630, h: 190, label: 'MUNICIPAL ANNEX', roofType: 'slate' },
-    { x: 820, y: 0, w: 300, h: 190, label: 'COMMERCE BLDG', roofType: 'concrete' },
-    { x: 1270, y: 0, w: 170, h: 190, label: 'METRO BLOCK', roofType: 'slate' },
+    { x: 0, y: 0, w: 630, h: 190, label: 'COUNCIL ANNEXE', roofType: 'slate' },
+    { x: 820, y: 0, w: 300, h: 190, label: 'COMMERCE HOUSE', roofType: 'concrete' },
+    { x: 1270, y: 0, w: 170, h: 190, label: 'LINEN HALL', roofType: 'slate' },
     // South blocks with side street exits
-    { x: 0, y: 670, w: 570, h: 190, label: 'CIVIC LIBRARY', roofType: 'concrete' },
-    { x: 760, y: 670, w: 380, h: 190, label: 'GALLERY HALL', roofType: 'slate' },
-    { x: 1290, y: 670, w: 150, h: 190, label: 'OFFICE TOWER', roofType: 'concrete' },
+    { x: 0, y: 670, w: 570, h: 190, label: 'CENTRAL LIBRARY', roofType: 'concrete' },
+    { x: 760, y: 670, w: 380, h: 190, label: 'ULSTER HALL', roofType: 'slate' },
+    { x: 1290, y: 670, w: 150, h: 190, label: 'VICTORIA CHAMBERS', roofType: 'concrete' },
     // City Hall facade on far West
     { x: 0, y: 190, w: 96, h: 480, label: 'CITY HALL', roofType: 'civic' },
   ];
 
   const props = [
-    // Median planters along the boulevard
+    // Central reservation planters along the road
     { type: 'planter', x: 520, y: 416, w: 86, h: 28 },
     { type: 'planter', x: 930, y: 416, w: 96, h: 28 },
-    // Parked patrol / civilian vehicles on curb
+    // Parked PSNI patrol & civilian vehicles by the kerb
     { type: 'car', x: 250, y: 230, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
     { type: 'car', x: 250, y: 604, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
     { type: 'car', x: 1030, y: 235, w: 52, h: 25, angle: 0.08, color: '#475569' },
@@ -242,7 +242,7 @@ function createBoulevardMap() {
 
   return finalizeMap({
     id: 'boulevard',
-    name: 'Grand Boulevard',
+    name: 'Royal Avenue',
     width,
     height,
     buildings,
@@ -262,24 +262,24 @@ function createPlazaMap() {
   const width = 1440;
   const height = 860;
   const buildings = [
-    // Four massive corner urban blocks framing an open central plaza
+    // Four corner urban blocks framing an open central square
     { x: 0, y: 0, w: 440, h: 205, label: 'NORTH-WEST ARCADE', roofType: 'slate' },
     { x: 960, y: 0, w: 480, h: 205, label: 'CONCERT HALL', roofType: 'concrete' },
     { x: 0, y: 655, w: 440, h: 205, label: 'EXCHANGE HOUSE', roofType: 'concrete' },
-    { x: 960, y: 655, w: 480, h: 205, label: 'METRO TOWER', roofType: 'slate' },
-    // West police staging courthouse facade
-    { x: 0, y: 205, w: 72, h: 450, label: 'COURTHOUSE', roofType: 'civic' },
+    { x: 960, y: 655, w: 480, h: 205, label: 'RIVERSIDE HOUSE', roofType: 'slate' },
+    // West Law Courts facade
+    { x: 0, y: 205, w: 72, h: 450, label: 'LAW COURTS', roofType: 'civic' },
   ];
 
   const props = [
     // Central octagonal monument / fountain
     { type: 'fountain', x: 700, y: 430, r: 58 },
-    // Corner plaza stone planters
+    // Corner square stone planters
     { type: 'planter', x: 470, y: 235, w: 76, h: 26 },
     { type: 'planter', x: 855, y: 235, w: 76, h: 26 },
     { type: 'planter', x: 470, y: 598, w: 76, h: 26 },
     { type: 'planter', x: 855, y: 598, w: 76, h: 26 },
-    // Police vans staged West
+    // PSNI vehicles staged West
     { type: 'car', x: 165, y: 255, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
     { type: 'car', x: 165, y: 585, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
   ];
@@ -303,13 +303,13 @@ function createPlazaMap() {
   ];
 
   const protectedZones = [
-    { x: 74, y: 245, w: 80, h: 370, label: 'COURTHOUSE FRONT' },
+    { x: 74, y: 245, w: 80, h: 370, label: 'LAW COURTS FRONT' },
   ];
 
   const exits = [
-    { id: 'north', x: 450, y: 0, w: 500, h: 44, dirX: 0, dirY: -1, label: 'NORTH AVE EXIT' },
-    { id: 'south', x: 450, y: 816, w: 500, h: 44, dirX: 0, dirY: 1, label: 'SOUTH AVE EXIT' },
-    { id: 'east', x: 1394, y: 215, w: 46, h: 430, dirX: 1, dirY: 0, label: 'EAST BLVD EXIT' },
+    { id: 'north', x: 450, y: 0, w: 500, h: 44, dirX: 0, dirY: -1, label: 'NORTH ST EXIT' },
+    { id: 'south', x: 450, y: 816, w: 500, h: 44, dirX: 0, dirY: 1, label: 'SOUTH ST EXIT' },
+    { id: 'east', x: 1394, y: 215, w: 46, h: 430, dirX: 1, dirY: 0, label: 'EAST RD EXIT' },
   ];
 
   const sandboxSpawns = [
@@ -335,7 +335,7 @@ function createPlazaMap() {
 
   return finalizeMap({
     id: 'plaza',
-    name: 'Civic Monument Plaza',
+    name: 'Monument Square',
     width,
     height,
     buildings,
@@ -355,18 +355,18 @@ function createEmbassyMap() {
   const width = 1440;
   const height = 860;
   const buildings = [
-    // Embassy Compound on North-East / North-Center
-    { x: 540, y: 0, w: 640, h: 120, label: 'EMBASSY CHANCERY', roofType: 'civic' },
-    // Compound perimeter walls with main gate & east alley gap
+    // PSNI District Station Compound on North-East / North-Centre
+    { x: 540, y: 0, w: 640, h: 120, label: 'PSNI DISTRICT HQ', roofType: 'civic' },
+    // Compound perimeter walls with main gate & east entry gap
     { x: 495, y: 0, w: 45, h: 300, label: 'WEST WALL', roofType: 'wall' },
-    { x: 1180, y: 0, w: 260, h: 300, label: 'CONSULATE ANNEX', roofType: 'slate' },
-    // West city block creating a narrow flank alley
-    { x: 0, y: 0, w: 365, h: 330, label: 'HOTEL DIPLOMAT', roofType: 'concrete' },
-    // Center island block splitting the southern avenue into main avenue + east alley
-    { x: 840, y: 340, w: 145, h: 130, label: 'BANK KIOSK', roofType: 'slate' },
-    // South-West & South-East blocks framing escape streets
-    { x: 0, y: 745, w: 350, h: 115, label: 'TRANSIT HUB', roofType: 'concrete' },
-    { x: 1170, y: 745, w: 270, h: 115, label: 'COMMERCIAL ROW', roofType: 'slate' },
+    { x: 1180, y: 0, w: 260, h: 300, label: 'STATION ANNEXE', roofType: 'slate' },
+    // West building creating a narrow flank entry
+    { x: 0, y: 0, w: 365, h: 330, label: 'VICTORIA HOTEL', roofType: 'concrete' },
+    // Centre island building splitting the southern road into main approach + east entry
+    { x: 840, y: 340, w: 145, h: 130, label: 'CORNER SHOP', roofType: 'slate' },
+    // South-West & South-East buildings framing escape roads
+    { x: 0, y: 745, w: 350, h: 115, label: 'BUS STATION', roofType: 'concrete' },
+    { x: 1170, y: 745, w: 270, h: 115, label: 'TERRACE ROW', roofType: 'slate' },
   ];
 
   const props = [
@@ -395,14 +395,14 @@ function createEmbassyMap() {
   ];
 
   const protectedZones = [
-    { x: 545, y: 124, w: 630, h: 148, label: 'EMBASSY COURTYARD' },
+    { x: 545, y: 124, w: 630, h: 148, label: 'STATION COURTYARD' },
   ];
 
   const exits = [
     { id: 'west_main', x: 0, y: 360, w: 46, h: 380, dirX: -1, dirY: 0, label: 'WEST EXIT' },
-    { id: 'south_main', x: 360, y: 816, w: 800, h: 44, dirX: 0, dirY: 1, label: 'SOUTH BLVD EXIT' },
+    { id: 'south_main', x: 360, y: 816, w: 800, h: 44, dirX: 0, dirY: 1, label: 'SOUTH RD EXIT' },
     { id: 'east_main', x: 1394, y: 310, w: 46, h: 430, dirX: 1, dirY: 0, label: 'EAST EXIT' },
-    { id: 'nw_alley', x: 370, y: 0, w: 120, h: 40, dirX: 0, dirY: -1, label: 'ALLEY EXIT' },
+    { id: 'nw_alley', x: 370, y: 0, w: 120, h: 40, dirX: 0, dirY: -1, label: 'NORTH ENTRY' },
   ];
 
   const sandboxSpawns = [
@@ -428,7 +428,7 @@ function createEmbassyMap() {
 
   return finalizeMap({
     id: 'embassy',
-    name: 'Embassy District',
+    name: 'Station Quarter',
     width,
     height,
     buildings,

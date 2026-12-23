@@ -775,7 +775,7 @@ function updateSnatchArrest(state, squad, aliveMembers, dt) {
       state.stats.civilianHarm++;
       state.publicOpinion = Math.max(0, state.publicOpinion - 7);
       addFloatingText(candidate.x, candidate.y - 12, 'WRONGFUL ARREST -7% PR', '#ef4444');
-      pushRadio('COMMAND', 'Watch it! Snatch team detained a peaceful demonstrator!', 'danger');
+      pushRadio('COMMAND', 'Careful! Snatch squad detained a peaceful demonstrator!', 'danger');
     }
   }
 }
@@ -827,7 +827,7 @@ function updateWaterCannonStream(state, squad, truck, dt) {
   const endX = truck.x + Math.cos(aimAngle) * streamLen;
   const endY = truck.y + Math.sin(aimAngle) * streamLen;
 
-  // Extinguish Molotov fires along the active stream
+  // Extinguish petrol bomb fires along the active stream
   for (let i = fires.length - 1; i >= 0; i--) {
     const f = fires[i];
     const proj = pointToSegmentProjection(f.x, f.y, truck.x, truck.y, endX, endY);
@@ -837,7 +837,7 @@ function updateWaterCannonStream(state, squad, truck, dt) {
         fires.splice(i, 1);
         state.publicOpinion = Math.min(100, state.publicOpinion + 1.5);
         addFloatingText(f.x, f.y - 10, 'FIRE EXTINGUISHED', '#38bdf8');
-        pushRadio(squad.callsign, 'Molotov fire extinguished on the avenue.', 'good');
+        pushRadio(squad.callsign, 'Petrol bomb fire extinguished on the road.', 'good');
         audio.playExtinguish();
       }
     }
@@ -936,7 +936,7 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
     state.addFloatingText(squad.x, squad.y - 16, 'BATON CHARGE!', '#f59e0b');
     state.pushRadio(
       squad.callsign,
-      'Shields aside — batons out! Watch for peaceful protesters!',
+      'Shields aside — batons out! Watch out for peaceful protesters!',
       'warn'
     );
     return true;

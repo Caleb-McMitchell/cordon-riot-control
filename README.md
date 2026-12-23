@@ -1,20 +1,20 @@
-# CORDON — Top-Down Tactical Riot Control
+# CORDON — PSNI Tactical Public Order
 
-A top-down, real-time-with-pause HTML5 tactical riot control game combining **Door Kickers**-style drawn paths and formation facing with crowd psychology and containment tactics.
+A top-down, real-time-with-pause HTML5 tactical public order game set in Northern Ireland, combining **Door Kickers**-style drawn paths and formation facing with crowd psychology and containment tactics.
 
 ## Features
 - **Door Kickers-Style Squad Controls**: Draw smooth custom movement paths (`Left-Drag`) with automatic A* obstacle routing around buildings/props, Prison Architect-style stuck-officer recovery, right-click waypoint & unit order menus (with real-time keyboard shortcuts), position & rotate formation facing (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
-- **4 Specialized Squad Types**:
-  - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defense while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to scare off blue/yellow protesters and force orange rioters to step back and halt melee attacks).
+- **4 Specialised PSNI Squad Types**:
+  - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defence while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to drive back blue/yellow protesters and force orange rioters to step back and halt melee attacks).
   - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
   - **Gunner Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
-  - **Water Cannon**: Extended-range focused **Pulse** (`F`) to knock back surges & extinguish distant Molotov fires, plus **Sweep** (`G`) to oscillate back and forth across a wide arc and deter crowds from crossing.
-- **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly toward green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
-- **3 Operations + Sandbox Mode**:
-  - `OP-01` **Boulevard Push** (Overcast Afternoon)
-  - `OP-02` **Civic Plaza** (Golden Dusk)
-  - `OP-03` **Embassy Siege** (Night Ops with streetlamp pools, cruiser strobes, and headlights)
-  - **Sandbox Mode** with customizable map, time of day, crowd size, rioter ratio, instigators, and squad roster.
+  - **Water Cannon**: Extended-range concentrated **Pulse** (`F`) to drive back surges & extinguish distant petrol bomb fires, plus **Sweep** (`G`) to oscillate from side to side across a wide arc and deter crowds from crossing.
+- **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly towards green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
+- **3 Northern Ireland Operations + Sandbox Mode**:
+  - `OP-01` **City Hall Cordon** (`Royal Avenue` — Overcast Afternoon)
+  - `OP-02` **Monument Square** (`Law Courts` — Golden Dusk)
+  - `OP-03` **Station Siege** (`Station Quarter` — Night Ops with streetlamp pools, patrol vehicle blue lights, and headlights)
+  - **Sandbox Mode** with customisable map, time of day, crowd size, rioter ratio, instigators, and squad roster.
 - **Dynamic Procedural Audio**: Web Audio API soundscape with escalation-reactive crowd murmur, distant sirens, water cannon roar, crackling fires, and layered tactical SFX.
 
 ## Running Locally
@@ -36,7 +36,7 @@ node scripts/build-standalone.mjs
 This generates `dist/cordon-standalone.html`, which is also published as a downloadable asset on the repository's **GitHub Releases** page.
 
 ## Controls
-- **Select Squad**: Left-click squad or `1`–`5` (double-click card or double-tap `1`–`5` to focus camera)
+- **Select Squad**: Left-click squad or `1`–`5` (double-click card or double-tap `1`–`5` to centre camera)
 - **Draw / Continue Smooth Path**: Left-click or drag on the map to extend the selected squad's existing plan (strictly routes around buildings & obstacles, never through them; drag directly off a squad to start fresh)
 - **Waypoint & Unit Orders (Door Kickers Style)**: Right-click directly on any **unit** (even without a path) or anywhere along a **drawn path** to set **Formation** (with symbols), **Tactical Tool** (including aiming ranged tools like Tear Gas / Sweep from that point), **Go-Code hold (`A`/`B`/`C`)**, **Timed Pause (`2s`–`10s`)**, **Facing Direction**, or **Reset Path Here** to trim & re-plan the ending — using clicks or the same real-time hotkeys (`Q`–`T`, `F`–`H`, `Z`/`X`/`V`, `Esc`)
 - **Quick Facing**: Right-click & drag on a unit, path, or open ground (or `Shift + Left-Drag`)
@@ -44,4 +44,4 @@ This generates `dist/cordon-standalone.html`, which is also published as a downl
 - **Shield Formations**: `Q` Line · `W` Wedge · `E` Echelon-L · `R` Echelon-R · `T` Box
 - **Tactical Tools**: `F` / `G` / `H` (Left-click target when targeted; Right-click or `Esc` to cancel)
 - **Pause / Execute**: `Space` · **Game Speed (`0.5×` – `2.0×`)**: Top-right speed slider (or `Tab` to cycle presets) · **Restart**: `Backspace`
-- **Camera**: Arrow keys / Middle-drag to pan · Mouse wheel to zoom toward cursor · `C` to reset view
+- **Camera**: Arrow keys / Middle-drag to pan · Mouse wheel to zoom towards cursor · `C` to reset view

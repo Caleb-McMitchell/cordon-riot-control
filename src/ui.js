@@ -275,7 +275,7 @@ export class TacticalUI {
         <span class="mission-stars">⚙</span>
       </div>
       <h3>Sandbox Mode</h3>
-      <p>Choose any urban map, customize crowd size, rioter ratio, instigator count, and assemble your exact riot control task force.</p>
+      <p>Choose any Northern Ireland map, customise crowd size, rioter ratio, instigator count, and assemble your PSNI public order deployment.</p>
       <div class="mission-tags">
         <span class="mission-tag">Any Map</span>
         <span class="mission-tag">40–140 Crowd</span>
@@ -311,7 +311,7 @@ export class TacticalUI {
       btn.className = 'squad-card';
       btn.id = `squad-card-${sq.index}`;
       btn.dataset.squadId = sq.id;
-      btn.title = `${sq.callsign} — Click to select, Double-click to center camera`;
+      btn.title = `${sq.callsign} — Click to select, Double-click to centre camera`;
       btn.innerHTML = `
         <div class="squad-card-top">
           <div class="squad-name-wrap">
@@ -437,7 +437,7 @@ export class TacticalUI {
       </li>
       <li class="obj-item ${instDone ? 'done' : ''}">
         <span class="obj-check">${instDone ? '✓' : '○'}</span>
-        <span>Neutralize all instigators (${detainedInst}/${state.stats.instigatorsTotal})</span>
+        <span>Neutralise all instigators (${detainedInst}/${state.stats.instigatorsTotal})</span>
       </li>
       <li class="obj-item ${breachWarn ? 'warn' : ''}">
         <span class="obj-check">${breachWarn ? '!' : '○'}</span>
@@ -896,7 +896,7 @@ export class TacticalUI {
       <div class="stat-row"><span>Crowd Dispersed</span><strong>${state.stats.dispersed}</strong></div>
       <div class="stat-row"><span>Instigators Detained</span><strong>${state.stats.instigatorsArrested}/${state.stats.instigatorsTotal}</strong></div>
       <div class="stat-row"><span>Officers Downed</span><strong>${state.stats.officersDowned}</strong></div>
-      <div class="stat-row"><span>Civilian Harm Incidents</span><strong>${state.stats.civilianHarm}</strong></div>
+      <div class="stat-row"><span>Public Harm Incidents</span><strong>${state.stats.civilianHarm}</strong></div>
     `;
 
     const idx = MISSION_CATALOG.findIndex((m) => m.id === state.mission.id);
