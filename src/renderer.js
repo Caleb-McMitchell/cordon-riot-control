@@ -554,12 +554,18 @@ export class TacticalRenderer {
             ctx.stroke();
             ctx.setLineDash([]);
 
-            if (ab?.id === 'water_sweep') {
+            if (ab?.id === 'water_sweep' || ab?.id === 'baton_rounds') {
+              const isBaton = ab.id === 'baton_rounds';
               const ang = Math.atan2(t.y - wp.y, t.x - wp.x);
-              const len = Math.min(ab.range || 300, Math.max(125, Math.hypot(t.x - wp.x, t.y - wp.y)));
-              const halfArc = ab.sweepHalfAngle || 0.62;
-              ctx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.12)' : 'rgba(56, 189, 248, 0.04)';
-              ctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.6)' : 'rgba(56, 189, 248, 0.25)';
+              const minLen = isBaton ? 105 : 125;
+              const len = Math.min(ab.range || 300, Math.max(minLen, Math.hypot(t.x - wp.x, t.y - wp.y)));
+              const halfArc = isBaton ? (ab.arcHalfAngle || 0.45) : (ab.sweepHalfAngle || 0.62);
+              ctx.fillStyle = isBaton
+                ? (isSel ? 'rgba(245, 158, 11, 0.14)' : 'rgba(245, 158, 11, 0.05)')
+                : (isSel ? 'rgba(56, 189, 248, 0.12)' : 'rgba(56, 189, 248, 0.04)');
+              ctx.strokeStyle = isBaton
+                ? (isSel ? 'rgba(245, 158, 11, 0.72)' : 'rgba(245, 158, 11, 0.3)')
+                : (isSel ? 'rgba(56, 189, 248, 0.6)' : 'rgba(56, 189, 248, 0.25)');
               ctx.beginPath();
               ctx.moveTo(wp.x, wp.y);
               ctx.arc(wp.x, wp.y, len, ang - halfArc, ang + halfArc);
@@ -1073,6 +1079,38 @@ export class TacticalRenderer {
     for (const sq of squads) {
       const isSel = sq.id === selectedSquadId;
       const formDef = FORMATIONS[sq.formation] || FORMATIONS.line;
+
+      // Active Gunner Baton Rounds arc-of-fire sector overlay
+      if (!sq.downed && sq.batonArcActive && sq.batonArcRange > 0) {
+        const ang = sq.batonArcCenterAngle;
+        const halfArc = sq.batonArcHalfAngle || 0.45;
+        const len = sq.batonArcRange;
+        ctx.save();
+        ctx.fillStyle = isSel ? 'rgba(245, 158, 11, 0.13)' : 'rgba(245, 158, 11, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(sq.x, sq.y);
+        ctx.arc(sq.x, sq.y, len, ang - halfArc, ang + halfArc);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = isSel ? 'rgba(251, 191, 36, 0.62)' : 'rgba(251, 191, 36, 0.36)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(sq.x, sq.y);
+        ctx.arc(sq.x, sq.y, len, ang - halfArc, ang + halfArc);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(sq.x, sq.y);
+        ctx.lineTo(sq.x + Math.cos(ang) * len, sq.y + Math.sin(ang) * len);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
 
       for (const m of sq.members) {
         if (m.downed) {
@@ -1625,7 +1663,20 @@ export class TacticalRenderer {
 
       ctx.save();
       ctx.translate(pr.x, pr.y - lift * 0.65);
-      if (pr.type === 'tear_gas') {
+      if (pr.type === 'baton_round') {
+        const ang = Math.atan2(pr.targetY - pr.startY, pr.targetX - pr.startX);
+        ctx.rotate(ang);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.lineTo(-2, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-3.5, -1.8, 7, 3.6);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-3.5, -1.8, 2.2, 3.6);
+      } else if (pr.type === 'tear_gas') {
         ctx.fillStyle = '#cbd5e1';
         ctx.fillRect(-4, -2.5, 8, 5);
         ctx.fillStyle = '#10b981';
@@ -1802,13 +1853,15 @@ export class TacticalRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    if (ab.id === 'water_sweep') {
+    if (ab.id === 'water_sweep' || ab.id === 'baton_rounds') {
+      const isBaton = ab.id === 'baton_rounds';
       const ang = Math.atan2(ty - originY, tx - originX);
-      const len = Math.min(maxR, Math.max(125, Math.hypot(tx - originX, ty - originY)));
-      const halfArc = ab.sweepHalfAngle || 0.62;
+      const minLen = isBaton ? 105 : 125;
+      const len = Math.min(maxR, Math.max(minLen, Math.hypot(tx - originX, ty - originY)));
+      const halfArc = isBaton ? (ab.arcHalfAngle || 0.45) : (ab.sweepHalfAngle || 0.62);
 
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = isBaton ? 'rgba(245, 158, 11, 0.17)' : 'rgba(56, 189, 248, 0.16)';
+      ctx.strokeStyle = isBaton ? '#fbbf24' : '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(originX, originY);
@@ -1817,7 +1870,7 @@ export class TacticalRenderer {
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.7)';
+      ctx.strokeStyle = isBaton ? 'rgba(253, 224, 71, 0.72)' : 'rgba(186, 230, 253, 0.7)';
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
       ctx.moveTo(originX, originY);

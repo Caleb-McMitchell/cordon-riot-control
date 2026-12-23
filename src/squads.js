@@ -7,7 +7,7 @@ import {
   GO_CODES,
   getFormationSlots,
 } from './constants.js';
-import { resolveMapCollision, isSegmentClear, findNavPath } from './maps.js';
+import { resolveMapCollision, isSegmentClear, findNavPath, hasLineOfSight } from './maps.js';
 
 export function normalizeAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
@@ -124,6 +124,14 @@ export function createSquads(mission) {
       waterSweepPhase: 0,
       waterSweepHalfAngle: 0.62,
       waterStreamLen: 0,
+      // Gunner active baton rounds arc of fire
+      batonArcActive: false,
+      batonArcTarget: null,
+      batonArcCenterAngle: spec.angle,
+      batonArcHalfAngle: 0.45,
+      batonArcRange: 0,
+      batonFireTimer: 0,
+      batonShooterIdx: 0,
       // Shield stance active states
       bracing: false,
       batonCharging: false,
@@ -312,6 +320,7 @@ export function updateSquads(state, dt) {
     if (aliveMembers.length === 0) {
       squad.downed = true;
       squad.waterActive = false;
+      squad.batonArcActive = false;
       squad.waitingGoCode = null;
       squad.pauseHoldLeft = 0;
       continue;
@@ -371,6 +380,7 @@ export function updateSquads(state, dt) {
     if (squad.batonCharging) speed *= 1.26;
     if (squad.demonstrating) speed = 0;
     if (squad.waterActive) speed *= 0.45;
+    if (squad.batonArcActive) speed *= 0.55;
 
     squad.pauseHoldLeft = 0;
 
@@ -651,6 +661,11 @@ export function updateSquads(state, dt) {
     if (squad.type === 'water_cannon' && squad.waterActive && squad.waterTarget) {
       updateWaterCannonStream(state, squad, aliveMembers[0], dt);
     }
+
+    // Gunner active Baton Rounds arc of fire
+    if (squad.type === 'grenadier' && squad.batonArcActive) {
+      updateGunnerBatonRounds(state, squad, aliveMembers, dt);
+    }
   }
 }
 
@@ -889,6 +904,120 @@ function updateWaterCannonStream(state, squad, truck, dt) {
   }
 }
 
+function updateGunnerBatonRounds(state, squad, aliveMembers, dt) {
+  const ab = getAbility(squad, 'baton_rounds');
+  if (!ab || ab.ammo <= 0) {
+    squad.batonArcActive = false;
+    squad.batonArcTarget = null;
+    squad.batonArcRange = 0;
+    return;
+  }
+
+  const { crowd, map, projectiles, particles, audio, pushRadio } = state;
+  const centerAng = squad.batonArcCenterAngle;
+  const halfArc = squad.batonArcHalfAngle || 0.45;
+  const maxRange = squad.batonArcRange || ab.range || 320;
+
+  // Gently face gunners towards the selected arc of fire
+  squad.angle = lerpAngle(squad.angle, centerAng, Math.min(1, dt * 4.5));
+  if (squad.path.length === 0) {
+    for (const m of aliveMembers) {
+      m.angle = lerpAngle(m.angle, centerAng, Math.min(1, dt * 5.2));
+    }
+  }
+
+  squad.batonFireTimer -= dt;
+  if (squad.batonFireTimer > 0) return;
+
+  // Avoid double-firing at someone who already has a baton round inbound
+  const inboundIds = new Set();
+  for (let i = 0; i < projectiles.length; i++) {
+    const pr = projectiles[i];
+    if (pr.type === 'baton_round' && pr.targetCrowdId !== undefined && pr.targetCrowdId !== null) {
+      inboundIds.add(pr.targetCrowdId);
+    }
+  }
+
+  const shooter = aliveMembers[squad.batonShooterIdx % aliveMembers.length];
+  let bestTarget = null;
+  let bestScore = Infinity;
+
+  for (let i = 0; i < crowd.length; i++) {
+    const p = crowd[i];
+    if (!p.active || p.state === CROWD_STATE.ARRESTED || p.state === CROWD_STATE.DISPERSING) continue;
+    if (p.state === CROWD_STATE.INSTIGATOR && p.stunTimer > 1.5) continue;
+    if (inboundIds.has(p.id)) continue;
+
+    const dx = p.x - squad.x;
+    const dy = p.y - squad.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 18 || dist > maxRange) continue;
+
+    const ang = Math.atan2(dy, dx);
+    if (Math.abs(normalizeAngle(ang - centerAng)) > halfArc) continue;
+    if (!hasLineOfSight(map, shooter.x, shooter.y, p.x, p.y)) continue;
+
+    if (dist < bestScore) {
+      bestScore = dist;
+      bestTarget = p;
+    }
+  }
+
+  if (!bestTarget) {
+    squad.batonFireTimer = 0.14;
+    return;
+  }
+
+  squad.batonShooterIdx = (squad.batonShooterIdx + 1) % Math.max(1, aliveMembers.length);
+  const shotAng = Math.atan2(bestTarget.y - shooter.y, bestTarget.x - shooter.x);
+  shooter.angle = shotAng;
+
+  const shotDist = Math.hypot(bestTarget.x - shooter.x, bestTarget.y - shooter.y);
+  ab.ammo = Math.max(0, ab.ammo - 1);
+
+  projectiles.push({
+    type: 'baton_round',
+    fromPolice: true,
+    x: shooter.x,
+    y: shooter.y,
+    startX: shooter.x,
+    startY: shooter.y,
+    targetX: bestTarget.x,
+    targetY: bestTarget.y,
+    targetCrowdId: bestTarget.id,
+    t: 0,
+    duration: Math.max(0.14, Math.min(0.42, shotDist / 640)),
+  });
+
+  // Crisp muzzle smoke puff
+  for (let k = 0; k < 3; k++) {
+    const spread = (Math.random() - 0.5) * 0.45;
+    const spd = 28 + Math.random() * 34;
+    particles.push({
+      type: 'smoke',
+      x: shooter.x + Math.cos(shotAng) * 10,
+      y: shooter.y + Math.sin(shotAng) * 10,
+      vx: Math.cos(shotAng + spread) * spd,
+      vy: Math.sin(shotAng + spread) * spd,
+      life: 0.24,
+      maxLife: 0.24,
+      size: 3.2,
+    });
+  }
+
+  audio.playBatonRound?.();
+
+  // Cadence scales with alive gunners (~0.70s for 3 gunners, ~1.05s for 2, ~1.4s for 1)
+  squad.batonFireTimer = Math.max(0.48, 0.95 / Math.max(0.68, aliveMembers.length * 0.45));
+
+  if (ab.ammo <= 0) {
+    squad.batonArcActive = false;
+    squad.batonArcTarget = null;
+    squad.batonArcRange = 0;
+    pushRadio(squad.callsign, 'Baton rounds expended — ceasing fire.', 'info');
+  }
+}
+
 export function pointToSegmentProjection(px, py, ax, ay, bx, by) {
   const abx = bx - ax;
   const aby = by - ay;
@@ -901,11 +1030,50 @@ export function pointToSegmentProjection(px, py, ax, ay, bx, by) {
 
 export function triggerSquadAbility(state, squad, abilityId, targetPos = null, fromWaypoint = false) {
   const ab = getAbility(squad, abilityId);
+  if (!ab) return false;
+
+  // Allow immediate cease-fire toggle-off even while on brief cooldown
+  if (abilityId === 'baton_rounds' && !targetPos) {
+    squad.batonArcActive = false;
+    squad.batonArcTarget = null;
+    squad.batonArcRange = 0;
+    return true;
+  }
+  if ((abilityId === 'water_pulse' || abilityId === 'water_sweep') && !targetPos) {
+    squad.waterActive = false;
+    squad.waterMode = null;
+    squad.waterTarget = null;
+    squad.waterStreamLen = 0;
+    return true;
+  }
+
   if (!canUseAbility(squad, ab)) return false;
 
   const alive = squad.members.filter((m) => !m.downed);
   if (alive.length === 0) return false;
   const origin = alive[0];
+
+  if (abilityId === 'baton_rounds' && targetPos) {
+    const centerAng = Math.atan2(targetPos.y - squad.y, targetPos.x - squad.x);
+    const maxR = ab.range || 320;
+    const len = Math.min(maxR, Math.max(105, Math.hypot(targetPos.x - squad.x, targetPos.y - squad.y)));
+    squad.batonArcActive = true;
+    squad.batonArcTarget = { x: targetPos.x, y: targetPos.y };
+    squad.batonArcCenterAngle = centerAng;
+    squad.batonArcHalfAngle = ab.arcHalfAngle || 0.45;
+    squad.batonArcRange = len;
+    squad.batonFireTimer = 0.08;
+    squad.targetAngle = centerAng;
+    ab.cooldownLeft = 0.5;
+    state.audio.playRadioConfirm?.();
+    state.addFloatingText(squad.x, squad.y - 18, 'BATON ROUNDS ARC', '#fbbf24');
+    state.pushRadio(
+      squad.callsign,
+      'Baton rounds arc of fire set — engaging targets in sector.',
+      'warn'
+    );
+    return true;
+  }
 
   if (abilityId === 'brace') {
     const batonAb = getAbility(squad, 'baton_charge');

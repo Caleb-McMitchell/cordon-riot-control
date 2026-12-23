@@ -613,6 +613,7 @@ export class TacticalUI {
           stText = sq.waterMode === 'sweep' ? 'SWEEP' : 'PULSE';
           stCls = 'active';
         }
+        else if (sq.batonArcActive) { stText = 'ROUNDS'; stCls = 'baton'; }
         else if (sq.demonstrating) { stText = 'DRUM'; stCls = 'drum'; }
         else if (sq.batonCharging) { stText = 'BATON'; stCls = 'baton'; }
         else if (sq.bracing) { stText = 'CORDON'; stCls = 'surge'; }
@@ -970,17 +971,18 @@ export class TacticalUI {
       btn.title = ab.desc;
       const ready = canUseAbility(sel, ab);
       const isArmed = interaction.activeAbility === ab.id;
-      const isSpraying =
+      const isActiveToggle =
         (ab.id === 'water_pulse' && sel.waterActive && sel.waterMode === 'pulse') ||
-        (ab.id === 'water_sweep' && sel.waterActive && sel.waterMode === 'sweep');
+        (ab.id === 'water_sweep' && sel.waterActive && sel.waterMode === 'sweep') ||
+        (ab.id === 'baton_rounds' && sel.batonArcActive);
 
-      btn.disabled = !ready && !isSpraying;
+      btn.disabled = !ready && !isActiveToggle;
       btn.classList.toggle('armed', isArmed);
-      btn.classList.toggle('active', isSpraying || ab.activeLeft > 0);
+      btn.classList.toggle('active', isActiveToggle || ab.activeLeft > 0);
 
       let meta = '';
       if (ab.cooldownLeft > 0.1) meta = `${ab.cooldownLeft.toFixed(1)}s`;
-      else if (isSpraying) meta = 'ACTIVE';
+      else if (isActiveToggle) meta = ab.ammo !== Infinity ? `ON · ×${ab.ammo}` : 'ACTIVE';
       else if (ab.ammo !== Infinity) meta = `×${ab.ammo}`;
       else meta = 'READY';
 

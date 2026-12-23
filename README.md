@@ -8,7 +8,7 @@ A top-down, real-time-with-pause HTML5 tactical public order game inspired by **
 - **4 Specialised Police Support Unit Types**:
   - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defence while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to drive back blue/yellow protesters and force orange rioters to step back and halt melee attacks).
   - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
-  - **Gunner Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
+  - **Gunner Team**: Arc-of-fire **Baton Rounds** (`F` — routs radicalised rioters and stuns instigators, but radicalises peaceful/agitated protesters and costs Public Opinion), wind-drifting **CS Tear Gas** (`G`), and **Flashbangs** (`H`).
   - **Water Cannon**: Extended-range concentrated **Pulse** (`F`) to drive back surges & extinguish distant petrol bomb fires, plus **Sweep** (`G`) to oscillate from side to side across a wide arc and deter crowds from crossing.
 - **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly towards green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
 - **3 Operations + Sandbox Mode**:

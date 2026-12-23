@@ -331,6 +331,13 @@ export class TacticalAudio {
     this.playNoise(0.14, 520, 'lowpass', 0.11);
   }
 
+  playBatonRound() {
+    this.unlock();
+    // Crisp 37mm baton launcher pop-thump
+    this.playTone(230, 74, 0.11, 'triangle', 0.13);
+    this.playNoise(0.085, 920, 'bandpass', 0.11, 1.4);
+  }
+
   playGasPop() {
     this.playTone(280, 115, 0.11, 'triangle', 0.08);
     this.playNoise(0.75, 2400, 'highpass', 0.08);

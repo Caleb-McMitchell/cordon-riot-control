@@ -155,9 +155,21 @@ export const SQUAD_TYPES = {
     defaultFormation: 'line',
     abilities: [
       {
+        id: 'baton_rounds',
+        name: 'Baton Rounds',
+        key: 'F',
+        glyph: '✛',
+        targeted: true,
+        range: 320,
+        arcHalfAngle: 0.45,
+        cooldown: 1.0,
+        maxAmmo: 18,
+        desc: 'Select an arc of fire for baton rounds — routs radicalised rioters and stuns instigators, but radicalises peaceful/agitated protesters and costs Public Opinion. Click again to cease fire.',
+      },
+      {
         id: 'tear_gas',
         name: 'Tear Gas',
-        key: 'F',
+        key: 'G',
         glyph: '☁',
         targeted: true,
         range: 340,
@@ -169,7 +181,7 @@ export const SQUAD_TYPES = {
       {
         id: 'flashbang',
         name: 'Flashbang',
-        key: 'G',
+        key: 'H',
         glyph: '✦',
         targeted: true,
         range: 300,

@@ -107,9 +107,9 @@ function updateProjectiles(state, dt) {
 
     pr.x = pr.startX + (pr.targetX - pr.startX) * pr.t;
     pr.y = pr.startY + (pr.targetY - pr.startY) * pr.t;
-    pr.arcZ = Math.sin(pr.t * Math.PI) * 38;
+    pr.arcZ = Math.sin(pr.t * Math.PI) * (pr.type === 'baton_round' ? 9 : 38);
 
-    // Trail for tear gas / Molotov
+    // Trail for tear gas / petrol bomb / baton round
     if (pr.type === 'molotov' && Math.random() < 0.7) {
       particles.push({
         type: 'fire',
@@ -132,12 +132,100 @@ function updateProjectiles(state, dt) {
         maxLife: 0.4,
         size: 4,
       });
+    } else if (pr.type === 'baton_round' && Math.random() < 0.65) {
+      particles.push({
+        type: 'smoke',
+        x: pr.x,
+        y: pr.y - pr.arcZ * 0.4,
+        vx: (Math.random() - 0.5) * 10,
+        vy: (Math.random() - 0.5) * 10,
+        life: 0.16,
+        maxLife: 0.16,
+        size: 2.2,
+      });
     }
   }
 }
 
 function resolveProjectileImpact(state, pr) {
   const { crowd, squads, gasClouds, fires, particles, audio, addFloatingText, pushRadio } = state;
+
+  if (pr.type === 'baton_round') {
+    for (let k = 0; k < 5; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 16 + Math.random() * 34;
+      particles.push({
+        type: 'smoke',
+        x: pr.targetX,
+        y: pr.targetY,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0.25,
+        maxLife: 0.25,
+        size: 2.6,
+      });
+    }
+
+    let hit = null;
+    if (pr.targetCrowdId !== undefined && pr.targetCrowdId !== null) {
+      const cand = crowd.find(
+        (p) =>
+          p.id === pr.targetCrowdId &&
+          p.active &&
+          p.state !== CROWD_STATE.ARRESTED
+      );
+      if (cand && Math.hypot(cand.x - pr.targetX, cand.y - pr.targetY) <= 34) {
+        hit = cand;
+      }
+    }
+    if (!hit) {
+      let bestD = 18;
+      for (const p of crowd) {
+        if (!p.active || p.state === CROWD_STATE.ARRESTED) continue;
+        const d = Math.hypot(p.x - pr.targetX, p.y - pr.targetY);
+        if (d < bestD) {
+          bestD = d;
+          hit = p;
+        }
+      }
+    }
+
+    if (hit) {
+      const shotAng = Math.atan2(pr.targetY - pr.startY, pr.targetX - pr.startX);
+      hit.vx += Math.cos(shotAng) * 105;
+      hit.vy += Math.sin(shotAng) * 105;
+
+      if (hit.state === CROWD_STATE.RIOTER) {
+        // Radicalised protester hit by baton round -> routed!
+        hit.state = CROWD_STATE.DISPERSING;
+        hit.panic = 100;
+        addFloatingText(hit.x, hit.y - 12, 'ROUTED!', '#38bdf8');
+      } else if (hit.state === CROWD_STATE.INSTIGATOR) {
+        // Instigator hit by baton round -> stunned!
+        hit.stunTimer = Math.max(hit.stunTimer, 5.2);
+        hit.panic = Math.min(100, hit.panic + 28);
+        addFloatingText(hit.x, hit.y - 12, 'STUNNED!', '#fbbf24');
+      } else if (hit.state === CROWD_STATE.PEACEFUL) {
+        // Peaceful (blue) or agitated (yellow) protester -> radicalised & PR lost!
+        hit.anger = 100;
+        hit.state = CROWD_STATE.RIOTER;
+        hit.wasRioter = true;
+        if (hit.hasSign) {
+          hit.hasSign = false;
+          state.addDecal?.('sign', hit.x, hit.y, 12, hit.angle + (Math.random() - 0.5), hit.signColor);
+        }
+        state.stats.radicalized++;
+        state.stats.civilianHarm++;
+        state.publicOpinion = Math.max(0, state.publicOpinion - 4);
+        addFloatingText(hit.x, hit.y - 12, 'RADICALISED! -4% PR', '#f97316');
+        if (state.batonWarnCooldown <= 0) {
+          state.batonWarnCooldown = 4.5;
+          pushRadio('MEDIA', 'Outrage! Baton round struck a peaceful demonstrator — crowd radicalised!', 'danger');
+        }
+      }
+    }
+    return;
+  }
 
   if (pr.type === 'tear_gas') {
     gasClouds.push({

@@ -457,10 +457,11 @@ export class GameEngine {
     this.interaction.waypointEdit = null;
     this.interaction.mode = 'idle';
 
-    // Toggle off active water cannon mode (Pulse or Sweep) if clicked again
+    // Toggle off active water cannon mode (Pulse or Sweep) or Gunner Baton Rounds arc if clicked again
     if (
       (abilityId === 'water_pulse' && sq.waterActive && sq.waterMode === 'pulse' && this.interaction.activeAbility !== 'water_pulse') ||
-      (abilityId === 'water_sweep' && sq.waterActive && sq.waterMode === 'sweep' && this.interaction.activeAbility !== 'water_sweep')
+      (abilityId === 'water_sweep' && sq.waterActive && sq.waterMode === 'sweep' && this.interaction.activeAbility !== 'water_sweep') ||
+      (abilityId === 'baton_rounds' && sq.batonArcActive && this.interaction.activeAbility !== 'baton_rounds')
     ) {
       triggerSquadAbility(this.state, sq, abilityId, null);
       this.interaction.activeAbility = null;

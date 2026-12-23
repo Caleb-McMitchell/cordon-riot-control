@@ -47,7 +47,7 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 45,
     wind: { x: 14, y: 8 },
     briefingTip:
-      'TIP: Switch a Shield Squad to Wedge (W) to split the crowd around the fountain, then use a Flashbang (G) near an Instigator and send Snatch 1 to arrest!',
+      'TIP: Switch a Shield Squad to Wedge (W) to split the crowd around the fountain, then use a Flashbang (H) near an Instigator and send Snatch 1 to arrest!',
     crowdConfig: {
       total: 84,
       rioterRatio: 0.3,
