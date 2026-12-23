@@ -7,8 +7,8 @@ A top-down, real-time-with-pause HTML5 tactical riot control game combining **Do
 - **4 Specialized Squad Types**:
   - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defense while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to scare off blue/yellow protesters and force orange rioters to step back and halt melee attacks).
   - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
-  - **Grenadier Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
-  - **Water Cannon Truck**: Extended-range focused **Pulse** (`F`) to knock back surges & extinguish distant Molotov fires, plus **Sweep** (`G`) to oscillate back and forth across a wide arc and deter crowds from crossing.
+  - **Gunner Team**: Wind-drifting **CS Tear Gas** (`F`) and **Flashbangs** (`G`).
+  - **Water Cannon**: Extended-range focused **Pulse** (`F`) to knock back surges & extinguish distant Molotov fires, plus **Sweep** (`G`) to oscillate back and forth across a wide arc and deter crowds from crossing.
 - **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly toward green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
 - **3 Operations + Sandbox Mode**:
   - `OP-01` **Boulevard Push** (Overcast Afternoon)

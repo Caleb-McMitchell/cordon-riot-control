@@ -817,7 +817,8 @@ kbd {
 
 .squad-card {
   position: relative;
-  width: 106px;
+  min-width: 102px;
+  width: auto;
   height: 58px;
   padding: 6px 7px;
   background: var(--bg-surface);
@@ -851,13 +852,13 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 5px;
 }
 
 .squad-name-wrap {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -870,12 +871,10 @@ kbd {
 
 .squad-callsign {
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .squad-card-mid {

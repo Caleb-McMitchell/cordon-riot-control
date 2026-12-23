@@ -1,4 +1,4 @@
-import { WORLD } from './constants.js';
+import { WORLD, SQUAD_TYPES } from './constants.js';
 
 export const MISSION_CATALOG = [
   {
@@ -26,9 +26,9 @@ export const MISSION_CATALOG = [
       ],
     },
     squads: [
-      { type: 'shield', callsign: 'ALPHA', x: 350, y: 360, angle: 0, formation: 'line' },
-      { type: 'shield', callsign: 'BRAVO', x: 350, y: 500, angle: 0, formation: 'line' },
-      { type: 'snatch', callsign: 'CHARLIE', x: 245, y: 430, angle: 0, formation: 'wedge' },
+      { type: 'shield', callsign: 'SHIELD 1', x: 350, y: 360, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 350, y: 500, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 245, y: 430, angle: 0, formation: 'wedge' },
     ],
   },
   {
@@ -38,14 +38,14 @@ export const MISSION_CATALOG = [
     subtitle: 'Wedge Splits & Surgical Extraction',
     description:
       'Demonstrators have occupied Monument Square. Four agitators hidden behind the front ranks are whipping the crowd into a riot. Slice into the square with a Wedge, stun pockets with Flashbangs, and extract all 4 instigators.',
-    tags: ['2× Shield', '1× Snatch', '1× Grenadier', 'Dusk Ops'],
+    tags: ['2× Shield', '1× Snatch', '1× Gunner', 'Dusk Ops'],
     mapId: 'plaza',
     timeOfDay: 'dusk',
     targetDispersedPct: 82,
     minPublicOpinion: 45,
     wind: { x: 14, y: 8 },
     briefingTip:
-      'TIP: Switch a Shield Squad to Wedge (W) to split the crowd around the fountain, then Flashbang (G) near an Instigator and send Charlie to arrest!',
+      'TIP: Switch a Shield Squad to Wedge (W) to split the crowd around the fountain, then Flashbang (G) near an Instigator and send Snatch 1 to arrest!',
     crowdConfig: {
       total: 84,
       rioterRatio: 0.3,
@@ -56,10 +56,10 @@ export const MISSION_CATALOG = [
       ],
     },
     squads: [
-      { type: 'shield', callsign: 'ALPHA', x: 250, y: 365, angle: 0, formation: 'line' },
-      { type: 'shield', callsign: 'BRAVO', x: 250, y: 495, angle: 0, formation: 'wedge' },
-      { type: 'snatch', callsign: 'CHARLIE', x: 165, y: 430, angle: 0, formation: 'wedge' },
-      { type: 'grenadier', callsign: 'DELTA', x: 165, y: 335, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 1', x: 250, y: 365, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 250, y: 495, angle: 0, formation: 'wedge' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 165, y: 430, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 165, y: 335, angle: 0, formation: 'line' },
     ],
   },
   {
@@ -69,14 +69,14 @@ export const MISSION_CATALOG = [
     subtitle: 'Full-Spectrum Crowd Control',
     description:
       'Violent rioters are converging on the Northern Embassy compound through main avenues and flanking alleys, hurling Molotovs. Deploy every specialized asset—including the Water Cannon—to extinguish fires, hold the gates, and disperse the mob.',
-    tags: ['2× Shield', '1× Snatch', '1× Grenadier', '1× Water Truck', 'Night Ops'],
+    tags: ['2× Shield', '1× Snatch', '1× Gunner', '1× Water Cannon', 'Night Ops'],
     mapId: 'embassy',
     timeOfDay: 'night',
     targetDispersedPct: 80,
     minPublicOpinion: 40,
     wind: { x: -12, y: 9 },
     briefingTip:
-      'TIP: Keep Echo (Water Truck) ready on the main avenue to extinguish Molotov fires and break violent surges while Shield squads plug the alleys.',
+      'TIP: Keep Water Cannon 1 ready on the main avenue to extinguish Molotov fires and break violent surges while Shield squads plug the alleys.',
     crowdConfig: {
       total: 100,
       rioterRatio: 0.42,
@@ -88,11 +88,11 @@ export const MISSION_CATALOG = [
       ],
     },
     squads: [
-      { type: 'shield', callsign: 'ALPHA', x: 700, y: 315, angle: Math.PI * 0.5, formation: 'line' },
-      { type: 'shield', callsign: 'BRAVO', x: 1070, y: 335, angle: Math.PI * 0.5, formation: 'line' },
-      { type: 'snatch', callsign: 'CHARLIE', x: 855, y: 240, angle: Math.PI * 0.5, formation: 'wedge' },
-      { type: 'grenadier', callsign: 'DELTA', x: 560, y: 245, angle: Math.PI * 0.5, formation: 'line' },
-      { type: 'water_cannon', callsign: 'ECHO', x: 705, y: 225, angle: Math.PI * 0.5, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 1', x: 700, y: 315, angle: Math.PI * 0.5, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 1070, y: 335, angle: Math.PI * 0.5, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 855, y: 240, angle: Math.PI * 0.5, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 560, y: 245, angle: Math.PI * 0.5, formation: 'line' },
+      { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 705, y: 225, angle: Math.PI * 0.5, formation: 'line' },
     ],
   },
 ];
@@ -100,7 +100,7 @@ export const MISSION_CATALOG = [
 export function buildSandboxMission(cfg) {
   const baseMap = getMapLayout(cfg.mapId);
   const squads = [];
-  const callsigns = ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL'];
+  const typeCounts = {};
   let idx = 0;
 
   // Compute safe staging positions near protected zone or west/north side
@@ -108,9 +108,11 @@ export function buildSandboxMission(cfg) {
   const pushSquad = (type) => {
     const pt = anchors[idx % anchors.length];
     const row = Math.floor(idx / anchors.length);
+    typeCounts[type] = (typeCounts[type] || 0) + 1;
+    const baseLabel = SQUAD_TYPES[type]?.roleLabel || type.toUpperCase();
     squads.push({
       type,
-      callsign: callsigns[idx] || `UNIT-${idx + 1}`,
+      callsign: `${baseLabel} ${typeCounts[type]}`,
       x: pt.x + row * 48,
       y: pt.y + (row % 2 === 0 ? 0 : 28),
       angle: pt.angle,

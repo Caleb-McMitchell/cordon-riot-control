@@ -147,7 +147,7 @@ export const SQUAD_TYPES = {
   },
   grenadier: {
     id: 'grenadier',
-    roleLabel: 'GRENADIER',
+    roleLabel: 'GUNNER',
     memberCount: 3,
     baseSpeed: 53,
     maxHp: 80,
@@ -182,7 +182,7 @@ export const SQUAD_TYPES = {
   },
   water_cannon: {
     id: 'water_cannon',
-    roleLabel: 'WATER TRUCK',
+    roleLabel: 'WATER CANNON',
     memberCount: 1,
     baseSpeed: 50,
     maxHp: 320,

@@ -311,7 +311,7 @@ export class TacticalUI {
       btn.className = 'squad-card';
       btn.id = `squad-card-${sq.index}`;
       btn.dataset.squadId = sq.id;
-      btn.title = `${sq.callsign} (${sq.roleLabel}) — Click to select, Double-click to center camera`;
+      btn.title = `${sq.callsign} — Click to select, Double-click to center camera`;
       btn.innerHTML = `
         <div class="squad-card-top">
           <div class="squad-name-wrap">

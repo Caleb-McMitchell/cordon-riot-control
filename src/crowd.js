@@ -220,7 +220,7 @@ function resolveProjectileImpact(state, pr) {
         size: 5 + Math.random() * 4,
       });
     }
-    pushRadio('ALERT', 'Molotov impact! Deploy Water Truck to extinguish fire!', 'warn');
+    pushRadio('ALERT', 'Molotov impact! Deploy Water Cannon to extinguish fire!', 'warn');
     return;
   }
 
@@ -873,7 +873,7 @@ function updateCrowdAgents(state, dt) {
       }
     }
 
-    // Deterrence from active Water Truck Sweep arcs (crowds avoid crossing the swept zone)
+    // Deterrence from active Water Cannon Sweep arcs (crowds avoid crossing the swept zone)
     for (let sIdx = 0; sIdx < squads.length; sIdx++) {
       const sq = squads[sIdx];
       if (sq.downed || !sq.isVehicle || !sq.waterActive || sq.waterMode !== 'sweep') continue;
