@@ -696,8 +696,8 @@ export class TacticalBriefingPlayer {
   }
 
   /**
-   * Renders clean schematic circle tokens positioned at the exact live-game
-   * getFormationSlots() coordinates & relative angles from SQUAD_TYPES.
+   * Renders units in the exact v1.14.0 clean circle style positioned at the
+   * exact live-game getFormationSlots() coordinates & relative angles.
    */
   drawSquad(ctx, x, y, angle, opts = {}) {
     const {
@@ -710,13 +710,16 @@ export class TacticalBriefingPlayer {
       selected = true,
       stowed = false,
       aura = null,
-      scale = 0.86,
+      scale = null,
     } = opts;
 
     const def = SQUAD_TYPES[squadType] || SQUAD_TYPES.shield;
     const activeForm = formation || def.defaultFormation;
     const count = def.memberCount;
     const hasShield = squadType === 'shield';
+
+    // Tight interlocking spacing (~15.8px in Line) matching the reference screenshot
+    const formScale = scale !== null ? scale : squadType === 'shield' ? 0.72 : 0.78;
 
     const targetSlots = getFormationSlots(activeForm, count, false);
     const startSlots =
@@ -736,8 +739,8 @@ export class TacticalBriefingPlayer {
     for (let i = 0; i < targetSlots.length; i++) {
       const s0 = startSlots[i] || targetSlots[i];
       const s1 = targetSlots[i];
-      const lx = tbLerp(s0.lx, s1.lx, mt) * scale;
-      const ly = tbLerp(s0.ly, s1.ly, mt) * scale;
+      const lx = tbLerp(s0.lx, s1.lx, mt) * formScale;
+      const ly = tbLerp(s0.ly, s1.ly, mt) * formScale;
       const relAng = tbLerpAngle(s0.relAngle, s1.relAngle, mt);
       const ox = x + lx * cos - ly * sin;
       const oy = y + lx * sin + ly * cos;
@@ -749,12 +752,22 @@ export class TacticalBriefingPlayer {
 
     const cx = officers.length > 0 ? sumX / officers.length : x;
     const cy = officers.length > 0 ? sumY / officers.length : y;
-    let ringR = 26;
+    let ringR = 28;
     for (const o of officers) {
-      ringR = Math.max(ringR, Math.hypot(o.x - cx, o.y - cy) + 14);
+      ringR = Math.max(ringR, Math.hypot(o.x - cx, o.y - cy) + 10);
     }
 
     ctx.save();
+
+    if (selected) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     if (aura) {
       ctx.fillStyle = aura;
@@ -763,100 +776,52 @@ export class TacticalBriefingPlayer {
       ctx.fill();
     }
 
-    // Single clean dashed squad selection perimeter
-    if (selected) {
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.34;
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Crisp tactical facing vector & arrowhead
-    const arrowStart = 12 * scale;
-    const arrowEnd = Math.max(36 * scale, ringR - 2);
-    const tipX = cx + cos * arrowEnd;
-    const tipY = cy + sin * arrowEnd;
-    ctx.save();
+    // Subtle facing vector matching original clean style
     ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.62;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
+    ctx.globalAlpha = 0.65;
     ctx.beginPath();
-    ctx.moveTo(cx + cos * arrowStart, cy + sin * arrowStart);
-    ctx.lineTo(tipX, tipY);
+    ctx.moveTo(cx + cos * Math.min(24, ringR * 0.55), cy + sin * Math.min(24, ringR * 0.55));
+    ctx.lineTo(cx + cos * Math.max(44, ringR + 2), cy + sin * Math.max(44, ringR + 2));
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
-    ctx.translate(tipX, tipY);
-    ctx.rotate(angle);
-    ctx.beginPath();
-    ctx.moveTo(3, 0);
-    ctx.lineTo(-4, -3.5);
-    ctx.lineTo(-4, 3.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // Simple, crisp tactical circle tokens
-    const tokenR = 5.8 * scale;
     for (const o of officers) {
       ctx.save();
       ctx.translate(o.x, o.y);
       ctx.rotate(o.angle);
 
-      // Subtle grounding shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      // Shoulders
+      ctx.fillStyle = '#0f2922';
       ctx.beginPath();
-      ctx.arc(1.2, 1.8, tokenR + 0.4, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 5.5, 7.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Clean circular unit token
-      ctx.fillStyle = '#141f2e';
+      // Helmet / clean circle
+      ctx.fillStyle = '#1e293b';
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.9;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(0, 0, tokenR, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Subtle centre dot for crisp schematic readability
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.72;
-      ctx.beginPath();
-      ctx.arc(0, 0, 1.5 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
+      // Polycarbonate shield
       if (hasShield) {
         if (stowed) {
-          ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
           ctx.lineWidth = 2.4;
-          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(-4.5 * scale, 8.2 * scale);
-          ctx.lineTo(4.5 * scale, 8.2 * scale);
+          ctx.moveTo(-4, 8);
+          ctx.lineTo(5, 8);
           ctx.stroke();
         } else {
           ctx.strokeStyle = '#7dd3fc';
           ctx.lineWidth = 2.8;
-          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.arc(2.4 * scale, 0, 7.6 * scale, -0.82, 0.82);
+          ctx.arc(2.5, 0, 7.8, -0.85, 0.85);
           ctx.stroke();
         }
-      } else {
-        // Minimal directional pip on front rim for Snatch & Gunner circles
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(tokenR + 3.4 * scale, 0);
-        ctx.lineTo(tokenR - 0.6 * scale, -2.5 * scale);
-        ctx.lineTo(tokenR - 0.6 * scale, 2.5 * scale);
-        ctx.closePath();
-        ctx.fill();
       }
       ctx.restore();
     }
@@ -864,18 +829,16 @@ export class TacticalBriefingPlayer {
     if (callsign) {
       ctx.font = '700 9.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      const tw = ctx.measureText(callsign).width + 12;
-      const badgeY = Math.min(this.H - 46, Math.max(maxY + 16, cy + ringR + 8));
-      ctx.fillStyle = 'rgba(10, 15, 22, 0.9)';
-      ctx.beginPath();
-      ctx.roundRect(cx - tw / 2, badgeY - 7.5, tw, 15, 3);
-      ctx.fill();
+      ctx.fillStyle = 'rgba(11, 16, 23, 0.86)';
+      const tw = ctx.measureText(callsign).width + 10;
+      const badgeTop = Math.min(this.H - 52, Math.max(maxY + 9, cy + 36));
+      ctx.fillRect(cx - tw / 2, badgeTop, tw, 15);
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.strokeRect(cx - tw / 2, badgeTop, tw, 15);
       ctx.fillStyle = '#e2e8f0';
       ctx.textBaseline = 'middle';
-      ctx.fillText(callsign, cx, badgeY);
+      ctx.fillText(callsign, cx, badgeTop + 7.5);
     }
 
     ctx.restore();
