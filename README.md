@@ -3,7 +3,7 @@
 A top-down, real-time-with-pause HTML5 tactical public order game inspired by **Door Kickers**, placing you in **Silver Control** to direct **Police Support Units** while managing crowd psychology and public opinion.
 
 ## Features
-- **Main Menu & Manual of Guidance on Keeping the Peace**: Atmospheric launch menu featuring **Single Deployment** (maps & Sandbox), **Operations** (upcoming multi-mission story campaigns), a 6-page official policy-style **Manual of Guidance on Keeping the Peace** progressing from basic controls to Go-Codes & timed pauses, and **Options** (persistent volume control & keyboard shortcut reference).
+- **Main Menu & Tactical Briefing**: Atmospheric launch menu featuring **Single Deployment** (maps & Sandbox), **Operations** (upcoming multi-mission story campaigns), an animated **Tactical Briefing** program (with terminal boot sequence, 20 looping top-down drill animations across 6 modules, and concise keyboard/mouse action cards), and **Options** (persistent volume control & keyboard shortcut reference).
 - **Door Kickers-Style Squad Controls**: Draw smooth custom movement paths (`Left-Drag`) with automatic A* obstacle routing around buildings/props, Prison Architect-style stuck-officer recovery, right-click waypoint & unit order menus (with real-time keyboard shortcuts), position & rotate formation facing (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
 - **Gold Command Intel & Mission Briefings**: Each operation displays an intelligence level supplied by **Gold**, your available **Police Support Units**, and a **Protesters** assessment that reveals exact figures at high intel, widening ranges at lower intel, and `?` when intelligence is minimal.
 - **4 Specialised Police Support Unit Types**:

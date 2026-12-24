@@ -80,7 +80,7 @@
           <button id="btn-mute" class="ctrl-btn icon-only" title="Toggle Audio">🔊</button>
           <input id="vol-slider" class="vol-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
         </div>
-        <button id="btn-help" class="ctrl-btn icon-only" title="Controls &amp; Tactics Guide">?</button>
+        <button id="btn-help" class="ctrl-btn icon-only" title="Tactical Briefing">?</button>
       </div>
     </header>
 
@@ -243,12 +243,12 @@
               <span class="menu-btn-desc">Multi-mission story campaigns with linked briefings and escalating disorder.</span>
             </button>
 
-            <button id="btn-menu-manual" class="menu-btn">
+            <button id="btn-menu-briefing" class="menu-btn">
               <div class="menu-btn-top">
-                <span class="menu-btn-label">Manual of Guidance on Keeping the Peace</span>
-                <span class="menu-btn-arrow">§</span>
+                <span class="menu-btn-label">Tactical Briefing</span>
+                <span class="menu-btn-arrow">▸</span>
               </div>
-              <span class="menu-btn-desc">Official policy guidance covering controls, formations, tools, paths, and Go-Codes.</span>
+              <span class="menu-btn-desc">Animated tactical drill reels showing controls, formations, tools, paths, and Go-Codes.</span>
             </button>
 
             <button id="btn-menu-options" class="menu-btn">
@@ -262,7 +262,7 @@
 
           <div class="menu-footer">
             <span>GOLD → SILVER → BRONZE COMMAND</span>
-            <span class="mono-val">BUILD v1.13</span>
+            <span class="mono-val">BUILD v1.14</span>
           </div>
         </div>
       </div>
@@ -389,36 +389,85 @@
       </div>
     </div>
 
-    <!-- MANUAL OF GUIDANCE ON KEEPING THE PEACE (PSNI POLICY DOCUMENT STYLE) -->
-    <div id="modal-manual" class="modal-backdrop hidden">
-      <div class="manual-shell" role="dialog" aria-labelledby="manual-doc-title">
-        <header class="manual-chrome">
-          <div class="manual-chrome-left">
-            <span class="manual-crest" aria-hidden="true">§</span>
+    <!-- TACTICAL BRIEFING TERMINAL MODAL -->
+    <div id="modal-briefing" class="modal-backdrop hidden">
+      <div class="briefing-shell" role="dialog" aria-labelledby="briefing-doc-title">
+        <header class="briefing-chrome">
+          <div class="briefing-chrome-left">
+            <span class="briefing-crest" aria-hidden="true">▸</span>
             <div>
-              <div class="manual-chrome-kicker">PUBLIC ORDER POLICY DOCUMENT // ISSUE 1 · SILVER CONTROL</div>
-              <h2 id="manual-doc-title" class="manual-chrome-title">Manual of Guidance on Keeping the Peace</h2>
+              <div class="briefing-chrome-kicker">SILVER CONTROL // TACTICAL BRIEFING PROGRAM v4.2</div>
+              <h2 id="briefing-doc-title" class="briefing-chrome-title">TACTICAL BRIEFING</h2>
             </div>
           </div>
-          <button id="btn-close-manual" class="manual-close-btn" title="Close Manual (Esc)">✕ Close</button>
+          <button id="btn-close-briefing" class="briefing-close-btn" title="Close Tactical Briefing (Esc)">✕ Close</button>
         </header>
 
-        <div class="manual-body">
-          <aside class="manual-toc" aria-label="Manual Contents">
-            <div class="manual-toc-head">CONTENTS</div>
-            <div id="manual-toc-list" class="manual-toc-list"></div>
-            <div class="manual-toc-note">
-              Use <kbd>←</kbd> <kbd>→</kbd> keys or click a section to turn pages.
+        <div class="briefing-body-wrap">
+          <!-- BOOTING SEQUENCE OVERLAY -->
+          <div id="briefing-boot" class="briefing-boot hidden" aria-live="polite">
+            <div class="boot-panel">
+              <div class="boot-head">
+                <div class="boot-head-left">
+                  <span class="boot-pulse"></span>
+                  <span class="boot-title">BOOTING TACTICAL BRIEFING PROGRAM</span>
+                </div>
+                <button id="btn-briefing-skip" class="boot-skip-btn" title="Skip Boot (Space)">SKIP ▸</button>
+              </div>
+              <div id="briefing-boot-log" class="boot-log"></div>
+              <div class="boot-progress-wrap">
+                <div class="boot-progress-meta">
+                  <span>SYSTEM INITIALISATION</span>
+                  <span id="briefing-boot-percent" class="mono-val">0%</span>
+                </div>
+                <div class="boot-progress-track">
+                  <div id="briefing-boot-bar-fill" class="boot-progress-fill"></div>
+                </div>
+              </div>
             </div>
-          </aside>
+          </div>
 
-          <article id="manual-page" class="manual-paper" aria-live="polite"></article>
+          <!-- MAIN BRIEFING WORKSPACE -->
+          <div id="briefing-content" class="briefing-body">
+            <aside class="briefing-toc" aria-label="Briefing Modules">
+              <div class="briefing-toc-head">DRILL MODULES</div>
+              <div id="briefing-toc-list" class="briefing-toc-list"></div>
+              <div class="briefing-toc-note">
+                Use <kbd>←</kbd> <kbd>→</kbd> to switch modules, or click any control card to inspect its clip.
+              </div>
+            </aside>
+
+            <section class="briefing-stage" aria-live="polite">
+              <div class="briefing-stage-head">
+                <div>
+                  <h3 id="briefing-stage-title" class="briefing-stage-title">01 // Movement &amp; Facing</h3>
+                  <p id="briefing-stage-summary" class="briefing-stage-summary">Move units around streets and aim shields towards threats.</p>
+                </div>
+                <button id="btn-briefing-autocycle" class="briefing-cycle-btn active" title="Toggle auto-cycling through clips in this module">⟳ Auto-Cycle: ON</button>
+              </div>
+
+              <div class="briefing-monitor">
+                <div class="briefing-monitor-bar">
+                  <span class="rec-indicator"><span class="rec-dot"></span>LOOPING DRILL</span>
+                  <span id="briefing-clip-badge">CLIP 1/3 // MOVE UNIT</span>
+                </div>
+                <div class="briefing-canvas-wrap">
+                  <canvas id="briefing-canvas" class="briefing-canvas" width="720" height="310"></canvas>
+                </div>
+                <div class="briefing-progress-track">
+                  <div id="briefing-clip-progress" class="briefing-progress-fill"></div>
+                </div>
+              </div>
+
+              <div id="briefing-action-cards" class="briefing-action-cards"></div>
+            </section>
+          </div>
         </div>
 
-        <footer class="manual-nav">
-          <button id="btn-manual-prev" class="manual-nav-btn">← Previous Page</button>
-          <span id="manual-page-indicator" class="manual-page-indicator mono-val">Page 1 of 6</span>
-          <button id="btn-manual-next" class="manual-nav-btn">Next Page →</button>
+        <footer class="briefing-nav">
+          <button id="btn-briefing-prev" class="briefing-nav-btn">← Previous Module</button>
+          <span id="briefing-page-indicator" class="briefing-page-indicator mono-val">Module 1 of 6</span>
+          <button id="btn-briefing-next" class="briefing-nav-btn">Next Module →</button>
         </footer>
       </div>
     </div>

@@ -47,6 +47,7 @@ const modules = [
   'audio.js',
   'renderer.js',
   'engine.js',
+  'briefing.js',
   'ui.js',
   'main.js',
 ];
