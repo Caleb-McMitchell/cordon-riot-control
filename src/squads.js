@@ -297,6 +297,35 @@ function resumeSnatchPlannedPath(state, squad) {
   state.addFloatingText?.(squad.x, squad.y - 18, 'RESUMING ROUTE', '#34d399');
 }
 
+export function evaluateTrainingObjectives(state) {
+  const list = state?.mission?.trainingObjectives;
+  if (!list || list.length === 0) return [];
+  const usedFormations = state.training?.usedFormations || new Set();
+  const abilitySquads = state.training?.abilitySquads || {};
+
+  return list.map((obj) => {
+    let done = false;
+    if (obj.type === 'formation') {
+      done = usedFormations.has(obj.formation);
+    } else if (obj.type === 'ability') {
+      done = (abilitySquads[obj.abilityId]?.size || 0) > 0;
+    } else if (obj.type === 'any_ability') {
+      done = (obj.abilityIds || []).some((id) => (abilitySquads[id]?.size || 0) > 0);
+    } else if (obj.type === 'ability_other_squad') {
+      const used = abilitySquads[obj.abilityId];
+      const other = abilitySquads[obj.otherFrom];
+      done = !!(
+        used &&
+        used.size > 0 &&
+        other &&
+        other.size > 0 &&
+        (used.size > 1 || other.size > 1 || [...used].some((sqId) => !other.has(sqId)))
+      );
+    }
+    return { id: obj.id, label: obj.label, done };
+  });
+}
+
 function executeWaypointOrders(state, squad, wp) {
   if (wp._ordersDone) return;
   wp._ordersDone = true;
@@ -311,6 +340,9 @@ function executeWaypointOrders(state, squad, wp) {
     squad.customFacingLocked = true;
   }
   if (wp.formation && squad.canChangeFormation && FORMATIONS[wp.formation]) {
+    if (state.training?.usedFormations) {
+      state.training.usedFormations.add(wp.formation);
+    }
     if (squad.formation !== wp.formation) {
       squad.formation = wp.formation;
       state.audio.playFormationSwitch();
@@ -1122,6 +1154,21 @@ export function pointToSegmentProjection(px, py, ax, ay, bx, by) {
 }
 
 export function triggerSquadAbility(state, squad, abilityId, targetPos = null, fromWaypoint = false) {
+  const ok = executeSquadAbility(state, squad, abilityId, targetPos, fromWaypoint);
+  if (ok && state?.training?.abilitySquads) {
+    const ab = getAbility(squad, abilityId);
+    const isToggleOff = ab?.targeted && !targetPos;
+    if (!isToggleOff) {
+      if (!state.training.abilitySquads[abilityId]) {
+        state.training.abilitySquads[abilityId] = new Set();
+      }
+      state.training.abilitySquads[abilityId].add(squad.id);
+    }
+  }
+  return ok;
+}
+
+function executeSquadAbility(state, squad, abilityId, targetPos = null, fromWaypoint = false) {
   const ab = getAbility(squad, abilityId);
   if (!ab) return false;
 

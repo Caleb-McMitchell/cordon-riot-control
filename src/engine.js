@@ -19,6 +19,7 @@ import {
   canUseAbility,
   getAbility,
   pointToSegmentProjection,
+  evaluateTrainingObjectives,
 } from './squads.js';
 import { createCrowd, updateCrowdAndHazards } from './crowd.js';
 import { TacticalRenderer } from './renderer.js';
@@ -146,6 +147,11 @@ export class GameEngine {
       breachWarnCooldown: 0,
       batonWarnCooldown: 0,
       peacefulHarmAccum: 0,
+      training: {
+        usedFormations: new Set(),
+        abilitySquads: {},
+      },
+      trainingPromptSent: false,
       stats: {
         initialCrowd: crowd.length,
         dispersed: 0,
@@ -319,6 +325,9 @@ export class GameEngine {
     const sq = this.getSelectedSquad();
     if (!sq) return;
     if (setSquadFormation(sq, formationId)) {
+      if (this.state.training?.usedFormations) {
+        this.state.training.usedFormations.add(formationId);
+      }
       this.audio.playFormationSwitch();
       this.state.addFloatingText(sq.x, sq.y - 18, `FORMATION: ${formationId.replace('_', ' ').toUpperCase()}`, sq.color);
       this.callbacks.onHudUpdate?.(this.state, this.interaction);
@@ -1287,7 +1296,25 @@ export class GameEngine {
     }
 
     if (dispersedPct >= s.mission.targetDispersedPct && remainingInstigators === 0) {
-      this.finishMission(true, 'The crowd was cleanly dispersed and all instigators were neutralised.');
+      const trainingList = evaluateTrainingObjectives(s);
+      const pending = trainingList.filter((t) => !t.done);
+      if (pending.length === 0) {
+        let msg = 'The crowd was cleanly dispersed and all instigators were neutralised.';
+        if (s.mission.operationId === 'ballykinler_validation') {
+          msg =
+            s.mission.serialNumber === 6
+              ? 'Ballykinler POPS Validation complete! All six serials passed — Silver Control is certified for full operational deployment.'
+              : `Serial ${s.mission.serialNumber} validated by Directing Staff. Proceed to the next Ballykinler training serial.`;
+        }
+        this.finishMission(true, msg);
+      } else if (!s.trainingPromptSent) {
+        s.trainingPromptSent = true;
+        s.pushRadio(
+          'GOLD DS',
+          `Crowd cleared — complete remaining drill step to sign off: ${pending[0].label}.`,
+          'warn'
+        );
+      }
     }
   }
 

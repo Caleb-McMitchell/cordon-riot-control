@@ -3,16 +3,23 @@
 A top-down, real-time-with-pause HTML5 tactical public order game inspired by **Door Kickers**, placing you in **Silver Control** to direct **Police Support Units** while managing crowd psychology and public opinion.
 
 ## Features
-- **Main Menu & Tactical Briefing**: Atmospheric launch menu featuring **Single Deployment** (maps & Sandbox), **Operations** (upcoming multi-mission story campaigns), an animated **Tactical Briefing** program (with terminal boot sequence, 20 looping top-down drill animations across 6 modules, and concise keyboard/mouse action cards), and **Options** (persistent volume control & keyboard shortcut reference).
+- **Main Menu & Tactical Briefing**: Atmospheric launch menu featuring **Single Deployment** (standalone maps & Sandbox), **Operations** (multi-deployment story campaigns starting with **Ballykinler Validation**), an animated **Tactical Briefing** program (with terminal boot sequence, 20 looping top-down drill animations across 6 modules, and concise keyboard/mouse action cards), and **Options** (persistent volume control & keyboard shortcut reference).
 - **Door Kickers-Style Squad Controls**: Draw smooth custom movement paths (`Left-Drag`) with automatic A* obstacle routing around buildings/props, Prison Architect-style stuck-officer recovery, right-click waypoint & unit order menus (with real-time keyboard shortcuts), position & rotate formation facing (`Right-Drag` or `Shift + Left-Drag`), and pause/execute anytime (`Space`).
 - **Gold Command Intel & Mission Briefings**: Each operation displays an intelligence level supplied by **Gold**, your available **Police Support Units**, and a **Protesters** assessment that reveals exact figures at high intel, widening ranges at lower intel, and `?` when intelligence is minimal.
 - **4 Specialised Police Support Unit Types**:
   - **Shield Squad**: Switchable formations (`Line`, `Wedge`, `Echelon-L`, `Echelon-R`, `Box`) with directional riot shields, **Closed Cordon** (`F` — massive push force & impact resistance), **Baton Charge** (`G` — stows shields to the side for lower defence while batons rout orange rioters and escalate blue/yellow protesters by one level), and **Demonstrate Force** (`H` — holds ground while drumming batons on shields to drive back blue/yellow protesters and force orange rioters to step back and halt melee attacks).
-  - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`).
+  - **Snatch Squad**: Fast extraction team that darts in to detain **Instigators** and stunned rioters (`F`), then automatically resumes its planned route.
   - **Gunner Team**: Arc-of-fire **Baton Rounds** (`F` — routs radicalised rioters and stuns instigators, but radicalises peaceful/agitated protesters and costs Public Opinion), wind-drifting **CS Tear Gas** (`G`), and **Flashbangs** (`H`).
   - **Water Cannon**: Extended-range concentrated **Pulse** (`F`) to drive back surges & extinguish distant petrol bomb fires, **Sweep** (`G`) to oscillate from side to side across a wide arc and deter crowds from crossing (smoothly slewing between targets when redirected), and **Stop Spray** (`H`) to deactivate the cannon whenever active.
 - **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly towards green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
-- **3 Operations + Sandbox Mode**:
+- **Operations — Ballykinler Validation (6-Serial POPS Campaign)**:
+  - `BV-01` **Junction Diversion** — 1 Shield vs 10 peaceful protesters at a T-junction (`Echelon Right` + `Closed Cordon`)
+  - `BV-02` **Square Perimeter** — 1 Shield surrounded by 10 radicalised protesters (`Box / Square` + `Baton Charge`)
+  - `BV-03` **Divide & Pacify** — 2 Shields vs 10 peaceful & 10 radicalised protesters (`Demonstrate Force` + `Baton Charge`)
+  - `BV-04` **Targeted Extraction** — 1 Shield + 1 Snatch introducing Instigators & Snatch extraction
+  - `BV-05` **Less-Lethal Support** — 1 Shield + 1 Snatch + 1 Gunner introducing Gunner tactical tools (Dusk Ops)
+  - `BV-06` **Final Validation** — 2 Shields + 1 Snatch + 2 Gunners vs elevated 65% rioting disorder with petrol bombs (Night Ops)
+- **Single Deployments + Sandbox Mode**:
   - `OP-01` **City Hall Cordon** (`Royal Avenue` — Overcast Afternoon, High Gold Intel)
   - `OP-02` **Monument Square** (`Law Courts` — Golden Dusk, Moderate Gold Intel)
   - `OP-03` **Station Siege** (`Station Quarter` — Night Ops with streetlamp pools, patrol vehicle blue lights, and headlights, Minimal Gold Intel)

@@ -238,9 +238,9 @@
             <button id="btn-menu-operations" class="menu-btn">
               <div class="menu-btn-top">
                 <span class="menu-btn-label">Operations</span>
-                <span class="menu-pill menu-pill-soon">COMING SOON</span>
+                <span class="menu-pill menu-pill-live">1 ACTIVE</span>
               </div>
-              <span class="menu-btn-desc">Multi-mission story campaigns with linked briefings and escalating disorder.</span>
+              <span class="menu-btn-desc">Multi-mission story campaigns — start with Ballykinler Validation (6 serials).</span>
             </button>
 
             <button id="btn-menu-briefing" class="menu-btn">
@@ -262,7 +262,7 @@
 
           <div class="menu-footer">
             <span>GOLD → SILVER → BRONZE COMMAND</span>
-            <span class="mono-val">BUILD v1.14.4</span>
+            <span class="mono-val">BUILD v1.15</span>
           </div>
         </div>
       </div>
@@ -347,45 +347,22 @@
       </div>
     </div>
 
-    <!-- OPERATIONS CAMPAIGN PLACEHOLDER MODAL -->
+    <!-- OPERATIONS CAMPAIGN MODAL -->
     <div id="modal-operations" class="modal-backdrop hidden">
-      <div class="modal-card modal-operations">
+      <div class="modal-card modal-operations-wide">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">STRATEGIC COMMAND // CAMPAIGN ARCHIVE</div>
+            <div class="modal-kicker">STRATEGIC COMMAND // CAMPAIGN OPERATIONS</div>
             <h2 class="modal-title">OPERATIONS</h2>
           </div>
-          <button id="btn-close-operations" class="modal-close" title="Close (Esc)">✕</button>
-        </div>
-
-        <div class="ops-placeholder-box">
-          <div class="ops-status-badge">IN DEVELOPMENT // COMING IN A FUTURE UPDATE</div>
-          <h3>Linked Multi-Mission Campaigns</h3>
-          <p>
-            <strong>Operations</strong> will group multiple connected deployments into structured story campaigns. Each Operation follows an unfolding public order situation across consecutive days and nights—carrying forward Gold's intelligence picture, community tension, and available Police Support Units between missions.
-          </p>
-          <div class="ops-roadmap-grid">
-            <div class="ops-roadmap-item">
-              <span class="ops-step">01</span>
-              <div>
-                <strong>Throughline Briefings</strong>
-                <p>Sequential intelligence reports from Gold linking flashpoints across the city.</p>
-              </div>
-            </div>
-            <div class="ops-roadmap-item">
-              <span class="ops-step">02</span>
-              <div>
-                <strong>Escalating Deployments</strong>
-                <p>Progress from peaceful marches to full-scale nocturnal disorder as tensions mount.</p>
-              </div>
-            </div>
+          <div class="modal-header-actions">
+            <button id="btn-ops-main-menu" class="secondary-btn small">← Main Menu</button>
+            <button id="btn-close-operations" class="modal-close" title="Close (Esc)">✕</button>
           </div>
         </div>
 
-        <div class="ops-actions">
-          <button id="btn-ops-back" class="secondary-btn">← Back to Main Menu</button>
-          <button id="btn-ops-single" class="primary-btn">Play Single Deployment →</button>
-        </div>
+        <div id="ops-campaign-banner" class="ops-campaign-banner"></div>
+        <div id="ops-deployments-grid" class="ops-deployments-grid"></div>
       </div>
     </div>
 

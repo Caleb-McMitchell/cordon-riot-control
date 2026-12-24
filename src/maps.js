@@ -100,6 +100,244 @@ export const MISSION_CATALOG = [
   },
 ];
 
+export const OPERATIONS_CATALOG = [
+  {
+    id: 'ballykinler_validation',
+    code: 'OP-BV',
+    title: 'Ballykinler Validation',
+    subtitle: 'Public Order Public Safety (POPS) Validation · County Down',
+    summary:
+      'Complete six progressive live-actor serials inside the Ballykinler training village under Directing Staff (Gold Control). Master single-section cordons, 360° defence, crowd separation, Snatch extractions, Gunner support, and high-intensity nocturnal disorder to earn operational clearance.',
+    deployments: [
+      {
+        id: 'bv_01',
+        operationId: 'ballykinler_validation',
+        serialNumber: 1,
+        code: 'BV-01',
+        title: 'Junction Diversion',
+        subtitle: 'Echelon Right & Closed Cordon',
+        storyLead: 'Day 1 Morning · Ballykinler Training Village',
+        description:
+          'Ten peaceful marchers are advancing down the training street towards the Restricted Compound. Position Shield 1 at the T-junction, switch to Echelon Right (R), and engage Closed Cordon (F) to funnel them cleanly down the East diversion route.',
+        intelLevel: 96,
+        tags: ['Day Ops', 'T-Junction'],
+        mapId: 'bk_tjunction',
+        timeOfDay: 'day',
+        targetDispersedPct: 80,
+        minPublicOpinion: 65,
+        wind: { x: 6, y: 0 },
+        briefingTip:
+          'DIRECTING STAFF: Move Shield 1 into the T-junction facing North, form Echelon Right (R), and activate Closed Cordon (F) to redirect the marchers eastwards.',
+        trainingObjectives: [
+          { id: 'form_ech_r', type: 'formation', formation: 'echelon_right', label: 'Form Echelon Right (R) with Shield 1' },
+          { id: 'tool_cordon', type: 'ability', abilityId: 'brace', label: 'Engage Closed Cordon (F) to hold & redirect' },
+        ],
+        crowdConfig: {
+          total: 10,
+          rioterRatio: 0,
+          instigators: 0,
+          exactCounts: true,
+          peacefulMarch: true,
+          molotovChance: 0,
+          spawnZones: [
+            { x: 568, y: 72, w: 104, h: 120 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 620, y: 452, angle: -Math.PI * 0.5, formation: 'line' },
+        ],
+      },
+      {
+        id: 'bv_02',
+        operationId: 'ballykinler_validation',
+        serialNumber: 2,
+        code: 'BV-02',
+        title: 'Square Perimeter',
+        subtitle: 'Box Formation & Baton Charge',
+        storyLead: 'Day 1 Afternoon · Ballykinler Parade Square',
+        description:
+          'Directing Staff have encircled Shield 1 in the open training square with ten radicalised rioters closing from every side. Reform immediately into Box / Square (T) for 360° protection, then trigger Baton Charge (G) to pacify the attackers.',
+        intelLevel: 95,
+        tags: ['Day Ops', '360° Defence'],
+        mapId: 'bk_square',
+        timeOfDay: 'day',
+        targetDispersedPct: 80,
+        minPublicOpinion: 60,
+        wind: { x: 8, y: -3 },
+        briefingTip:
+          'DIRECTING STAFF: Rioters are closing from all flanks! Press T for Box (Square) perimeter, then engage Baton Charge (G) to break and pacify them.',
+        trainingObjectives: [
+          { id: 'form_box', type: 'formation', formation: 'box', label: 'Form Box / Square (T) for 360° defence' },
+          { id: 'tool_baton', type: 'ability', abilityId: 'baton_charge', label: 'Use Baton Charge (G) to pacify rioters' },
+        ],
+        crowdConfig: {
+          total: 10,
+          rioterRatio: 1.0,
+          instigators: 0,
+          exactCounts: true,
+          molotovChance: 0,
+          spawnZones: [
+            { x: 510, y: 125, w: 160, h: 70 },
+            { x: 510, y: 530, w: 160, h: 70 },
+            { x: 315, y: 295, w: 75, h: 130 },
+            { x: 790, y: 295, w: 75, h: 130 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 590, y: 360, angle: 0, formation: 'line' },
+        ],
+      },
+      {
+        id: 'bv_03',
+        operationId: 'ballykinler_validation',
+        serialNumber: 3,
+        code: 'BV-03',
+        title: 'Divide & Pacify',
+        subtitle: 'Demonstrate Force & Selective Baton Charge',
+        storyLead: 'Day 2 Morning · Ballykinler High Street',
+        description:
+          'Ten peaceful protesters and ten radicalised rioters are intermingled on High Street. Use one Shield unit\'s Demonstrate Force (H) to drive back the peaceful crowd and halt rioter melee, then send your second Shield unit in with Baton Charge (G) to pacify the rioters.',
+        intelLevel: 92,
+        tags: ['Day Ops', 'Crowd Separation'],
+        mapId: 'bk_highstreet',
+        timeOfDay: 'day',
+        targetDispersedPct: 80,
+        minPublicOpinion: 65,
+        wind: { x: 8, y: 4 },
+        briefingTip:
+          'DIRECTING STAFF: Advance one Shield section and press H (Demonstrate Force) to peel away peaceful blue protesters, then send your other Shield section with G (Baton Charge) against the orange rioters.',
+        trainingObjectives: [
+          { id: 'tool_demo', type: 'ability', abilityId: 'demonstrate_force', label: 'Use Demonstrate Force (H) to divide the crowd' },
+          { id: 'tool_baton_other', type: 'ability_other_squad', abilityId: 'baton_charge', otherFrom: 'demonstrate_force', label: 'Use the other Shield unit\'s Baton Charge (G)' },
+        ],
+        crowdConfig: {
+          total: 20,
+          rioterRatio: 0.5,
+          instigators: 0,
+          exactCounts: true,
+          molotovChance: 0,
+          spawnZones: [
+            { x: 640, y: 265, w: 220, h: 250 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 400, y: 325, angle: 0, formation: 'line' },
+          { type: 'shield', callsign: 'SHIELD 2', x: 400, y: 455, angle: 0, formation: 'line' },
+        ],
+      },
+      {
+        id: 'bv_04',
+        operationId: 'ballykinler_validation',
+        serialNumber: 4,
+        code: 'BV-04',
+        title: 'Targeted Extraction',
+        subtitle: 'Instigators & Snatch Squad Tactics',
+        storyLead: 'Day 2 Afternoon · Ballykinler High Street',
+        description:
+          'Directing Staff have placed two megaphone Instigators behind a mixed crowd to inflame peaceful demonstrators. Hold the front with Shield 1 and deploy your newly attached Snatch 1 (F) to dart in, detain both Instigators, and collapse the crowd\'s agitation.',
+        intelLevel: 88,
+        tags: ['Day Ops', 'Snatch Extraction'],
+        mapId: 'bk_highstreet',
+        timeOfDay: 'day',
+        targetDispersedPct: 80,
+        minPublicOpinion: 55,
+        wind: { x: 10, y: -4 },
+        briefingTip:
+          'DIRECTING STAFF: Red-ringed Instigators radicalise nearby protesters. Hold the street with Shield 1, then select Snatch 1 (2) and press F + Left-Click an Instigator to extract them.',
+        crowdConfig: {
+          total: 26,
+          rioterRatio: 0.24,
+          instigators: 2,
+          exactCounts: true,
+          molotovChance: 0,
+          spawnZones: [
+            { x: 620, y: 245, w: 300, h: 290 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 390, y: 390, angle: 0, formation: 'line' },
+          { type: 'snatch', callsign: 'SNATCH 1', x: 270, y: 390, angle: 0, formation: 'wedge' },
+        ],
+      },
+      {
+        id: 'bv_05',
+        operationId: 'ballykinler_validation',
+        serialNumber: 5,
+        code: 'BV-05',
+        title: 'Less-Lethal Support',
+        subtitle: 'Introducing the Gunner Team',
+        storyLead: 'Day 3 Dusk · Ballykinler Exercise Village',
+        description:
+          'As light fades across the exercise village, hostile role-players are throwing missiles from behind the crowd. Gold has attached Gunner 1 alongside Shield 1 and Snatch 1. Use Baton Rounds (F), CS Tear Gas (G), and Flashbangs (H) with precision to avoid harming peaceful protesters.',
+        intelLevel: 80,
+        tags: ['Dusk Ops', 'Gunner Intro'],
+        mapId: 'bk_village',
+        timeOfDay: 'dusk',
+        targetDispersedPct: 80,
+        minPublicOpinion: 50,
+        wind: { x: 12, y: 5 },
+        briefingTip:
+          'DIRECTING STAFF: Select Gunner 1 (3) — F fires Baton Rounds along an arc (routs rioters, stuns instigators), G launches drifting CS Tear Gas, and H throws a Flashbang to set up Snatch 1.',
+        trainingObjectives: [
+          { id: 'tool_gunner', type: 'any_ability', abilityIds: ['baton_rounds', 'tear_gas', 'flashbang'], label: 'Deploy Gunner 1 tactical tool (F / G / H)' },
+        ],
+        crowdConfig: {
+          total: 36,
+          rioterRatio: 0.36,
+          instigators: 2,
+          exactCounts: true,
+          molotovChance: 0.03,
+          spawnZones: [
+            { x: 640, y: 250, w: 380, h: 350 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 400, y: 430, angle: 0, formation: 'line' },
+          { type: 'snatch', callsign: 'SNATCH 1', x: 280, y: 490, angle: 0, formation: 'wedge' },
+          { type: 'grenadier', callsign: 'GUNNER 1', x: 280, y: 360, angle: 0, formation: 'line' },
+        ],
+      },
+      {
+        id: 'bv_06',
+        operationId: 'ballykinler_validation',
+        serialNumber: 6,
+        code: 'BV-06',
+        title: 'Final Validation',
+        subtitle: 'High-Intensity Disorder & Twin Gunners',
+        storyLead: 'Day 3 Night · Ballykinler Exercise Village',
+        description:
+          'Final POPS assessment under night conditions. Directing Staff have raised the rioting ratio to 65% with petrol bombs authorised and four Instigators directing the surge. Coordinate two Shield sections, Snatch 1, and twin Gunner teams to restore order and earn full operational sign-off.',
+        intelLevel: 76,
+        tags: ['Night Ops', 'High Rioting'],
+        mapId: 'bk_village',
+        timeOfDay: 'night',
+        targetDispersedPct: 80,
+        minPublicOpinion: 45,
+        wind: { x: -10, y: 7 },
+        briefingTip:
+          'FINAL VALIDATION: Majority of the crowd is radicalised (65%)! Coordinate both Gunner teams (F/G/H) with overlapping arcs, protect the flanks with Shield 1 & 2, and extract all four Instigators.',
+        crowdConfig: {
+          total: 56,
+          rioterRatio: 0.65,
+          instigators: 4,
+          exactCounts: true,
+          molotovChance: 0.08,
+          spawnZones: [
+            { x: 630, y: 240, w: 430, h: 370 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 410, y: 355, angle: 0, formation: 'line' },
+          { type: 'shield', callsign: 'SHIELD 2', x: 410, y: 505, angle: 0, formation: 'line' },
+          { type: 'snatch', callsign: 'SNATCH 1', x: 285, y: 430, angle: 0, formation: 'wedge' },
+          { type: 'grenadier', callsign: 'GUNNER 1', x: 270, y: 325, angle: 0, formation: 'line' },
+          { type: 'grenadier', callsign: 'GUNNER 2', x: 270, y: 535, angle: 0, formation: 'line' },
+        ],
+      },
+    ],
+  },
+];
+
 export function buildSandboxMission(cfg) {
   const baseMap = getMapLayout(cfg.mapId);
   const squads = [];
@@ -157,6 +395,10 @@ export function buildSandboxMission(cfg) {
 export function getMapLayout(mapId) {
   if (mapId === 'plaza') return createPlazaMap();
   if (mapId === 'embassy') return createEmbassyMap();
+  if (mapId === 'bk_tjunction') return createBallykinlerTJunctionMap();
+  if (mapId === 'bk_square') return createBallykinlerSquareMap();
+  if (mapId === 'bk_highstreet') return createBallykinlerHighStreetMap();
+  if (mapId === 'bk_village') return createBallykinlerVillageMap();
   return createBoulevardMap();
 }
 
@@ -432,6 +674,343 @@ function createEmbassyMap() {
   return finalizeMap({
     id: 'embassy',
     name: 'Station Quarter',
+    width,
+    height,
+    buildings,
+    props,
+    sidewalks,
+    crosswalks,
+    laneLines,
+    protectedZones,
+    exits,
+    sandboxSpawns,
+    streetlamps,
+    roadDetails,
+  });
+}
+
+function createBallykinlerTJunctionMap() {
+  const width = 1180;
+  const height = 720;
+  const buildings = [
+    // Solid west wall forming the back of the T-junction (vertical street spans x=555..685, width 130px = 1 Shield section wall-to-wall)
+    { x: 0, y: 0, w: 555, h: 360, label: 'TERRACE BLOCK A', roofType: 'slate' },
+    { x: 0, y: 360, w: 555, h: 360, label: 'TRAINING VILLAGE WEST', roofType: 'concrete' },
+    // North-East and South-East blocks framing the East diversion arm (y=300..490)
+    { x: 685, y: 0, w: 495, h: 300, label: 'RANGE CONTROL', roofType: 'civic' },
+    { x: 685, y: 490, w: 495, h: 230, label: 'MOCK SHOPS', roofType: 'slate' },
+  ];
+
+  const props = [
+    { type: 'car', x: 562, y: 536, w: 22, h: 46, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 555, y: 0, w: 14, h: 720 },
+    { x: 671, y: 0, w: 14, h: 300 },
+    { x: 671, y: 490, w: 14, h: 230 },
+    { x: 685, y: 300, w: 495, h: 18 },
+    { x: 685, y: 472, w: 495, h: 18 },
+  ];
+
+  const crosswalks = [
+    { x: 569, y: 248, w: 102, h: 30, vertical: false },
+    { x: 705, y: 318, w: 34, h: 154, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 620, y1: 0, x2: 620, y2: 720, dashed: true },
+    { x1: 685, y1: 395, x2: 1180, y2: 395, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 569, y: 604, w: 102, h: 94, label: 'RESTRICTED COMPOUND' },
+  ];
+
+  const exits = [
+    { id: 'east_diversion', x: 1134, y: 318, w: 46, h: 154, dirX: 1, dirY: 0, label: 'DIVERSION EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 620, y: 452, angle: -Math.PI * 0.5 },
+  ];
+
+  const streetlamps = [
+    { x: 562, y: 170 }, { x: 562, y: 520 },
+    { x: 678, y: 170 }, { x: 678, y: 520 },
+    { x: 940, y: 310 }, { x: 940, y: 480 },
+  ];
+
+  const roadDetails = [
+    { type: 'arrow', x: 620, y: 185, angle: Math.PI * 0.5 },
+    { type: 'arrow', x: 930, y: 395, angle: 0 },
+    { type: 'manhole', x: 600, y: 395 },
+  ];
+
+  return finalizeMap({
+    id: 'bk_tjunction',
+    name: 'Ballykinler T-Junction',
+    width,
+    height,
+    buildings,
+    props,
+    sidewalks,
+    crosswalks,
+    laneLines,
+    protectedZones,
+    exits,
+    sandboxSpawns,
+    streetlamps,
+    roadDetails,
+  });
+}
+
+function createBallykinlerSquareMap() {
+  const width = 1180;
+  const height = 720;
+  const buildings = [
+    { x: 0, y: 0, w: 430, h: 145, label: 'DRILL HALL', roofType: 'concrete' },
+    { x: 750, y: 0, w: 430, h: 145, label: 'BARRACK BLOCK', roofType: 'slate' },
+    { x: 0, y: 575, w: 430, h: 145, label: 'BRIEFING BLOCK', roofType: 'slate' },
+    { x: 750, y: 575, w: 430, h: 145, label: 'TRAINING ANNEXE', roofType: 'concrete' },
+    { x: 0, y: 145, w: 68, h: 430, label: 'COMMAND POST', roofType: 'civic' },
+  ];
+
+  const props = [
+    { type: 'planter', x: 410, y: 175, w: 58, h: 20 },
+    { type: 'planter', x: 712, y: 175, w: 58, h: 20 },
+    { type: 'planter', x: 410, y: 525, w: 58, h: 20 },
+    { type: 'planter', x: 712, y: 525, w: 58, h: 20 },
+    { type: 'car', x: 185, y: 185, w: 52, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 185, y: 510, w: 52, h: 25, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 350, y: 145, w: 480, h: 430, isPlaza: true },
+    { x: 68, y: 145, w: 282, h: 24 },
+    { x: 68, y: 551, w: 282, h: 24 },
+  ];
+
+  const crosswalks = [
+    { x: 295, y: 169, w: 40, h: 382, vertical: true },
+    { x: 845, y: 169, w: 40, h: 382, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 68, y1: 360, x2: 345, y2: 360 },
+    { x1: 835, y1: 360, x2: 1180, y2: 360 },
+    { x1: 590, y1: 0, x2: 590, y2: 145 },
+    { x1: 590, y1: 575, x2: 590, y2: 720 },
+  ];
+
+  const protectedZones = [
+    { x: 72, y: 245, w: 84, h: 230, label: 'COMMAND GATE' },
+  ];
+
+  const exits = [
+    { id: 'north', x: 438, y: 0, w: 304, h: 42, dirX: 0, dirY: -1, label: 'NORTH EXIT' },
+    { id: 'south', x: 438, y: 678, w: 304, h: 42, dirX: 0, dirY: 1, label: 'SOUTH EXIT' },
+    { id: 'east', x: 1134, y: 155, w: 46, h: 410, dirX: 1, dirY: 0, label: 'EAST EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 590, y: 360, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 365, y: 162 }, { x: 815, y: 162 }, { x: 365, y: 558 }, { x: 815, y: 558 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 950, y: 360 },
+    { type: 'arrow', x: 990, y: 295, angle: Math.PI },
+    { type: 'arrow', x: 990, y: 425, angle: 0 },
+  ];
+
+  return finalizeMap({
+    id: 'bk_square',
+    name: 'Ballykinler Parade Square',
+    width,
+    height,
+    buildings,
+    props,
+    sidewalks,
+    crosswalks,
+    laneLines,
+    protectedZones,
+    exits,
+    sandboxSpawns,
+    streetlamps,
+    roadDetails,
+  });
+}
+
+function createBallykinlerHighStreetMap() {
+  const width = 1320;
+  const height = 780;
+  const buildings = [
+    { x: 0, y: 0, w: 560, h: 175, label: 'MOCK SHOPS NORTH', roofType: 'slate' },
+    { x: 740, y: 0, w: 270, h: 175, label: 'POST OFFICE', roofType: 'concrete' },
+    { x: 1150, y: 0, w: 170, h: 175, label: 'CORNER PUB', roofType: 'slate' },
+    { x: 0, y: 605, w: 560, h: 175, label: 'MOCK TERRACES', roofType: 'concrete' },
+    { x: 740, y: 605, w: 270, h: 175, label: 'COMMUNITY HALL', roofType: 'slate' },
+    { x: 1150, y: 605, w: 170, h: 175, label: 'MARKET ROW', roofType: 'concrete' },
+    { x: 0, y: 175, w: 86, h: 430, label: 'MOCK STATION', roofType: 'civic' },
+  ];
+
+  const props = [
+    { type: 'planter', x: 960, y: 378, w: 68, h: 24 },
+    { type: 'car', x: 220, y: 210, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 220, y: 545, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 86, y: 175, w: 474, h: 30 },
+    { x: 740, y: 175, w: 270, h: 30 },
+    { x: 1150, y: 175, w: 170, h: 30 },
+    { x: 86, y: 575, w: 474, h: 30 },
+    { x: 740, y: 575, w: 270, h: 30 },
+    { x: 1150, y: 575, w: 170, h: 30 },
+    { x: 86, y: 205, w: 58, h: 370 },
+  ];
+
+  const crosswalks = [
+    { x: 470, y: 205, w: 42, h: 370, vertical: true },
+    { x: 1055, y: 205, w: 42, h: 370, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 144, y1: 390, x2: 1320, y2: 390 },
+    { x1: 144, y1: 298, x2: 1320, y2: 298, dashed: true },
+    { x1: 144, y1: 482, x2: 1320, y2: 482, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 88, y: 215, w: 96, h: 350, label: 'MOCK STATION FRONT' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 565, y: 0, w: 170, h: 42, dirX: 0, dirY: -1, label: 'NORTH EXIT 1' },
+    { id: 'north_2', x: 1015, y: 0, w: 130, h: 42, dirX: 0, dirY: -1, label: 'NORTH EXIT 2' },
+    { id: 'south_1', x: 565, y: 738, w: 170, h: 42, dirX: 0, dirY: 1, label: 'SOUTH EXIT 1' },
+    { id: 'south_2', x: 1015, y: 738, w: 130, h: 42, dirX: 0, dirY: 1, label: 'SOUTH EXIT 2' },
+    { id: 'east', x: 1274, y: 210, w: 46, h: 360, dirX: 1, dirY: 0, label: 'EAST EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 400, y: 325, angle: 0 },
+    { x: 400, y: 455, angle: 0 },
+    { x: 270, y: 390, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 310, y: 198 }, { x: 530, y: 198 }, { x: 845, y: 198 }, { x: 1175, y: 198 },
+    { x: 310, y: 582 }, { x: 530, y: 582 }, { x: 845, y: 582 }, { x: 1175, y: 582 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 645, y: 345 },
+    { type: 'arrow', x: 850, y: 298, angle: Math.PI },
+    { type: 'arrow', x: 850, y: 482, angle: 0 },
+  ];
+
+  return finalizeMap({
+    id: 'bk_highstreet',
+    name: 'Ballykinler High Street',
+    width,
+    height,
+    buildings,
+    props,
+    sidewalks,
+    crosswalks,
+    laneLines,
+    protectedZones,
+    exits,
+    sandboxSpawns,
+    streetlamps,
+    roadDetails,
+  });
+}
+
+function createBallykinlerVillageMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    { x: 0, y: 0, w: 540, h: 185, label: 'VILLAGE HALL', roofType: 'slate' },
+    { x: 730, y: 0, w: 350, h: 185, label: 'BANK TERRACE', roofType: 'concrete' },
+    { x: 1245, y: 0, w: 195, h: 185, label: 'NORTH GATEHOUSE', roofType: 'slate' },
+    { x: 0, y: 675, w: 540, h: 185, label: 'PETROL RANGE ROW', roofType: 'concrete' },
+    { x: 730, y: 675, w: 350, h: 185, label: 'DEPOT BLOCK', roofType: 'slate' },
+    { x: 1245, y: 675, w: 195, h: 185, label: 'SOUTH GATEHOUSE', roofType: 'concrete' },
+    { x: 0, y: 185, w: 92, h: 490, label: 'SILVER CONTROL HQ', roofType: 'civic' },
+  ];
+
+  const props = [
+    { type: 'planter', x: 525, y: 416, w: 72, h: 26 },
+    { type: 'car', x: 200, y: 230, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 200, y: 604, w: 54, h: 26, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 1110, y: 235, w: 52, h: 25, angle: 0.08, color: '#475569' },
+    { type: 'car', x: 1110, y: 600, w: 52, h: 25, angle: -0.06, color: '#334155' },
+  ];
+
+  const sidewalks = [
+    { x: 92, y: 185, w: 448, h: 34 },
+    { x: 730, y: 185, w: 350, h: 34 },
+    { x: 1245, y: 185, w: 195, h: 34 },
+    { x: 92, y: 641, w: 448, h: 34 },
+    { x: 730, y: 641, w: 350, h: 34 },
+    { x: 1245, y: 641, w: 195, h: 34 },
+    { x: 92, y: 219, w: 62, h: 422 },
+  ];
+
+  const crosswalks = [
+    { x: 455, y: 219, w: 44, h: 422, vertical: true },
+    { x: 1095, y: 219, w: 44, h: 422, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 154, y1: 430, x2: 1440, y2: 430 },
+    { x1: 154, y1: 326, x2: 1440, y2: 326, dashed: true },
+    { x1: 154, y1: 534, x2: 1440, y2: 534, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 96, y: 225, w: 108, h: 410, label: 'HQ COMPOUND GATE' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 545, y: 0, w: 180, h: 44, dirX: 0, dirY: -1, label: 'EXIT N-1' },
+    { id: 'north_2', x: 1085, y: 0, w: 155, h: 44, dirX: 0, dirY: -1, label: 'EXIT N-2' },
+    { id: 'south_1', x: 545, y: 816, w: 180, h: 44, dirX: 0, dirY: 1, label: 'EXIT S-1' },
+    { id: 'south_2', x: 1085, y: 816, w: 155, h: 44, dirX: 0, dirY: 1, label: 'EXIT S-2' },
+    { id: 'east', x: 1394, y: 220, w: 46, h: 420, dirX: 1, dirY: 0, label: 'EAST EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 410, y: 355, angle: 0 },
+    { x: 410, y: 505, angle: 0 },
+    { x: 285, y: 430, angle: 0 },
+    { x: 270, y: 325, angle: 0 },
+    { x: 270, y: 535, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 285, y: 212 }, { x: 515, y: 212 }, { x: 775, y: 212 }, { x: 1030, y: 212 }, { x: 1295, y: 212 },
+    { x: 285, y: 648 }, { x: 515, y: 648 }, { x: 775, y: 648 }, { x: 1030, y: 648 }, { x: 1295, y: 648 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 645, y: 365 },
+    { type: 'manhole', x: 960, y: 495 },
+    { type: 'arrow', x: 700, y: 326, angle: Math.PI },
+    { type: 'arrow', x: 700, y: 534, angle: 0 },
+    { type: 'arrow', x: 1015, y: 326, angle: Math.PI },
+    { type: 'arrow', x: 1015, y: 534, angle: 0 },
+  ];
+
+  return finalizeMap({
+    id: 'bk_village',
+    name: 'Ballykinler Exercise Village',
     width,
     height,
     buildings,

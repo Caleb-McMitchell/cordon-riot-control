@@ -1,6 +1,11 @@
 import { FORMATIONS, CROWD_STATE, GO_CODES } from './constants.js';
-import { MISSION_CATALOG, buildSandboxMission } from './maps.js';
-import { canUseAbility, getWaitingGoCodeCounts, projectSquadToolsAtWaypoint } from './squads.js';
+import { MISSION_CATALOG, OPERATIONS_CATALOG, buildSandboxMission } from './maps.js';
+import {
+  canUseAbility,
+  evaluateTrainingObjectives,
+  getWaitingGoCodeCounts,
+  projectSquadToolsAtWaypoint,
+} from './squads.js';
 import { TacticalBriefingPlayer } from './briefing.js';
 
 const STORAGE_KEY = 'cordon_best_stars_v1';
@@ -67,9 +72,10 @@ export class TacticalUI {
       btnLaunchSandbox: document.getElementById('btn-launch-sandbox'),
 
       modalOperations: document.getElementById('modal-operations'),
+      btnOpsMainMenu: document.getElementById('btn-ops-main-menu'),
       btnCloseOperations: document.getElementById('btn-close-operations'),
-      btnOpsBack: document.getElementById('btn-ops-back'),
-      btnOpsSingle: document.getElementById('btn-ops-single'),
+      opsCampaignBanner: document.getElementById('ops-campaign-banner'),
+      opsDeploymentsGrid: document.getElementById('ops-deployments-grid'),
 
       modalBriefing: document.getElementById('modal-briefing'),
       briefingBoot: document.getElementById('briefing-boot'),
@@ -140,6 +146,7 @@ export class TacticalUI {
     this.loadAudioPreferences();
     this.bindEvents();
     this.renderMissionCatalog();
+    this.renderOperationsCatalog();
     this.syncAudioControls();
   }
 
@@ -161,6 +168,7 @@ export class TacticalUI {
         // Ignore storage errors
       }
       this.renderMissionCatalog();
+      this.renderOperationsCatalog();
     }
   }
 
@@ -259,7 +267,7 @@ export class TacticalUI {
       this.els.btnMenuSingle.addEventListener('click', () => this.openMissionMenu(false));
     }
     if (this.els.btnMenuOperations) {
-      this.els.btnMenuOperations.addEventListener('click', () => this.openOperationsModal());
+      this.els.btnMenuOperations.addEventListener('click', () => this.openOperationsModal(false));
     }
     if (this.els.btnMenuBriefing) {
       this.els.btnMenuBriefing.addEventListener('click', () => this.openBriefingModal(0, true));
@@ -268,8 +276,14 @@ export class TacticalUI {
       this.els.btnMenuOptions.addEventListener('click', () => this.openOptionsModal());
     }
 
-    // Mission Select / Single Deployment modal
-    this.els.btnMissions.addEventListener('click', () => this.openMissionMenu(true));
+    // Mission Select / Operations quick button in top bar
+    this.els.btnMissions.addEventListener('click', () => {
+      if (this.currentMission?.operationId) {
+        this.openOperationsModal(true);
+      } else {
+        this.openMissionMenu(true);
+      }
+    });
     if (this.els.btnMissionsMainMenu) {
       this.els.btnMissionsMainMenu.addEventListener('click', () => this.openMainMenu());
     }
@@ -277,21 +291,13 @@ export class TacticalUI {
       this.els.modalMissions.classList.add('hidden');
     });
 
-    // Operations placeholder modal
+    // Operations campaign modal
+    if (this.els.btnOpsMainMenu) {
+      this.els.btnOpsMainMenu.addEventListener('click', () => this.openMainMenu());
+    }
     if (this.els.btnCloseOperations) {
       this.els.btnCloseOperations.addEventListener('click', () => {
         this.els.modalOperations.classList.add('hidden');
-      });
-    }
-    if (this.els.btnOpsBack) {
-      this.els.btnOpsBack.addEventListener('click', () => {
-        this.els.modalOperations.classList.add('hidden');
-      });
-    }
-    if (this.els.btnOpsSingle) {
-      this.els.btnOpsSingle.addEventListener('click', () => {
-        this.els.modalOperations.classList.add('hidden');
-        this.openMissionMenu(false);
       });
     }
 
@@ -411,7 +417,11 @@ export class TacticalUI {
     });
     this.els.btnDebriefMenu.addEventListener('click', () => {
       this.els.modalDebrief.classList.add('hidden');
-      this.openMissionMenu(false);
+      if (this.currentMission?.operationId) {
+        this.openOperationsModal(false);
+      } else {
+        this.openMissionMenu(false);
+      }
     });
     if (this.els.btnDebriefMain) {
       this.els.btnDebriefMain.addEventListener('click', () => {
@@ -421,6 +431,16 @@ export class TacticalUI {
     }
     this.els.btnDebriefNext.addEventListener('click', () => {
       this.els.modalDebrief.classList.add('hidden');
+      const op = this.getOperationForMission(this.currentMission);
+      if (op) {
+        const idx = op.deployments.findIndex((m) => m.id === this.currentMission?.id);
+        if (idx >= 0 && idx + 1 < op.deployments.length) {
+          this.launchMission(op.deployments[idx + 1]);
+          return;
+        }
+        this.openOperationsModal(false);
+        return;
+      }
       const idx = MISSION_CATALOG.findIndex((m) => m.id === this.currentMission?.id);
       if (idx >= 0 && idx + 1 < MISSION_CATALOG.length) {
         this.launchMission(MISSION_CATALOG[idx + 1]);
@@ -428,6 +448,11 @@ export class TacticalUI {
         this.openMissionMenu(false);
       }
     });
+  }
+
+  getOperationForMission(mission) {
+    if (!mission?.operationId) return null;
+    return OPERATIONS_CATALOG.find((op) => op.id === mission.operationId) || null;
   }
 
   openMainMenu() {
@@ -467,9 +492,20 @@ export class TacticalUI {
     }
   }
 
-  openOperationsModal() {
+  openOperationsModal(canReturn = false) {
     this.closeWaypointMenu(false);
+    this.renderOperationsCatalog();
+    const mainMenuVisible = !this.els.mainMenu.classList.contains('hidden');
+    const showClose =
+      mainMenuVisible ||
+      (canReturn && this.hasLaunchedDeployment && !this.engine.state?.outcome);
+    if (this.els.btnCloseOperations) {
+      this.els.btnCloseOperations.classList.toggle('hidden', !showClose);
+    }
     this.els.modalOperations.classList.remove('hidden');
+    if (this.engine.state && !this.engine.state.paused) {
+      this.engine.togglePause();
+    }
   }
 
   openBriefingModal(moduleIndex = 0, playBoot = true) {
@@ -517,7 +553,11 @@ export class TacticalUI {
     }
 
     if (this.els.modalOperations && !this.els.modalOperations.classList.contains('hidden')) {
-      if (code === 'Escape') {
+      if (
+        code === 'Escape' &&
+        (!this.els.mainMenu.classList.contains('hidden') ||
+          !this.els.btnCloseOperations.classList.contains('hidden'))
+      ) {
         this.els.modalOperations.classList.add('hidden');
       }
       return true;
@@ -746,6 +786,119 @@ export class TacticalUI {
     container.appendChild(sbCard);
   }
 
+  renderOperationsCatalog() {
+    const banner = this.els.opsCampaignBanner;
+    const grid = this.els.opsDeploymentsGrid;
+    if (!banner || !grid) return;
+
+    const op = OPERATIONS_CATALOG[0];
+    if (!op) return;
+
+    const totalSerials = op.deployments.length;
+    let completedCount = 0;
+    let totalStars = 0;
+    let nextSerial = null;
+
+    for (const dep of op.deployments) {
+      const earned = this.bestStars[dep.id] || 0;
+      if (earned > 0) {
+        completedCount++;
+        totalStars += earned;
+      } else if (!nextSerial) {
+        nextSerial = dep;
+      }
+    }
+
+    const ctaMission = nextSerial || op.deployments[0];
+    const ctaLabel =
+      completedCount === 0
+        ? `START ${ctaMission.code} →`
+        : nextSerial
+          ? `DEPLOY ${nextSerial.code} →`
+          : `REPLAY ${ctaMission.code} →`;
+    const pct = Math.round((completedCount / Math.max(1, totalSerials)) * 100);
+
+    banner.innerHTML = `
+      <div class="ops-banner-main">
+        <div class="ops-banner-top">
+          <span class="ops-banner-code">${op.code}</span>
+          <span class="ops-banner-title">${op.title}</span>
+          <span class="ops-banner-sub">${op.subtitle}</span>
+        </div>
+        <div class="ops-banner-desc">${op.summary}</div>
+      </div>
+      <div class="ops-banner-progress">
+        <div class="ops-prog-meta">
+          <span>${completedCount}/${totalSerials} SERIALS PASSED</span>
+          <span>★ ${totalStars}/${totalSerials * 3}</span>
+        </div>
+        <div class="ops-prog-track">
+          <div class="ops-prog-fill" style="width:${pct}%"></div>
+        </div>
+        <button id="btn-ops-deploy-next" class="primary-btn ops-banner-cta">${ctaLabel}</button>
+      </div>
+    `;
+    const ctaBtn = banner.querySelector('#btn-ops-deploy-next');
+    if (ctaBtn) {
+      ctaBtn.addEventListener('click', () => this.launchMission(ctaMission));
+    }
+
+    const todLabels = { day: 'DAY OPS', dusk: 'DUSK OPS', night: 'NIGHT OPS' };
+    grid.innerHTML = '';
+
+    for (const m of op.deployments) {
+      const earned = this.bestStars[m.id] || 0;
+      const isDone = earned > 0;
+      const isNext = nextSerial?.id === m.id;
+      const intelLevel = typeof m.intelLevel === 'number' ? m.intelLevel : 80;
+      const intel = this.formatCrowdIntel(m.crowdConfig, intelLevel);
+      const psuList = this.summarizePoliceUnits(m.squads);
+      const todTag = todLabels[m.timeOfDay] || 'DAY OPS';
+
+      let badgeHtml = '';
+      if (isDone) {
+        const stars = [1, 2, 3]
+          .map((n) => (n <= earned ? '★' : '<span class="star-off">★</span>'))
+          .join('');
+        badgeHtml = `<span class="ops-card-badge badge-done">${stars}</span>`;
+      } else if (isNext) {
+        badgeHtml = `<span class="ops-card-badge badge-next">NEXT SERIAL</span>`;
+      } else {
+        badgeHtml = `<span class="ops-card-badge">SERIAL ${m.serialNumber}</span>`;
+      }
+
+      const card = document.createElement('button');
+      card.className = `ops-deploy-card ${isNext ? 'is-next' : ''} ${isDone ? 'is-done' : ''}`.trim();
+      card.id = `btn-op-${m.id}`;
+      card.innerHTML = `
+        <div class="ops-card-head">
+          <span class="ops-card-code">${m.code} // ${todTag}</span>
+          ${badgeHtml}
+        </div>
+        <div class="ops-card-title">${m.title}</div>
+        <div class="ops-card-story">${m.storyLead}</div>
+        <div class="ops-card-desc">${m.description}</div>
+        <div class="ops-card-meta">
+          <div class="psu-pill-row">
+            ${psuList
+              .map(
+                (u) =>
+                  `<span class="psu-pill"><span class="psu-dot" style="background:${u.color}"></span><strong class="psu-num">${u.count}</strong> ${u.label}</span>`
+              )
+              .join('')}
+          </div>
+          <div class="ops-crowd-line">
+            <span>CROWD <strong>${intel.crowd}</strong></span>
+            <span>RIOTING <strong>${intel.rioting}</strong></span>
+            <span>INSTIGATORS <strong>${intel.instigators}</strong></span>
+          </div>
+        </div>
+      `;
+      card.addEventListener('click', () => this.launchMission(m));
+      grid.appendChild(card);
+    }
+  }
+
   launchMission(mission) {
     this.currentMission = mission;
     this.hasLaunchedDeployment = true;
@@ -890,18 +1043,35 @@ export class TacticalUI {
     }
 
     // Objectives list
+    const trainingItems = evaluateTrainingObjectives(state);
+    const trainingHtml = trainingItems
+      .map(
+        (item) => `
+        <li class="obj-item ${item.done ? 'done' : ''}">
+          <span class="obj-check">${item.done ? '✓' : '○'}</span>
+          <span>${item.label}</span>
+        </li>`
+      )
+      .join('');
+
     const dispDone = dispPct >= state.mission.targetDispersedPct;
+    const hasInstigators = state.stats.instigatorsTotal > 0;
     const instDone = remainingInstigators === 0;
     const breachWarn = state.breachCount >= 4;
     this.els.objectiveList.innerHTML = `
+      ${trainingHtml}
       <li class="obj-item ${dispDone ? 'done' : ''}">
         <span class="obj-check">${dispDone ? '✓' : '○'}</span>
         <span>Disperse ${state.mission.targetDispersedPct}% of crowd (${dispPct}%)</span>
       </li>
-      <li class="obj-item ${instDone ? 'done' : ''}">
-        <span class="obj-check">${instDone ? '✓' : '○'}</span>
-        <span>Neutralise all instigators (${detainedInst}/${state.stats.instigatorsTotal})</span>
-      </li>
+      ${
+        hasInstigators
+          ? `<li class="obj-item ${instDone ? 'done' : ''}">
+              <span class="obj-check">${instDone ? '✓' : '○'}</span>
+              <span>Neutralise all instigators (${detainedInst}/${state.stats.instigatorsTotal})</span>
+            </li>`
+          : ''
+      }
       <li class="obj-item ${breachWarn ? 'warn' : ''}">
         <span class="obj-check">${breachWarn ? '!' : '○'}</span>
         <span>Hold protected perimeter${breachWarn ? ` (${state.breachCount} inside!)` : ''}</span>
@@ -1486,9 +1656,26 @@ export class TacticalUI {
       this.saveBestStar(state.mission.id, stars);
     }
 
-    this.els.debriefKicker.textContent = victory ? 'OPERATION COMPLETE' : 'OPERATION FAILED';
+    const op = this.getOperationForMission(state.mission);
+    const opIdx = op ? op.deployments.findIndex((m) => m.id === state.mission.id) : -1;
+    const isFinalOpSerial = op && opIdx === op.deployments.length - 1;
+
+    if (op) {
+      this.els.debriefKicker.textContent = victory
+        ? isFinalOpSerial
+          ? `${op.title.toUpperCase()} // COMPLETE`
+          : `${op.title.toUpperCase()} // SERIAL ${state.mission.serialNumber} PASSED`
+        : `${op.title.toUpperCase()} // SERIAL FAILED`;
+      this.els.debriefTitle.textContent = victory
+        ? isFinalOpSerial
+          ? 'POPS VALIDATION COMPLETE'
+          : 'SERIAL VALIDATED'
+        : 'SERIAL FAILED';
+    } else {
+      this.els.debriefKicker.textContent = victory ? 'OPERATION COMPLETE' : 'OPERATION FAILED';
+      this.els.debriefTitle.textContent = victory ? 'ORDER RESTORED' : 'CORDON BROKEN';
+    }
     this.els.debriefKicker.style.color = victory ? 'var(--accent-emerald)' : 'var(--accent-red)';
-    this.els.debriefTitle.textContent = victory ? 'ORDER RESTORED' : 'CORDON BROKEN';
     this.els.debriefSummary.textContent = reason;
 
     this.els.debriefStars.innerHTML = [1, 2, 3]
@@ -1508,8 +1695,17 @@ export class TacticalUI {
       <div class="stat-row"><span>Public Harm Incidents</span><strong>${state.stats.civilianHarm}</strong></div>
     `;
 
-    const idx = MISSION_CATALOG.findIndex((m) => m.id === state.mission.id);
-    const hasNext = victory && idx >= 0 && idx + 1 < MISSION_CATALOG.length;
+    let hasNext = false;
+    if (op) {
+      hasNext = victory && opIdx >= 0 && opIdx + 1 < op.deployments.length;
+      this.els.btnDebriefNext.textContent = 'NEXT SERIAL →';
+      this.els.btnDebriefMenu.textContent = 'OPERATIONS';
+    } else {
+      const idx = MISSION_CATALOG.findIndex((m) => m.id === state.mission.id);
+      hasNext = victory && idx >= 0 && idx + 1 < MISSION_CATALOG.length;
+      this.els.btnDebriefNext.textContent = 'NEXT OPERATION →';
+      this.els.btnDebriefMenu.textContent = 'DEPLOYMENTS';
+    }
     this.els.btnDebriefNext.classList.toggle('hidden', !hasNext);
 
     this.els.modalDebrief.classList.remove('hidden');

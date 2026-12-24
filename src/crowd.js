@@ -13,8 +13,12 @@ export function createCrowd(map, mission) {
   const cfg = mission.crowdConfig;
   const list = [];
   const total = cfg.total;
-  const instigatorCount = Math.min(cfg.instigators, Math.max(1, Math.floor(total * 0.12)));
-  const rioterCount = Math.floor((total - instigatorCount) * cfg.rioterRatio);
+  const instigatorCount = cfg.exactCounts
+    ? Math.min(cfg.instigators, total)
+    : Math.min(cfg.instigators, Math.max(1, Math.floor(total * 0.12)));
+  const rioterCount = cfg.exactCounts
+    ? Math.min(total - instigatorCount, Math.round(total * cfg.rioterRatio))
+    : Math.floor((total - instigatorCount) * cfg.rioterRatio);
 
   // Pick protected zone center as crowd's initial rally/protest focal point
   const pz = map.protectedZones[0];
@@ -600,8 +604,11 @@ function updateCrowdAgents(state, dt) {
       continue;
     }
 
-    // Check if dispersing agent reached an Escape Exit
-    if (p.state === CROWD_STATE.DISPERSING && isInExitZone(map, p.x, p.y)) {
+    // Check if dispersing (or cleanly redirected peaceful) agent reached an Escape Exit
+    if (
+      (p.state === CROWD_STATE.DISPERSING || (p.state === CROWD_STATE.PEACEFUL && p.compliance >= 20)) &&
+      isInExitZone(map, p.x, p.y)
+    ) {
       p.active = false;
       state.stats.dispersed++;
       continue;
@@ -678,19 +685,37 @@ function updateCrowdAgents(state, dt) {
       ay += flow.dy * 110;
       maxSpeed = 60;
     } else if (p.state === CROWD_STATE.PEACEFUL) {
-      // Mill around protest zone & gently gravitate toward rally front without charging shields
       const dx = targetX - p.x;
       const dy = targetY - p.y;
       const dist = Math.hypot(dx, dy) || 1;
-      if (dist > 280) {
-        ax += (dx / dist) * 20;
-        ay += (dy / dist) * 20;
+      if (mission.crowdConfig?.peacefulMarch) {
+        if (p.compliance >= 30) {
+          const flow = sampleExitFlow(map, p.x, p.y);
+          ax += flow.dx * 96;
+          ay += flow.dy * 96;
+          maxSpeed = 54;
+        } else {
+          if (dist > 36) {
+            ax += (dx / dist) * 44;
+            ay += (dy / dist) * 44;
+          }
+          const sway = state.elapsed * 0.65 + p.seed * 20;
+          ax += Math.cos(sway) * 5;
+          ay += Math.sin(sway * 1.3) * 5;
+          maxSpeed = 35;
+        }
+      } else {
+        // Mill around protest zone & gently gravitate toward rally front without charging shields
+        if (dist > 280) {
+          ax += (dx / dist) * 20;
+          ay += (dy / dist) * 20;
+        }
+        // Subtle organic sway
+        const sway = state.elapsed * 0.65 + p.seed * 20;
+        ax += Math.cos(sway) * 10;
+        ay += Math.sin(sway * 1.3) * 10;
+        maxSpeed = 31;
       }
-      // Subtle organic sway
-      const sway = state.elapsed * 0.65 + p.seed * 20;
-      ax += Math.cos(sway) * 10;
-      ay += Math.sin(sway * 1.3) * 10;
-      maxSpeed = 31;
     } else if (p.state === CROWD_STATE.RIOTER) {
       // Advance aggressively toward protected zone or nearby officers
       let goalX = targetX;
@@ -923,21 +948,24 @@ function updateCrowdAgents(state, dt) {
           } else if (isShield && formDef.deflectSide !== 0) {
             // Echelon funnels/herds crowd cleanly along the angled shield face!
             const sideSign = formDef.deflectSide;
-            ax += rx * sideSign * 170;
-            ay += ry * sideSign * 170;
-            // Bonus peaceful compliance when cleanly funneled by raised shields
+            const echelonForce = squad.bracing ? 245 : 190;
+            ax += rx * sideSign * echelonForce;
+            ay += ry * sideSign * echelonForce;
+            // Bonus peaceful compliance when cleanly funnelled by raised shields
             if (!batonMode && p.state === CROWD_STATE.PEACEFUL) {
-              p.compliance += dt * 30;
+              p.compliance += dt * (squad.bracing ? 72 : 44);
             }
           }
 
           // Psychological response to shield contact (skipped when beating with batons)
           if (p.state === CROWD_STATE.PEACEFUL && !batonMode) {
             const flow = sampleExitFlow(map, p.x, p.y);
-            // If pushed roughly toward an exit, comply & disperse cleanly!
-            const alignedWithExit = fx * flow.dx + fy * flow.dy;
+            // If pushed or deflected by Echelon roughly towards an exit, comply & disperse cleanly!
+            const effPushX = isShield && formDef.deflectSide !== 0 ? fx * 0.45 + rx * formDef.deflectSide * 0.89 : fx;
+            const effPushY = isShield && formDef.deflectSide !== 0 ? fy * 0.45 + ry * formDef.deflectSide * 0.89 : fy;
+            const alignedWithExit = effPushX * flow.dx + effPushY * flow.dy;
             if (alignedWithExit > -0.25) {
-              p.compliance += dt * (squad.bracing ? 44 : 24);
+              p.compliance += dt * (squad.bracing ? 58 : 30);
             } else {
               // Pushing peaceful crowd away from exits (trapping/kettling!) builds anger
               p.anger += dt * 16;
