@@ -1,4 +1,5 @@
 // Interactive Tactical Briefing system: boot sequence + looping top-down canvas clips
+import { SQUAD_TYPES, getFormationSlots } from './constants.js';
 
 export const BRIEFING_MODULES = [
   {
@@ -14,21 +15,21 @@ export const BRIEFING_MODULES = [
         label: 'Move Unit',
         keysHtml: '<kbd>L-Click</kbd> / <kbd>L-Drag</kbd>',
         actionText: 'Click open street to route automatically, or drag to sketch a path.',
-        duration: 4.4,
+        duration: 8.2,
       },
       {
         id: 'set_facing',
         label: 'Set Facing',
         keysHtml: '<kbd>R-Drag</kbd> / <kbd>Shift+Drag</kbd>',
         actionText: 'Drag outwards at a destination—or over a unit—to aim its shields.',
-        duration: 4.4,
+        duration: 8.2,
       },
       {
         id: 'select_pause',
         label: 'Select & Pause',
         keysHtml: '<kbd>1</kbd>–<kbd>5</kbd> · <kbd>Space</kbd>',
         actionText: 'Switch squads with number keys and pause anytime to issue orders.',
-        duration: 4.2,
+        duration: 7.8,
       },
     ],
   },
@@ -45,35 +46,35 @@ export const BRIEFING_MODULES = [
         label: 'Line',
         keysHtml: '<kbd>Q</kbd>',
         actionText: 'Wide shield wall — blocks streets and pushes crowds straight back.',
-        duration: 4.0,
+        duration: 7.6,
       },
       {
         id: 'form_wedge',
         label: 'Wedge',
         keysHtml: '<kbd>W</kbd>',
         actionText: 'V-chevron — slices through dense crowds to split and open gaps.',
-        duration: 4.0,
+        duration: 7.8,
       },
       {
         id: 'form_ech_l',
         label: 'Echelon L',
         keysHtml: '<kbd>E</kbd>',
-        actionText: 'Angled wall — channels crowds towards left-hand dispersal exits.',
-        duration: 4.0,
+        actionText: 'Angled left — channels crowds towards left-hand dispersal exits.',
+        duration: 7.8,
       },
       {
         id: 'form_ech_r',
         label: 'Echelon R',
         keysHtml: '<kbd>R</kbd>',
-        actionText: 'Angled wall — funnels crowds towards right-hand dispersal exits.',
-        duration: 4.0,
+        actionText: 'Angled right — funnels crowds towards right-hand dispersal exits.',
+        duration: 7.8,
       },
       {
         id: 'form_box',
         label: 'Box',
         keysHtml: '<kbd>T</kbd>',
         actionText: '360° perimeter — immune to flanking when holding an open junction.',
-        duration: 4.0,
+        duration: 7.8,
       },
     ],
   },
@@ -90,28 +91,28 @@ export const BRIEFING_MODULES = [
         label: 'Shield Tools',
         keysHtml: '<kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd>',
         actionText: 'F Closed Cordon · G Baton Charge · H Demonstrate Force (shield drum).',
-        duration: 4.8,
+        duration: 9.4,
       },
       {
         id: 'tool_snatch',
         label: 'Snatch Arrest',
         keysHtml: '<kbd>F</kbd> + <kbd>L-Click</kbd>',
-        actionText: 'Click a red Instigator to sprint in and detain; G triggers Sprint Dash.',
-        duration: 4.6,
+        actionText: 'Press F and click a highlighted Instigator or Rioter to sprint in and detain.',
+        duration: 8.4,
       },
       {
         id: 'tool_gunner',
         label: 'Gunner Tools',
         keysHtml: '<kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> + <kbd>L-Click</kbd>',
         actionText: 'F Baton Rounds arc · G CS Tear Gas cloud · H Flashbang stun.',
-        duration: 4.8,
+        duration: 9.6,
       },
       {
         id: 'tool_water',
         label: 'Water Cannon',
         keysHtml: '<kbd>F</kbd> <kbd>G</kbd> + <kbd>L-Click</kbd> · <kbd>H</kbd>',
         actionText: 'F Pulse jet · G Sweep arc (smooth slew) · H Stop Spray when active.',
-        duration: 5.0,
+        duration: 9.4,
       },
     ],
   },
@@ -128,21 +129,21 @@ export const BRIEFING_MODULES = [
         label: 'Draw Path',
         keysHtml: '<kbd>L-Drag</kbd>',
         actionText: 'Drag along streets — routes curve smoothly around buildings automatically.',
-        duration: 4.4,
+        duration: 8.4,
       },
       {
         id: 'path_formation',
         label: 'Queue Formation',
         keysHtml: '<kbd>R-Click Path</kbd> → <kbd>Q</kbd>–<kbd>T</kbd>',
         actionText: 'Right-click any point on the line to switch formation on arrival.',
-        duration: 4.8,
+        duration: 9.4,
       },
       {
         id: 'path_tool',
         label: 'Queue Tool',
         keysHtml: '<kbd>R-Click Path</kbd> → <kbd>F</kbd>–<kbd>H</kbd>',
         actionText: 'Schedule a tool (and aim its target) to deploy automatically at that node.',
-        duration: 5.0,
+        duration: 9.6,
       },
     ],
   },
@@ -159,21 +160,21 @@ export const BRIEFING_MODULES = [
         label: 'Continue Path',
         keysHtml: '<kbd>L-Click</kbd> / <kbd>L-Drag</kbd>',
         actionText: 'Click or drag beyond the route end to extend without losing earlier orders.',
-        duration: 4.4,
+        duration: 8.2,
       },
       {
         id: 'edit_reset_here',
         label: 'Reset Path Here',
         keysHtml: '<kbd>R-Click</kbd> → <strong>Reset Path Here</strong>',
         actionText: 'Trim everything after the selected point so you can redraw the finish.',
-        duration: 4.6,
+        duration: 9.0,
       },
       {
         id: 'edit_clear',
         label: 'Clear Orders / Path',
         keysHtml: '<kbd>R-Click</kbd> → <strong>Clear</strong>',
         actionText: 'Clear Orders strips node actions; Clear Path cancels the entire route.',
-        duration: 5.0,
+        duration: 9.6,
       },
     ],
   },
@@ -190,14 +191,14 @@ export const BRIEFING_MODULES = [
         label: 'Go-Codes (A / B / C)',
         keysHtml: '<kbd>R-Click</kbd> → <kbd>Z</kbd>/<kbd>X</kbd>/<kbd>V</kbd>',
         actionText: 'Assign Go-A/B/C on a node; press Z, X, or V to launch waiting units together.',
-        duration: 5.4,
+        duration: 10.0,
       },
       {
         id: 'timed_pause',
         label: 'Timed Pause',
         keysHtml: '<kbd>R-Click</kbd> → <strong>2s–10s</strong>',
         actionText: 'Set a timed hold so a squad waits automatically before advancing.',
-        duration: 5.0,
+        duration: 9.2,
       },
     ],
   },
@@ -213,6 +214,13 @@ const BOOT_SEQUENCE_LINES = [
 
 function tbLerp(a, b, t) {
   return a + (b - a) * t;
+}
+
+function tbLerpAngle(a, b, t) {
+  let diff = b - a;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * t;
 }
 
 function tbClamp01(v) {
@@ -255,70 +263,6 @@ function tbPolyPoint(pts, u) {
   }
   const last = pts[pts.length - 1];
   return { x: last.x, y: last.y, angle: 0 };
-}
-
-function tbFormOffsets(type) {
-  switch (type) {
-    case 'wedge':
-      return [
-        { f: 16, s: 0 },
-        { f: 5, s: -15 },
-        { f: 5, s: 15 },
-        { f: -7, s: -29 },
-        { f: -7, s: 29 },
-        { f: -14, s: 0 },
-      ];
-    case 'echelon_left':
-      return [
-        { f: 16, s: -28 },
-        { f: 9, s: -17 },
-        { f: 2, s: -6 },
-        { f: -5, s: 5 },
-        { f: -12, s: 16 },
-        { f: -19, s: 27 },
-      ];
-    case 'echelon_right':
-      return [
-        { f: -19, s: -27 },
-        { f: -12, s: -16 },
-        { f: -5, s: -5 },
-        { f: 2, s: 6 },
-        { f: 9, s: 17 },
-        { f: 16, s: 28 },
-      ];
-    case 'box':
-      return [
-        { f: 15, s: -12 },
-        { f: 15, s: 12 },
-        { f: 0, s: -18 },
-        { f: 0, s: 18 },
-        { f: -15, s: -12 },
-        { f: -15, s: 12 },
-      ];
-    case 'snatch':
-      return [
-        { f: 9, s: -8 },
-        { f: 9, s: 8 },
-        { f: -7, s: -8 },
-        { f: -7, s: 8 },
-      ];
-    case 'gunner':
-      return [
-        { f: 5, s: -11 },
-        { f: 5, s: 11 },
-        { f: -8, s: 0 },
-      ];
-    case 'line':
-    default:
-      return [
-        { f: 0, s: -36 },
-        { f: 0, s: -22 },
-        { f: 0, s: -7 },
-        { f: 0, s: 7 },
-        { f: 0, s: 22 },
-        { f: 0, s: 36 },
-      ];
-  }
 }
 
 export class TacticalBriefingPlayer {
@@ -739,93 +683,152 @@ export class TacticalBriefingPlayer {
     ctx.restore();
   }
 
+  /**
+   * Renders a squad using the exact live-game getFormationSlots() coordinates
+   * and officer counts from SQUAD_TYPES so briefing formations match gameplay 1:1.
+   */
   drawSquad(ctx, x, y, angle, opts = {}) {
     const {
-      formation = 'line',
+      squadType = 'shield',
+      formation = null,
+      fromFormation = null,
+      morphT = 1,
       color = '#38bdf8',
       callsign = 'SHIELD 1',
       selected = true,
-      hasShield = true,
       stowed = false,
       aura = null,
+      scale = 0.86,
     } = opts;
+
+    const def = SQUAD_TYPES[squadType] || SQUAD_TYPES.shield;
+    const activeForm = formation || def.defaultFormation;
+    const count = def.memberCount;
+    const hasShield = squadType === 'shield';
+
+    const targetSlots = getFormationSlots(activeForm, count, false);
+    const startSlots =
+      fromFormation && fromFormation !== activeForm
+        ? getFormationSlots(fromFormation, count, false)
+        : targetSlots;
+    const mt = tbSmooth(morphT);
 
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
 
     ctx.save();
-    if (selected) {
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.arc(x, y, 42, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
 
     if (aura) {
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(x, y, 48, 0, Math.PI * 2);
+      ctx.arc(x, y, 52 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Subtle facing arrow
+    // Subtle facing vector from squad centre
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.8;
     ctx.globalAlpha = 0.65;
     ctx.beginPath();
-    ctx.moveTo(x + cos * 24, y + sin * 24);
-    ctx.lineTo(x + cos * 44, y + sin * 44);
+    ctx.moveTo(x + cos * 18 * scale, y + sin * 18 * scale);
+    ctx.lineTo(x + cos * 44 * scale, y + sin * 44 * scale);
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    const offsets = tbFormOffsets(formation);
-    for (let i = 0; i < offsets.length; i++) {
-      const o = offsets[i];
-      const ox = x + o.f * cos - o.s * sin;
-      const oy = y + o.f * sin + o.s * cos;
-      let oAngle = angle;
-      if (formation === 'box') {
-        oAngle = Math.atan2(oy - y, ox - x);
-      }
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    for (let i = 0; i < targetSlots.length; i++) {
+      const s0 = startSlots[i] || targetSlots[i];
+      const s1 = targetSlots[i];
+      const lx = tbLerp(s0.lx, s1.lx, mt) * scale;
+      const ly = tbLerp(s0.ly, s1.ly, mt) * scale;
+      const relAng = tbLerpAngle(s0.relAngle, s1.relAngle, mt);
+
+      const ox = x + lx * cos - ly * sin;
+      const oy = y + lx * sin + ly * cos;
+      const oAngle = angle + relAng;
+      if (oy < minY) minY = oy;
+      if (oy > maxY) maxY = oy;
 
       ctx.save();
       ctx.translate(ox, oy);
+
+      // Subtle per-officer selection ring (matching renderer.js)
+      if (selected) {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 10.5 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
       ctx.rotate(oAngle);
 
-      // Shoulders
-      ctx.fillStyle = '#0f2922';
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 5.5, 7.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(1.5, 2, 6.0 * scale, 8.2 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Helmet
-      ctx.fillStyle = '#1e293b';
+      // Tactical shoulders
+      ctx.fillStyle = '#16253a';
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 5.6 * scale, 8.2 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Polycarbonate shield
+      // Riot helmet & visor
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(1 * scale, 0, 4.4 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(1.5 * scale, 0, 3.3 * scale, -0.65, 0.65);
+      ctx.stroke();
+
+      // Equipment silhouette matching each unit type
       if (hasShield) {
         if (stowed) {
-          ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.82)';
           ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.moveTo(-4, 8);
-          ctx.lineTo(5, 8);
+          ctx.moveTo(-6 * scale, -9.5 * scale);
+          ctx.lineTo(5 * scale, -9.5 * scale);
           ctx.stroke();
         } else {
-          ctx.strokeStyle = '#7dd3fc';
+          ctx.strokeStyle = '#bae6fd';
           ctx.lineWidth = 2.8;
           ctx.beginPath();
-          ctx.arc(2.5, 0, 7.8, -0.85, 0.85);
+          ctx.arc(3.4 * scale, 0, 7.6 * scale, -0.82, 0.82);
           ctx.stroke();
         }
+      } else if (squadType === 'grenadier') {
+        // Launcher barrel forward
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(4 * scale, 2.2 * scale);
+        ctx.lineTo(11.5 * scale, 2.2 * scale);
+        ctx.stroke();
+      } else if (squadType === 'snatch') {
+        // Compact snatch baton/restraints forward
+        ctx.strokeStyle = '#6ee7b7';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(4.5 * scale, 3 * scale);
+        ctx.lineTo(9.5 * scale, 1.5 * scale);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -833,15 +836,16 @@ export class TacticalBriefingPlayer {
     if (callsign) {
       ctx.font = '700 9.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(11, 16, 23, 0.86)';
       const tw = ctx.measureText(callsign).width + 10;
-      ctx.fillRect(x - tw / 2, y + 36, tw, 15);
+      const badgeY = Math.min(this.H - 46, maxY + 17);
+      ctx.fillStyle = 'rgba(11, 16, 23, 0.88)';
+      ctx.fillRect(x - tw / 2, badgeY - 7.5, tw, 15);
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
-      ctx.strokeRect(x - tw / 2, y + 36, tw, 15);
+      ctx.strokeRect(x - tw / 2, badgeY - 7.5, tw, 15);
       ctx.fillStyle = '#e2e8f0';
       ctx.textBaseline = 'middle';
-      ctx.fillText(callsign, x, y + 43.5);
+      ctx.fillText(callsign, x, badgeY);
     }
 
     ctx.restore();
@@ -940,7 +944,7 @@ export class TacticalBriefingPlayer {
     const fill = colors[mood] || '#60a5fa';
     ctx.save();
     if (mood === 'instigator') {
-      const pulse = 11 + Math.sin(performance.now() * 0.008) * 3;
+      const pulse = 11 + Math.sin(performance.now() * 0.005) * 3;
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -1211,30 +1215,29 @@ export class TacticalBriefingPlayer {
       { x: 545, y: 155 },
     ];
 
-    const clickPhase = tbSeg(p, 0.14, 0.34);
-    const moveT = tbSmooth(tbSeg(p, 0.28, 0.88));
-    const curX = tbLerp(440, 545, tbSmooth(tbSeg(p, 0.0, 0.16)));
-    const curY = tbLerp(215, 155, tbSmooth(tbSeg(p, 0.0, 0.16)));
+    const clickPhase = tbSeg(p, 0.16, 0.34);
+    const moveT = tbSmooth(tbSeg(p, 0.3, 0.86));
+    const curX = tbLerp(435, 545, tbSmooth(tbSeg(p, 0.02, 0.16)));
+    const curY = tbLerp(215, 155, tbSmooth(tbSeg(p, 0.02, 0.16)));
 
-    if (p >= 0.18) {
+    if (p >= 0.2) {
       this.drawPathLine(ctx, route, { color: '#38bdf8' });
     }
 
     const pos = tbPolyPoint(route, moveT);
-    this.drawSquad(ctx, pos.x, pos.y, pos.angle, { callsign: 'SHIELD 1' });
+    this.drawSquad(ctx, pos.x, pos.y, pos.angle, { squadType: 'shield', callsign: 'SHIELD 1' });
 
-    if (p < 0.42) {
-      this.drawMouseCursor(ctx, curX, curY, p >= 0.16 && p <= 0.28 ? 'left' : 'none', clickPhase);
+    if (p < 0.44) {
+      this.drawMouseCursor(ctx, curX, curY, p >= 0.16 && p <= 0.3 ? 'left' : 'none', clickPhase);
     }
 
     return {
       activeInput: 'L-CLICK STREET',
-      hudCaption: p < 0.28 ? 'Left-Click destination street' : 'Squad automatically routes around obstacles',
+      hudCaption: p < 0.3 ? 'Left-Click destination street' : 'Squad automatically routes around obstacles',
     };
   }
 
   sceneSetFacing(ctx, p) {
-    // Incoming orange protesters on upper-right
     const rioters = [
       [510, 74], [540, 86], [568, 72], [525, 108], [556, 114], [585, 98],
     ];
@@ -1245,11 +1248,10 @@ export class TacticalBriefingPlayer {
     const startAng = 0;
     const endAng = Math.atan2(90 - sqY, 540 - sqX);
 
-    const dragT = tbSmooth(tbSeg(p, 0.16, 0.56));
-    const curAng = tbLerp(startAng, endAng, tbSmooth(tbSeg(p, 0.22, 0.72)));
+    const dragT = tbSmooth(tbSeg(p, 0.18, 0.6));
+    const curAng = tbLerp(startAng, endAng, tbSmooth(tbSeg(p, 0.24, 0.74)));
 
-    // Draw right-drag facing preview arrow
-    if (p >= 0.14 && p <= 0.68) {
+    if (p >= 0.16 && p <= 0.72) {
       const tipX = sqX + Math.cos(tbLerp(0.15, endAng, dragT)) * 125;
       const tipY = sqY + Math.sin(tbLerp(0.15, endAng, dragT)) * 125;
       ctx.save();
@@ -1263,29 +1265,29 @@ export class TacticalBriefingPlayer {
       ctx.setLineDash([]);
       ctx.restore();
 
-      this.drawMouseCursor(ctx, tipX, tipY, 'right', tbSeg(p, 0.14, 0.28));
-    } else if (p < 0.14) {
-      this.drawMouseCursor(ctx, sqX + 10, sqY + 6, 'none', 0);
+      this.drawMouseCursor(ctx, tipX, tipY, 'right', tbSeg(p, 0.16, 0.3));
+    } else if (p < 0.16) {
+      this.drawMouseCursor(ctx, sqX + 12, sqY + 6, 'none', 0);
     }
 
-    this.drawSquad(ctx, sqX, sqY, curAng, { callsign: 'SHIELD 1' });
+    this.drawSquad(ctx, sqX, sqY, curAng, { squadType: 'shield', callsign: 'SHIELD 1' });
 
     return {
       activeInput: 'R-DRAG TO AIM',
-      hudCaption: p < 0.65 ? 'Hold Right-Drag outwards to set facing angle' : 'Shields locked squarely towards threat',
+      hudCaption: p < 0.68 ? 'Hold Right-Drag outwards to set facing angle' : 'Shields locked squarely towards threat',
     };
   }
 
   sceneSelectPause(ctx, p) {
-    const selSecond = p >= 0.25;
+    const selSecond = p >= 0.28;
     const paused = p >= 0.56 && p <= 0.92;
 
-    this.drawSquad(ctx, 210, 155, 0, { callsign: 'SHIELD 1', selected: !selSecond });
-    this.drawSquad(ctx, 430, 155, 0, { callsign: 'SHIELD 2', color: '#22d3ee', selected: selSecond });
+    this.drawSquad(ctx, 210, 155, 0, { squadType: 'shield', callsign: 'SHIELD 1', selected: !selSecond });
+    this.drawSquad(ctx, 440, 155, 0, { squadType: 'shield', callsign: 'SHIELD 2', color: '#60a5fa', selected: selSecond });
 
-    this.drawKeyCap(ctx, 130, 68, '1', p >= 0.04 && p < 0.16);
-    this.drawKeyCap(ctx, 174, 68, '2', p >= 0.24 && p < 0.38);
-    this.drawKeyCap(ctx, 275, 68, 'SPACE', p >= 0.54 && p < 0.68, '#f59e0b');
+    this.drawKeyCap(ctx, 130, 66, '1', p >= 0.05 && p < 0.18);
+    this.drawKeyCap(ctx, 174, 66, '2', p >= 0.26 && p < 0.4);
+    this.drawKeyCap(ctx, 278, 66, 'SPACE', p >= 0.54 && p < 0.68, '#f59e0b');
 
     if (paused) {
       ctx.save();
@@ -1293,12 +1295,12 @@ export class TacticalBriefingPlayer {
       ctx.lineWidth = 3;
       ctx.strokeRect(3, 3, this.W - 6, this.H - 6);
       ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-      ctx.fillRect(this.W / 2 - 96, 48, 192, 24);
+      ctx.fillRect(this.W / 2 - 96, 46, 192, 24);
       ctx.fillStyle = '#fde68a';
       ctx.font = '700 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('⏸ TACTICAL PAUSE ACTIVE', this.W / 2, 60);
+      ctx.fillText('⏸ TACTICAL PAUSE ACTIVE', this.W / 2, 58);
       ctx.restore();
     }
 
@@ -1311,48 +1313,48 @@ export class TacticalBriefingPlayer {
   /* ==================== MODULE 02 SCENES (FORMATIONS) ==================== */
 
   sceneFormation(ctx, p, formation, keyLabel, title) {
-    const pushT = tbSmooth(tbSeg(p, 0.22, 0.86));
-    const keyPressed = p >= 0.08 && p <= 0.24;
+    const morphT = tbSeg(p, 0.16, 0.36);
+    const pushT = tbSmooth(tbSeg(p, 0.34, 0.86));
+    const keyPressed = p >= 0.1 && p <= 0.26;
 
     if (formation === 'echelon_left') {
-      this.drawExitZone(ctx, 455, 42, 120, 26, '▲ EXIT LEFT');
+      this.drawExitZone(ctx, 455, 42, 124, 26, '▲ EXIT LEFT');
     } else if (formation === 'echelon_right') {
-      this.drawExitZone(ctx, 455, 242, 120, 26, '▼ EXIT RIGHT');
+      this.drawExitZone(ctx, 455, 242, 124, 26, '▼ EXIT RIGHT');
     }
 
-    let sqX = 210;
+    let sqX = 220;
     let sqY = 155;
     if (formation !== 'box') {
-      sqX = tbLerp(205, 395, pushT);
+      sqX = tbLerp(215, 385, pushT);
     } else {
       sqX = 355;
     }
 
-    // Animated crowd reacting to each formation geometry
     const seeds = [
       [-1, -46], [14, -28], [4, -10], [18, 10], [2, 28], [16, 46],
       [42, -38], [56, -16], [46, 6], [60, 26], [44, 48], [76, -24], [78, 4], [76, 30],
     ];
     seeds.forEach(([ox, oy], idx) => {
-      let cx = 420 + ox;
+      let cx = 425 + ox;
       let cy = 155 + oy;
       let mood = idx % 3 === 0 ? 'agitated' : 'peaceful';
 
       if (formation === 'line') {
-        cx += pushT * 115;
+        cx += pushT * 110;
       } else if (formation === 'wedge') {
         const dir = oy < 0 ? -1 : 1;
-        cx += pushT * 42;
+        cx += pushT * 40;
         cy += dir * pushT * 52;
       } else if (formation === 'echelon_left') {
-        cx += pushT * 58;
+        cx += pushT * 52;
         cy -= pushT * 74;
       } else if (formation === 'echelon_right') {
-        cx += pushT * 58;
+        cx += pushT * 52;
         cy += pushT * 74;
       } else if (formation === 'box') {
-        const ang = (idx / seeds.length) * Math.PI * 2 + p * 0.8;
-        const rad = 76 + Math.sin(p * 10 + idx) * 6;
+        const ang = (idx / seeds.length) * Math.PI * 2 + p * 0.45;
+        const rad = 76 + Math.sin(p * 6 + idx) * 4;
         cx = sqX + Math.cos(ang) * rad;
         cy = sqY + Math.sin(ang) * rad;
         mood = 'radicalised';
@@ -1361,7 +1363,10 @@ export class TacticalBriefingPlayer {
     });
 
     this.drawSquad(ctx, sqX, sqY, 0, {
-      formation: p < 0.14 ? 'line' : formation,
+      squadType: 'shield',
+      fromFormation: 'line',
+      formation,
+      morphT: formation === 'line' ? 1 : morphT,
       callsign: 'SHIELD 1',
     });
 
@@ -1377,23 +1382,22 @@ export class TacticalBriefingPlayer {
 
   sceneToolShield(ctx, p) {
     const phaseTwo = p >= 0.5;
-    const drumWave = phaseTwo ? tbSeg(p, 0.56, 0.94) : 0;
+    const drumWave = phaseTwo ? tbSeg(p, 0.58, 0.94) : 0;
     const surgeT = !phaseTwo ? tbSmooth(tbSeg(p, 0.16, 0.44)) : 0;
     const sqX = phaseTwo ? 280 : tbLerp(210, 280, surgeT);
 
-    // Protesters reacting
     const crowd = [
       [370, 115, 'peaceful'], [395, 138, 'agitated'], [375, 162, 'peaceful'],
       [400, 188, 'agitated'], [425, 128, 'radicalised'], [430, 174, 'radicalised'],
     ];
     for (const [cx, cy, mood] of crowd) {
-      const push = phaseTwo ? drumWave * (mood === 'radicalised' ? 36 : 95) : surgeT * 55;
+      const push = phaseTwo ? drumWave * (mood === 'radicalised' ? 34 : 92) : surgeT * 55;
       this.drawProtester(ctx, cx + push, cy, mood);
     }
 
     if (phaseTwo && drumWave > 0) {
       for (let k = 0; k < 2; k++) {
-        const r = ((drumWave * 1.4 + k * 0.45) % 1) * 125;
+        const r = ((drumWave * 1.25 + k * 0.5) % 1) * 125;
         ctx.save();
         ctx.strokeStyle = `rgba(56, 189, 248, ${1 - r / 125})`;
         ctx.lineWidth = 2.2;
@@ -1405,12 +1409,13 @@ export class TacticalBriefingPlayer {
     }
 
     this.drawSquad(ctx, sqX, 155, 0, {
+      squadType: 'shield',
       callsign: 'SHIELD 1',
       aura: !phaseTwo && p > 0.14 ? 'rgba(245, 158, 11, 0.2)' : null,
     });
 
     this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.08 && p <= 0.24, '#f59e0b');
-    this.drawKeyCap(ctx, 130, 66, 'H', p >= 0.5 && p <= 0.64, '#38bdf8');
+    this.drawKeyCap(ctx, 130, 66, 'H', p >= 0.5 && p <= 0.66, '#38bdf8');
 
     return {
       activeInput: phaseTwo ? 'PRESS H · DEMONSTRATE' : 'PRESS F · CLOSED CORDON',
@@ -1423,11 +1428,10 @@ export class TacticalBriefingPlayer {
   sceneToolSnatch(ctx, p) {
     const instX = 485;
     const instY = 148;
-    const dashT = tbSmooth(tbSeg(p, 0.36, 0.78));
+    const dashT = tbSmooth(tbSeg(p, 0.38, 0.78));
     const detained = p >= 0.78;
 
-    // Surrounding agitated crowd
-    const crowd = [[448, 108], [520, 114], [452, 194], [522, 188]];
+    const crowd = [[448, 104], [520, 110], [452, 196], [522, 190]];
     for (const [cx, cy] of crowd) this.drawProtester(ctx, cx, cy, 'agitated');
 
     if (!detained) {
@@ -1436,8 +1440,7 @@ export class TacticalBriefingPlayer {
       this.drawWaypointBadge(ctx, instX, instY + 8, 'DETAINED', '#10b981', '#06130e');
     }
 
-    // Aiming reticle
-    if (p >= 0.14 && p < 0.42) {
+    if (p >= 0.14 && p < 0.44) {
       ctx.save();
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 1.8;
@@ -1446,19 +1449,18 @@ export class TacticalBriefingPlayer {
       ctx.arc(instX, instY, 20, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      this.drawMouseCursor(ctx, instX, instY, p >= 0.28 && p <= 0.38 ? 'left' : 'none', tbSeg(p, 0.28, 0.42));
+      this.drawMouseCursor(ctx, instX, instY, p >= 0.28 && p <= 0.4 ? 'left' : 'none', tbSeg(p, 0.28, 0.44));
     }
 
-    const sqX = tbLerp(195, instX - 18, dashT);
+    const sqX = tbLerp(195, instX - 24, dashT);
     const sqY = tbLerp(160, instY, dashT);
     this.drawSquad(ctx, sqX, sqY, 0, {
-      formation: 'snatch',
+      squadType: 'snatch',
       color: '#34d399',
       callsign: 'SNATCH 1',
-      hasShield: false,
     });
 
-    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.06 && p <= 0.22, '#34d399');
+    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.06 && p <= 0.24, '#34d399');
 
     return {
       activeInput: 'F + L-CLICK INSTIGATOR',
@@ -1471,16 +1473,14 @@ export class TacticalBriefingPlayer {
     const sqY = 160;
     const phaseGas = p >= 0.54;
     const fireT = tbSeg(p, 0.2, 0.5);
-    const gasT = tbSeg(p, 0.66, 0.98);
+    const gasT = tbSeg(p, 0.66, 0.96);
 
-    // Rioters
     const rioters = [[440, 125], [462, 152], [446, 178], [488, 138], [492, 172]];
     for (const [rx, ry] of rioters) {
-      const flee = fireT > 0.35 ? tbSmooth(tbSeg(p, 0.32, 0.65)) * 75 : 0;
+      const flee = fireT > 0.32 ? tbSmooth(tbSeg(p, 0.32, 0.66)) * 75 : 0;
       this.drawProtester(ctx, rx + flee, ry, 'radicalised');
     }
 
-    // Baton rounds arc
     if (!phaseGas && p >= 0.16) {
       ctx.save();
       ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
@@ -1493,7 +1493,6 @@ export class TacticalBriefingPlayer {
       ctx.fill();
       ctx.stroke();
 
-      // Tracer streaks
       if (fireT > 0.1 && fireT < 0.85) {
         const bx = tbLerp(sqX + 20, 460, fireT);
         ctx.strokeStyle = '#fde047';
@@ -1506,7 +1505,6 @@ export class TacticalBriefingPlayer {
       ctx.restore();
     }
 
-    // CS Tear gas cloud
     if (phaseGas && gasT > 0) {
       const gx = 455 + gasT * 38;
       const gy = 152 - gasT * 10;
@@ -1529,14 +1527,13 @@ export class TacticalBriefingPlayer {
     }
 
     this.drawSquad(ctx, sqX, sqY, 0, {
-      formation: 'gunner',
+      squadType: 'grenadier',
       color: '#fbbf24',
       callsign: 'GUNNER 1',
-      hasShield: false,
     });
 
-    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.06 && p <= 0.2, '#fbbf24');
-    this.drawKeyCap(ctx, 128, 66, 'G', p >= 0.54 && p <= 0.66, '#84cc16');
+    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.06 && p <= 0.22, '#fbbf24');
+    this.drawKeyCap(ctx, 128, 66, 'G', p >= 0.54 && p <= 0.68, '#84cc16');
 
     return {
       activeInput: phaseGas ? 'G + L-CLICK · CS GAS' : 'F + L-CLICK · BATON ROUNDS',
@@ -1547,11 +1544,10 @@ export class TacticalBriefingPlayer {
   sceneToolWater(ctx, p) {
     const wcX = 215;
     const wcY = 155;
-    const active = p >= 0.18 && p <= 0.82;
-    const stopPressed = p >= 0.8 && p <= 0.94;
-    const sweepAng = active ? Math.sin((p - 0.18) * 14) * 0.44 : 0;
+    const active = p >= 0.18 && p <= 0.8;
+    const stopPressed = p >= 0.78 && p <= 0.94;
+    const sweepAng = active ? Math.sin((p - 0.18) * 7.6) * 0.44 : 0;
 
-    // Sweep arc guide
     if (active) {
       ctx.save();
       ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
@@ -1566,20 +1562,19 @@ export class TacticalBriefingPlayer {
       ctx.restore();
     }
 
-    // Crowd deterred back from swept zone
     const crowd = [[435, 105], [452, 134], [442, 162], [455, 194], [478, 148]];
     for (const [cx, cy] of crowd) {
-      const push = active ? tbSmooth(tbSeg(p, 0.22, 0.72)) * 68 : 0;
+      const push = active ? tbSmooth(tbSeg(p, 0.24, 0.74)) * 68 : 0;
       this.drawProtester(ctx, cx + push, cy, 'radicalised');
     }
 
     this.drawWaterCannon(ctx, wcX, wcY, 0, sweepAng, active, 200);
 
-    if (p >= 0.1 && p <= 0.26) {
-      this.drawMouseCursor(ctx, 430, 155, 'left', tbSeg(p, 0.14, 0.26));
+    if (p >= 0.1 && p <= 0.28) {
+      this.drawMouseCursor(ctx, 430, 155, 'left', tbSeg(p, 0.14, 0.28));
     }
 
-    this.drawKeyCap(ctx, 84, 66, 'G', p >= 0.04 && p <= 0.18, '#38bdf8');
+    this.drawKeyCap(ctx, 84, 66, 'G', p >= 0.04 && p <= 0.2, '#38bdf8');
     this.drawKeyCap(ctx, 134, 66, 'H', stopPressed, '#ef4444');
 
     return {
@@ -1602,10 +1597,9 @@ export class TacticalBriefingPlayer {
       { x: 565, y: 155 },
     ];
 
-    const drawT = tbSmooth(tbSeg(p, 0.08, 0.62));
-    const walkT = tbSmooth(tbSeg(p, 0.56, 0.96));
+    const drawT = tbSmooth(tbSeg(p, 0.08, 0.56));
+    const walkT = tbSmooth(tbSeg(p, 0.54, 0.92));
 
-    // Partial drawn path following cursor
     const partial = [];
     const steps = 28;
     for (let i = 0; i <= steps; i++) {
@@ -1615,9 +1609,9 @@ export class TacticalBriefingPlayer {
     if (partial.length >= 2) this.drawPathLine(ctx, partial);
 
     const sqPos = tbPolyPoint(fullPath, walkT);
-    this.drawSquad(ctx, sqPos.x, sqPos.y, sqPos.angle, { callsign: 'SHIELD 1' });
+    this.drawSquad(ctx, sqPos.x, sqPos.y, sqPos.angle, { squadType: 'shield', callsign: 'SHIELD 1' });
 
-    if (p <= 0.66) {
+    if (p <= 0.62) {
       const tip = tbPolyPoint(fullPath, drawT);
       this.drawMouseCursor(ctx, tip.x, tip.y, p >= 0.08 ? 'left' : 'none', 0);
     }
@@ -1636,18 +1630,21 @@ export class TacticalBriefingPlayer {
     ];
     this.drawPathLine(ctx, path);
 
-    const menuOpen = p >= 0.16 && p <= 0.54;
+    const menuOpen = p >= 0.14 && p <= 0.52;
     const assigned = p >= 0.42;
-    const walkT = tbSmooth(tbSeg(p, 0.52, 0.95));
+    const walkT = tbSmooth(tbSeg(p, 0.54, 0.92));
     const sqPos = tbPolyPoint(path, walkT);
-    const inWedge = assigned && walkT >= 0.46;
+    const morphWedge = assigned ? tbSeg(walkT, 0.46, 0.64) : 0;
 
     if (assigned) {
       this.drawWaypointBadge(ctx, 350, 165, '▲ WEDGE', '#38bdf8', '#081018');
     }
 
     this.drawSquad(ctx, sqPos.x, sqPos.y, 0, {
-      formation: inWedge ? 'wedge' : 'line',
+      squadType: 'shield',
+      fromFormation: 'line',
+      formation: 'wedge',
+      morphT: morphWedge,
       callsign: 'SHIELD 1',
     });
 
@@ -1663,20 +1660,20 @@ export class TacticalBriefingPlayer {
           { label: '╲ Echelon-L', key: 'E' },
           { label: 'Set Facing', key: '' },
         ],
-        p >= 0.34 ? 1 : -1
+        p >= 0.32 ? 1 : -1
       );
-      this.drawKeyCap(ctx, 560, 88, 'W', p >= 0.36 && p <= 0.48);
+      this.drawKeyCap(ctx, 560, 88, 'W', p >= 0.34 && p <= 0.48);
     }
 
-    if (p < 0.24) {
-      this.drawMouseCursor(ctx, 350, 165, p >= 0.14 ? 'right' : 'none', tbSeg(p, 0.14, 0.24));
+    if (p < 0.22) {
+      this.drawMouseCursor(ctx, 350, 165, p >= 0.12 ? 'right' : 'none', tbSeg(p, 0.12, 0.22));
     } else if (menuOpen && p < 0.48) {
-      this.drawMouseCursor(ctx, 415, 118, p >= 0.36 ? 'left' : 'none', tbSeg(p, 0.36, 0.46));
+      this.drawMouseCursor(ctx, 415, 118, p >= 0.34 ? 'left' : 'none', tbSeg(p, 0.34, 0.46));
     }
 
     return {
       activeInput: menuOpen ? 'R-CLICK PATH → W' : 'AUTO-FORM AT NODE',
-      hudCaption: inWedge ? 'Unit shifts to Wedge automatically on arrival' : 'Right-Click path to schedule a formation change',
+      hudCaption: morphWedge > 0.2 ? 'Unit shifts to Wedge automatically on arrival' : 'Right-Click path to schedule a formation change',
     };
   }
 
@@ -1691,8 +1688,8 @@ export class TacticalBriefingPlayer {
     const menuOpen = p >= 0.14 && p <= 0.38;
     const aiming = p >= 0.38 && p <= 0.6;
     const locked = p >= 0.56;
-    const walkT = tbSmooth(tbSeg(p, 0.6, 0.86));
-    const deployed = p >= 0.86;
+    const walkT = tbSmooth(tbSeg(p, 0.6, 0.84));
+    const deployed = p >= 0.84;
 
     if (aiming || locked) {
       const aimCurX = aiming ? tbLerp(360, target.x, tbSmooth(tbSeg(p, 0.38, 0.55))) : target.x;
@@ -1721,7 +1718,7 @@ export class TacticalBriefingPlayer {
     }
 
     if (deployed) {
-      const gr = 20 + tbSmooth(tbSeg(p, 0.86, 1.0)) * 34;
+      const gr = 20 + tbSmooth(tbSeg(p, 0.84, 0.98)) * 34;
       ctx.save();
       ctx.fillStyle = 'rgba(132, 204, 22, 0.36)';
       ctx.beginPath();
@@ -1732,10 +1729,9 @@ export class TacticalBriefingPlayer {
 
     const pos = tbPolyPoint(path, walkT);
     this.drawSquad(ctx, pos.x, pos.y, 0, {
-      formation: 'gunner',
+      squadType: 'grenadier',
       color: '#fbbf24',
       callsign: 'GUNNER 1',
-      hasShield: false,
     });
 
     if (menuOpen) {
@@ -1749,7 +1745,7 @@ export class TacticalBriefingPlayer {
           { label: 'CS Tear Gas', key: 'G' },
           { label: 'Flashbang', key: 'H' },
         ],
-        p >= 0.28 ? 1 : -1
+        p >= 0.26 ? 1 : -1
       );
     }
     if (p < 0.22) {
@@ -1779,17 +1775,17 @@ export class TacticalBriefingPlayer {
 
     const added = p >= 0.34;
     if (added) {
-      const grow = tbSmooth(tbSeg(p, 0.34, 0.62));
+      const grow = tbSmooth(tbSeg(p, 0.34, 0.68));
       const tip = tbPolyPoint(extPath, grow);
       this.drawPathLine(ctx, [extPath[0], tip], { color: '#34d399' });
     }
 
-    this.drawSquad(ctx, 140, 165, 0, { callsign: 'SHIELD 1' });
+    this.drawSquad(ctx, 140, 165, 0, { squadType: 'shield', callsign: 'SHIELD 1' });
 
     const curX = tbLerp(430, 545, tbSmooth(tbSeg(p, 0.05, 0.32)));
     const curY = tbLerp(160, 105, tbSmooth(tbSeg(p, 0.05, 0.32)));
-    if (p <= 0.62) {
-      this.drawMouseCursor(ctx, curX, curY, p >= 0.32 && p <= 0.44 ? 'left' : 'none', tbSeg(p, 0.32, 0.46));
+    if (p <= 0.66) {
+      this.drawMouseCursor(ctx, curX, curY, p >= 0.32 && p <= 0.46 ? 'left' : 'none', tbSeg(p, 0.32, 0.46));
     }
 
     return {
@@ -1813,20 +1809,20 @@ export class TacticalBriefingPlayer {
       { x: 550, y: 215 },
     ];
 
-    const menuOpen = p >= 0.16 && p <= 0.5;
+    const menuOpen = p >= 0.16 && p <= 0.48;
     const trimmed = p >= 0.46;
-    const redrawn = p >= 0.68;
+    const redrawn = p >= 0.66;
 
     this.drawPathLine(ctx, keepPath, { color: '#38bdf8' });
     if (!trimmed) {
       this.drawPathLine(ctx, oldTail, { color: '#38bdf8', alpha: menuOpen ? 0.45 : 0.9 });
     }
     if (redrawn) {
-      const tip = tbPolyPoint(newTail, tbSmooth(tbSeg(p, 0.68, 0.9)));
+      const tip = tbPolyPoint(newTail, tbSmooth(tbSeg(p, 0.66, 0.9)));
       this.drawPathLine(ctx, [newTail[0], tip], { color: '#34d399' });
     }
 
-    this.drawSquad(ctx, 135, 165, 0, { callsign: 'SHIELD 1' });
+    this.drawSquad(ctx, 135, 165, 0, { squadType: 'shield', callsign: 'SHIELD 1' });
 
     if (menuOpen) {
       this.drawMiniMenu(
@@ -1839,17 +1835,17 @@ export class TacticalBriefingPlayer {
           { label: 'Clear Orders' },
           { label: 'Clear Path', danger: true },
         ],
-        p >= 0.34 ? 0 : -1
+        p >= 0.32 ? 0 : -1
       );
     }
 
     if (p < 0.24) {
       this.drawMouseCursor(ctx, 345, 165, p >= 0.14 ? 'right' : 'none', tbSeg(p, 0.14, 0.24));
-    } else if (menuOpen && p < 0.48) {
-      this.drawMouseCursor(ctx, 415, 160, p >= 0.36 ? 'left' : 'none', tbSeg(p, 0.36, 0.46));
-    } else if (p >= 0.64) {
-      const tip = tbPolyPoint(newTail, tbSmooth(tbSeg(p, 0.68, 0.9)));
-      this.drawMouseCursor(ctx, tip.x, tip.y, 'left', tbSeg(p, 0.66, 0.76));
+    } else if (menuOpen && p < 0.46) {
+      this.drawMouseCursor(ctx, 415, 160, p >= 0.34 ? 'left' : 'none', tbSeg(p, 0.34, 0.44));
+    } else if (p >= 0.62) {
+      const tip = tbPolyPoint(newTail, tbSmooth(tbSeg(p, 0.66, 0.9)));
+      this.drawMouseCursor(ctx, tip.x, tip.y, 'left', tbSeg(p, 0.64, 0.74));
     }
 
     return {
@@ -1879,7 +1875,7 @@ export class TacticalBriefingPlayer {
       this.drawWaypointBadge(ctx, 350, 165, '▲ · 4s', '#38bdf8', '#081018');
     }
 
-    this.drawSquad(ctx, 145, 165, 0, { callsign: 'SHIELD 1' });
+    this.drawSquad(ctx, 145, 165, 0, { squadType: 'shield', callsign: 'SHIELD 1' });
 
     if (!phaseTwo && p >= 0.12 && p <= 0.42) {
       this.drawMiniMenu(
@@ -1924,7 +1920,7 @@ export class TacticalBriefingPlayer {
   /* ==================== MODULE 06 SCENES (GO-CODES & PAUSES) ==================== */
 
   sceneGoCodeSync(ctx, p) {
-    const shPath = [{ x: 135, y: 120 }, { x: 295, y: 120 }, { x: 470, y: 120 }];
+    const shPath = [{ x: 135, y: 118 }, { x: 295, y: 118 }, { x: 470, y: 118 }];
     const gnPath = [{ x: 135, y: 205 }, { x: 295, y: 205 }];
 
     this.drawPathLine(ctx, shPath, { color: '#38bdf8' });
@@ -1932,48 +1928,48 @@ export class TacticalBriefingPlayer {
 
     const triggered = p >= 0.56;
     const arriveT = tbSmooth(tbSeg(p, 0.04, 0.34));
-    const pushT = tbSmooth(tbSeg(p, 0.58, 0.94));
+    const pushT = tbSmooth(tbSeg(p, 0.58, 0.92));
 
     const shPos = triggered
       ? tbPolyPoint([shPath[1], shPath[2]], pushT)
       : tbPolyPoint([shPath[0], shPath[1]], arriveT);
     const gnPos = tbPolyPoint(gnPath, arriveT);
 
-    // Go-A badges while holding
     if (!triggered) {
-      this.drawWaypointBadge(ctx, 295, 120, arriveT >= 0.98 ? 'WAIT A' : 'GO-A', '#38bdf8', '#081018');
+      this.drawWaypointBadge(ctx, 295, 118, arriveT >= 0.98 ? 'WAIT A' : 'GO-A', '#38bdf8', '#081018');
       this.drawWaypointBadge(ctx, 295, 205, arriveT >= 0.98 ? 'WAIT A' : 'GO-A', '#38bdf8', '#081018');
     }
 
-    // Protesters ahead
-    const crowd = [[500, 105], [522, 130], [505, 152], [534, 114]];
+    const crowd = [[500, 102], [522, 126], [505, 148], [534, 112]];
     for (const [cx, cy] of crowd) {
       this.drawProtester(ctx, cx + pushT * 65, cy, 'radicalised', { stunned: triggered && p < 0.85 });
     }
 
-    // Flashbang detonation on Go-A!
     if (triggered && p < 0.78) {
       const fp = tbSeg(p, 0.56, 0.78);
       ctx.save();
       ctx.fillStyle = `rgba(254, 240, 138, ${(1 - fp) * 0.55})`;
       ctx.beginPath();
-      ctx.arc(510, 130, 14 + fp * 54, 0, Math.PI * 2);
+      ctx.arc(510, 128, 14 + fp * 54, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
     this.drawSquad(ctx, shPos.x, shPos.y, 0, {
-      formation: triggered ? 'wedge' : 'line',
+      squadType: 'shield',
+      fromFormation: 'line',
+      formation: 'wedge',
+      morphT: triggered ? tbSeg(p, 0.56, 0.72) : 0,
       callsign: 'SHIELD 1',
+      scale: 0.78,
     });
     this.drawSquad(ctx, gnPos.x, gnPos.y, 0, {
-      formation: 'gunner',
+      squadType: 'grenadier',
       color: '#fbbf24',
       callsign: 'GUNNER 1',
-      hasShield: false,
+      scale: 0.82,
     });
 
-    // Mini Go-Code Alpha bar in bottom-left of monitor
     const waiting = arriveT >= 0.96 && !triggered;
     ctx.save();
     ctx.fillStyle = waiting ? 'rgba(56, 189, 248, 0.25)' : 'rgba(15, 20, 28, 0.88)';
@@ -2011,12 +2007,12 @@ export class TacticalBriefingPlayer {
     const path = [{ x: 145, y: 160 }, { x: 345, y: 160 }, { x: 555, y: 160 }];
     this.drawPathLine(ctx, path, { color: '#34d399' });
 
-    const leg1 = tbSmooth(tbSeg(p, 0.04, 0.3));
-    const pauseT = tbSeg(p, 0.3, 0.72);
-    const leg2 = tbSmooth(tbSeg(p, 0.72, 0.96));
+    const leg1 = tbSmooth(tbSeg(p, 0.04, 0.28));
+    const pauseT = tbSeg(p, 0.28, 0.72);
+    const leg2 = tbSmooth(tbSeg(p, 0.72, 0.94));
 
     const pos =
-      p < 0.3
+      p < 0.28
         ? tbPolyPoint([path[0], path[1]], leg1)
         : p <= 0.72
           ? path[1]
@@ -2028,37 +2024,35 @@ export class TacticalBriefingPlayer {
         ctx,
         345,
         160,
-        p >= 0.3 ? `⏱ ${secsLeft}s` : '⏱ 4s',
+        p >= 0.28 ? `⏱ ${secsLeft}s` : '⏱ 4s',
         '#f59e0b',
         '#140e04'
       );
     }
 
-    // Countdown progress ring while paused at node
-    if (p >= 0.3 && p <= 0.72) {
+    if (p >= 0.28 && p <= 0.72) {
       ctx.save();
       ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(345, 160, 34, 0, Math.PI * 2);
+      ctx.arc(345, 160, 38, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.strokeStyle = '#f59e0b';
       ctx.beginPath();
-      ctx.arc(345, 160, 34, -Math.PI / 2, -Math.PI / 2 + (1 - pauseT) * Math.PI * 2);
+      ctx.arc(345, 160, 38, -Math.PI / 2, -Math.PI / 2 + (1 - pauseT) * Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
     this.drawSquad(ctx, pos.x, pos.y, 0, {
-      formation: 'snatch',
+      squadType: 'snatch',
       color: '#34d399',
       callsign: 'SNATCH 1',
-      hasShield: false,
     });
 
     return {
-      activeInput: p >= 0.3 && p <= 0.72 ? `PAUSING · ${secsLeft}s` : 'TIMED PAUSE (4s)',
+      activeInput: p >= 0.28 && p <= 0.72 ? `PAUSING · ${secsLeft}s` : 'TIMED PAUSE (4s)',
       hudCaption:
         p >= 0.72
           ? 'Pause complete — squad automatically resumes advance'
