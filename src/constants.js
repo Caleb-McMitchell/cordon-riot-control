@@ -49,7 +49,7 @@ export const FORMATIONS = {
   echelon_left: {
     id: 'echelon_left',
     label: 'Ech-L',
-    glyph: '╲',
+    glyph: '╱',
     key: 'E',
     speedMult: 0.9,
     pushMult: 1.25,
@@ -60,7 +60,7 @@ export const FORMATIONS = {
   echelon_right: {
     id: 'echelon_right',
     label: 'Ech-R',
-    glyph: '╱',
+    glyph: '╲',
     key: 'R',
     speedMult: 0.9,
     pushMult: 1.25,

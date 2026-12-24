@@ -409,6 +409,9 @@ export class GameEngine {
     const sq = this.state.squads.find((s) => s.id === squadId);
     if (!sq) return;
     sq.path = [];
+    sq.arrestTargetId = null;
+    sq.arrestReturnPath = null;
+    sq.arrestReturnFacing = null;
     sq.waitingGoCode = null;
     sq.pauseHoldLeft = 0;
     sq.facingOverride = null;

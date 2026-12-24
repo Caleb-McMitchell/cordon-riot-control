@@ -119,8 +119,10 @@ export function createSquads(mission) {
       pauseHoldLeft: 0,
       members,
       abilities,
-      // Snatch squad active target
+      // Snatch squad active target & saved planned route to resume after arrest
       arrestTargetId: null,
+      arrestReturnPath: null,
+      arrestReturnFacing: null,
       // Water cannon active spray state (Pulse / Sweep)
       waterActive: false,
       waterValveOpen: false,
@@ -162,6 +164,8 @@ export function setSquadPath(squad, points, endAngle = null, preserveExisting = 
   });
   squad.arrestTargetId = null;
   if (!preserveExisting) {
+    squad.arrestReturnPath = null;
+    squad.arrestReturnFacing = null;
     squad.facingOverride = null;
     squad.waitingGoCode = null;
     squad.pauseHoldLeft = 0;
@@ -261,6 +265,38 @@ export function computeFormationWorldSlots(squad, cx, cy, angle, formationId = s
   }));
 }
 
+function resumeSnatchPlannedPath(state, squad) {
+  if (!squad.arrestReturnPath || squad.arrestReturnPath.length === 0) {
+    squad.arrestReturnPath = null;
+    squad.arrestReturnFacing = null;
+    return;
+  }
+  const remaining = squad.arrestReturnPath;
+  squad.arrestReturnPath = null;
+  const savedFacing = squad.arrestReturnFacing;
+  squad.arrestReturnFacing = null;
+
+  const nextWp = remaining[0];
+  let leadWps = [];
+  if (nextWp) {
+    const dist = Math.hypot(nextWp.x - squad.x, nextWp.y - squad.y);
+    if (dist > 14 && !isSegmentClear(state.map, squad.x, squad.y, nextWp.x, nextWp.y, 12)) {
+      const routed = findNavPath(state.map, squad.x, squad.y, nextWp.x, nextWp.y, 12);
+      if (routed && routed.length > 1) {
+        leadWps = routed.slice(0, -1).map((pt) => createWaypoint(pt.x, pt.y));
+      }
+    }
+  }
+
+  squad.path = leadWps.concat(remaining);
+  squad.facingOverride = savedFacing;
+  const first = squad.path[0];
+  if (first && Math.hypot(first.x - squad.x, first.y - squad.y) > 6) {
+    squad.targetAngle = Math.atan2(first.y - squad.y, first.x - squad.x);
+  }
+  state.addFloatingText?.(squad.x, squad.y - 18, 'RESUMING ROUTE', '#34d399');
+}
+
 function executeWaypointOrders(state, squad, wp) {
   if (wp._ordersDone) return;
   wp._ordersDone = true;
@@ -285,6 +321,7 @@ function executeWaypointOrders(state, squad, wp) {
     const ab = getAbility(squad, wp.ability.id);
     if (ab && canUseAbility(squad, ab)) {
       triggerSquadAbility(state, squad, wp.ability.id, wp.ability.target || null, true);
+      if (squad.arrestTargetId !== null) return;
     }
   }
   if (wp.pauseDuration > 0) {
@@ -362,6 +399,7 @@ export function updateSquads(state, dt) {
       const target = crowd.find((p) => p.id === squad.arrestTargetId && p.active && p.state !== CROWD_STATE.ARRESTED);
       if (!target) {
         squad.arrestTargetId = null;
+        resumeSnatchPlannedPath(state, squad);
       } else {
         const d = Math.hypot(target.x - squad.x, target.y - squad.y);
         if (d > 22) {
@@ -423,7 +461,7 @@ export function updateSquads(state, dt) {
           if (holding) {
             const desired = squad.facingOverride !== null ? squad.facingOverride : squad.targetAngle;
             squad.angle = lerpAngle(squad.angle, desired, (squad.isVehicle ? 2.3 : 4.8) * dt);
-          } else {
+          } else if (squad.path[0] === wp) {
             squad.path.shift();
           }
         }
@@ -453,7 +491,12 @@ export function updateSquads(state, dt) {
                 cur._arrived = true;
                 if (!cur._editing) {
                   if (!cur._ordersDone) executeWaypointOrders(state, squad, cur);
-                  if (squad.waitingGoCode === null && cur._pauseLeft <= 0 && !squad.demonstrating) {
+                  if (
+                    squad.waitingGoCode === null &&
+                    cur._pauseLeft <= 0 &&
+                    !squad.demonstrating &&
+                    squad.path[0] === cur
+                  ) {
                     squad.path.shift();
                   }
                 }
@@ -773,6 +816,7 @@ function updateSnatchArrest(state, squad, aliveMembers, dt) {
     lead.arrestProgress = 0;
     if (squad.arrestTargetId === candidate.id) {
       squad.arrestTargetId = null;
+      resumeSnatchPlannedPath(state, squad);
     }
 
     audio.playArrest();
@@ -1271,8 +1315,31 @@ export function triggerSquadAbility(state, squad, abilityId, targetPos = null, f
       }
     }
     if (best) {
+      if (fromWaypoint && squad.path.length > 0) {
+        const wp0 = squad.path[0];
+        const rest = squad.path.slice(1);
+        const keepNode = !!(wp0.pauseDuration > 0 || wp0.goCode);
+        if (keepNode) {
+          const returnNode = createWaypoint(wp0.x, wp0.y, {
+            facing: wp0.facing,
+            clearFacing: wp0.clearFacing,
+            goCode: wp0.goCode,
+            pauseDuration: wp0.pauseDuration,
+          });
+          squad.arrestReturnPath = [returnNode, ...rest];
+        } else if (rest.length > 0) {
+          squad.arrestReturnPath = rest;
+        } else {
+          squad.arrestReturnPath = [createWaypoint(wp0.x, wp0.y, { facing: wp0.facing })];
+        }
+        squad.arrestReturnFacing = squad.facingOverride;
+      } else if (!fromWaypoint) {
+        squad.arrestReturnPath = null;
+        squad.arrestReturnFacing = null;
+      }
+
       squad.arrestTargetId = best.id;
-      squad.path = [{ x: best.x, y: best.y }];
+      squad.path = [createWaypoint(best.x, best.y)];
       ab.cooldownLeft = ab.cooldown;
       state.audio.playRadioConfirm();
       state.addFloatingText(best.x, best.y - 16, 'TARGET LOCKED', '#34d399');

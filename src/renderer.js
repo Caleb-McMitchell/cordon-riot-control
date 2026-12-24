@@ -513,6 +513,29 @@ export class TacticalRenderer {
       if (sq.downed) continue;
       const isSel = sq.id === selectedSquadId;
 
+      if (sq.arrestReturnPath && sq.arrestReturnPath.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = isSel ? hexWithAlpha(sq.color, 0.52) : hexWithAlpha(sq.color, 0.25);
+        ctx.lineWidth = isSel ? 2.0 : 1.4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        const startPt = sq.path.length > 0 ? sq.path[sq.path.length - 1] : { x: sq.x, y: sq.y };
+        ctx.moveTo(startPt.x, startPt.y);
+        for (const rwp of sq.arrestReturnPath) {
+          ctx.lineTo(rwp.x, rwp.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const endR = sq.arrestReturnPath[sq.arrestReturnPath.length - 1];
+        ctx.fillStyle = isSel ? hexWithAlpha(sq.color, 0.7) : hexWithAlpha(sq.color, 0.35);
+        ctx.beginPath();
+        ctx.arc(endR.x, endR.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       if (sq.path.length > 0) {
         ctx.save();
         ctx.strokeStyle = isSel ? sq.color : hexWithAlpha(sq.color, 0.45);

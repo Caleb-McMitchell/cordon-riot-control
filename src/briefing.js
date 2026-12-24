@@ -1686,7 +1686,7 @@ export class TacticalBriefingPlayer {
         [
           { label: '━━━ Line', key: 'Q' },
           { label: '▲ Wedge', key: 'W' },
-          { label: '╲ Echelon-L', key: 'E' },
+          { label: '╱ Echelon-L', key: 'E' },
           { label: 'Set Facing', key: '' },
         ],
         p >= 0.32 ? 1 : -1
