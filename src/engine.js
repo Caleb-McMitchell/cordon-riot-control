@@ -1119,6 +1119,11 @@ export class GameEngine {
       ) {
         return;
       }
+      if (this.callbacks.onOverlayKey?.(e.code)) {
+        e.preventDefault();
+        return;
+      }
+
       this.keys.add(e.code);
 
       if (!this.state) return;

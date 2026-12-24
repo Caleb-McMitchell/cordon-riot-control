@@ -3,12 +3,204 @@ import { MISSION_CATALOG, buildSandboxMission } from './maps.js';
 import { canUseAbility, getWaitingGoCodeCounts, projectSquadToolsAtWaypoint } from './squads.js';
 
 const STORAGE_KEY = 'cordon_best_stars_v1';
+const OPTIONS_STORAGE_KEY = 'cordon_options_v1';
+
+const MANUAL_PAGES = [
+  {
+    section: '01',
+    ref: 'REF: PO-MOG // SECTION 1',
+    level: 'FOUNDATION · PAGE 1 OF 6',
+    shortTitle: 'Movement & Facing',
+    shortSub: 'Basic unit control',
+    title: 'Section 1 — Basic Movement & Facing Direction',
+    lead: 'Silver Control directs Police Support Units across the street grid using mouse orders and tactical pause. Master unit selection, positioning, and facing before advancing into contested junctions.',
+    clauses: [
+      {
+        num: '1.1',
+        title: 'Selecting Units & Managing Tactical Time',
+        body: 'Select any Police Support Unit by clicking its officers on the map, clicking its roster card along the bottom bar, or pressing <kbd>1</kbd>–<kbd>5</kbd>. Double-tap a unit key (or double-click its roster card) to centre the camera on that squad. Press <kbd>Space</kbd> at any time to enter <strong>Tactical Pause</strong>, issue calm orders, and press <kbd>Space</kbd> again to execute.',
+      },
+      {
+        num: '1.2',
+        title: 'Moving a Unit Across the Map',
+        body: 'With a unit selected, <strong>Left-Click</strong> any clear stretch of roadway to send the squad there automatically, routing smoothly around buildings, bollards, and vehicles. Alternatively, hold and <strong>Left-Drag</strong> from the unit to sketch a curved route by hand. Pan the view with <kbd>Arrow Keys</kbd> or <kbd>Middle-Drag</kbd>, zoom with the <kbd>Scroll Wheel</kbd>, and press <kbd>C</kbd> to reset the camera.',
+      },
+      {
+        num: '1.3',
+        title: 'Setting & Changing Facing Direction',
+        body: 'Direction matters: Shield units absorb missiles and push crowds most effectively through their front arc, and Water Cannons orient around their chassis.',
+        bullets: [
+          '<strong>Move &amp; Face:</strong> Hold <kbd>Right-Drag</kbd> (or <kbd>Shift + Left-Drag</kbd>) at your destination and drag outwards in the direction you want officers to face upon arrival.',
+          '<strong>Turn on the Spot:</strong> Hold <kbd>Right-Drag</kbd> directly over the selected unit to pivot its shield wall without leaving its post.',
+          '<strong>Menu Precision:</strong> <kbd>Right-Click</kbd> an idle unit and select <strong>Set Facing</strong>, then click on the street to lock an exact bearing.',
+        ],
+      },
+    ],
+    callout: '<strong>Operational Note:</strong> Never expose the flank or rear of a Shield line to stone-throwers or petrol bombs. Always confirm the blue directional chevrons face the crowd before releasing Tactical Pause.',
+  },
+  {
+    section: '02',
+    ref: 'REF: PO-MOG // SECTION 2',
+    level: 'CORE TACTICS · PAGE 2 OF 6',
+    shortTitle: 'Shield Formations',
+    shortSub: 'Line, Wedge, Echelon & Box',
+    title: 'Section 2 — Shield Unit Formations & Best Use',
+    lead: 'Shield Support Units can adopt five public order formations via the bottom Formation panel or keys Q–T. Selecting the right geometry controls how a crowd compresses, splits, or channels towards dispersal exits.',
+    clauses: [
+      {
+        num: '2.1',
+        title: 'Switching Formations',
+        body: 'Select any Shield unit (e.g. <strong>SHIELD 1</strong> or <strong>SHIELD 2</strong>) and press <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>E</kbd>, <kbd>R</kbd>, or <kbd>T</kbd>—or click the matching formation button at the bottom of the screen. Officers reform smoothly whilst holding ground or advancing along a route.',
+      },
+      {
+        num: '2.2',
+        title: 'Formation Reference & Tactical Application',
+        table: {
+          headers: ['Formation', 'Key', 'Best Used When…'],
+          rows: [
+            ['<span class="manual-glyph">━━━</span> <strong>Line</strong>', '<kbd>Q</kbd>', 'Sealing a boulevard or building frontage, holding a steady cordon, and pushing crowds straight back evenly.'],
+            ['<span class="manual-glyph">▲</span> <strong>Wedge</strong>', '<kbd>W</kbd>', 'Slicing into a dense crowd to split it apart or punching an entry corridor for a Snatch Squad to reach an instigator.'],
+            ['<span class="manual-glyph">╲</span> <strong>Echelon Left</strong>', '<kbd>E</kbd>', 'Guiding protesters smoothly towards left-hand side streets and dispersal exits without trapping them against walls.'],
+            ['<span class="manual-glyph">╱</span> <strong>Echelon Right</strong>', '<kbd>R</kbd>', 'Funnelling a crowd towards right-hand exits or peeling rioters away from civic frontages and bottlenecks.'],
+            ['<span class="manual-glyph">▣</span> <strong>Box</strong>', '<kbd>T</kbd>', 'Holding an exposed junction or defending against encirclement—provides 360° protection immune to flanking.'],
+          ],
+        },
+      },
+    ],
+    callout: '<strong>Proportionality Guidance:</strong> Use angled Echelons to leave crowds a visible exit route. Trapping peaceful protesters with nowhere to disperse increases agitation and risks unnecessary escalation.',
+  },
+  {
+    section: '03',
+    ref: 'REF: PO-MOG // SECTION 3',
+    level: 'UNIT CAPABILITIES · PAGE 3 OF 6',
+    shortTitle: 'Tactical Tools',
+    shortSub: 'Specialist unit actions',
+    title: 'Section 3 — Deploying Unit Tactical Tools',
+    lead: 'Each Police Support Unit carries specialised tools accessed from the bottom Tactical Tools panel or hotkeys F, G, and H. Instant tools engage immediately; aimed tools display a targeting overlay on the map.',
+    clauses: [
+      {
+        num: '3.1',
+        title: 'Activating & Cancelling Tools',
+        body: 'Press <kbd>F</kbd>, <kbd>G</kbd>, or <kbd>H</kbd> (or click a tool button) for the selected squad. If the tool requires an aim point or arc, <strong>Left-Click</strong> on the map to deploy it, or press <kbd>Right-Click</kbd> / <kbd>Esc</kbd> to stand down without firing.',
+      },
+      {
+        num: '3.2',
+        title: 'Authorised Unit Equipment',
+        table: {
+          headers: ['Unit Type', 'Tools &amp; Hotkeys', 'Effect &amp; Caution'],
+          rows: [
+            ['<strong>Shield Unit</strong>', '<kbd>F</kbd> Closed Cordon<br/><kbd>G</kbd> Baton Charge<br/><kbd>H</kbd> Demonstrate Force', '<strong>Closed Cordon</strong> boosts forward push force. <strong>Baton Charge</strong> lowers defence to disperse radicalised rioters—hitting peaceful or agitated protesters escalates them. <strong>Demonstrate Force</strong> halts the unit to drum batons on shields, deterring peaceful/agitated crowds and halting melee attacks.'],
+            ['<strong>Snatch Squad</strong>', '<kbd>F</kbd> Arrest Instigator<br/><kbd>G</kbd> Sprint Dash', 'Aim <strong>Arrest</strong> onto a highlighted instigator to dash in and detain them. Use <strong>Sprint Dash</strong> to withdraw rapidly behind a Shield cordon.'],
+            ['<strong>Gunner Team</strong>', '<kbd>F</kbd> Baton Rounds<br/><kbd>G</kbd> CS Tear Gas<br/><kbd>H</kbd> Flashbang', '<strong>Baton Rounds</strong> fire along an aimed arc—routing rioters and stunning instigators, but radicalising peaceful/agitated protesters and costing public opinion. <strong>CS Gas</strong> denies ground; <strong>Flashbang</strong> briefly stuns nearby protesters.'],
+            ['<strong>Water Cannon</strong>', '<kbd>F</kbd> Pulse<br/><kbd>G</kbd> Sweep<br/><kbd>H</kbd> Stop Spray', '<strong>Pulse</strong> projects a long-range jet; <strong>Sweep</strong> oscillates across a chosen arc to deter passage. The turret slews smoothly to each new aim point. Press <kbd>H</kbd> (<strong>Stop Spray</strong>) whilst spraying to shut off the cannon.'],
+          ],
+        },
+      },
+    ],
+    callout: '<strong>Command Restraint:</strong> Gold monitors public opinion continuously. Reserve Baton Rounds, Baton Charges, and CS Gas for active rioters—never deploy high-force tools into calm crowds.',
+  },
+  {
+    section: '04',
+    ref: 'REF: PO-MOG // SECTION 4',
+    level: 'TACTICAL PLANNING · PAGE 4 OF 6',
+    shortTitle: 'Path Planning',
+    shortSub: 'Formations & tools on paths',
+    title: 'Section 4 — Drawing Paths & Scheduling Waypoint Orders',
+    lead: 'Rather than micromanaging every turn in real time, Silver Control can draw full routes and attach formation changes, facing locks, and tactical tools directly to points along a unit\'s path.',
+    clauses: [
+      {
+        num: '4.1',
+        title: 'Drawing an Obstacle-Aware Path',
+        body: 'Pause with <kbd>Space</kbd> (or draw live), select a unit, and <strong>Left-Drag</strong> along the streets you want it to travel. The pathing engine automatically routes smoothly around buildings and kerbs so impossible routes through solid obstacles are never drawn.',
+      },
+      {
+        num: '4.2',
+        title: 'Adding Formations & Facing Along the Route',
+        body: '<strong>Right-Click</strong> any point on a drawn path—or directly on an idle unit—to open the <strong>Waypoint Orders Menu</strong>. Click a formation (or press <kbd>Q</kbd>–<kbd>T</kbd>) to schedule a formation switch upon reaching that node, or choose <strong>Set Facing</strong> to dictate where shields point at that stage of the advance.',
+      },
+      {
+        num: '4.3',
+        title: 'Scheduling Tactical Tools & Checking Cooldowns',
+        body: 'Inside the same right-click menu, select any tactical tool (or press <kbd>F</kbd> / <kbd>G</kbd> / <kbd>H</kbd>) to fire it automatically when the unit reaches that waypoint.',
+        bullets: [
+          '<strong>Aimed Waypoint Tools:</strong> Choosing CS Tear Gas, Flashbang, Baton Rounds, Arrest, or Water Cannon Pulse/Sweep opens an aim line from that waypoint so you can place the exact target point or arc in advance.',
+          '<strong>Projected Cooldown Readout:</strong> The menu calculates each waypoint\'s estimated arrival time (<strong>ETA</strong>). Tools still on cooldown or out of ammunition at that moment are greyed out—right-click further down the path where cooldown will have finished to schedule them again.',
+        ],
+      },
+    ],
+    callout: '<strong>Shortcut Parity:</strong> Every real-time key (<kbd>Q</kbd>–<kbd>T</kbd>, <kbd>F</kbd>–<kbd>H</kbd>, <kbd>Z</kbd>/<kbd>X</kbd>/<kbd>V</kbd>) works straight inside the right-click Waypoint Orders Menu whilst it is open.',
+  },
+  {
+    section: '05',
+    ref: 'REF: PO-MOG // SECTION 5',
+    level: 'PLAN REFINEMENT · PAGE 5 OF 6',
+    shortTitle: 'Editing Paths',
+    shortSub: 'Extend, reset & clear orders',
+    title: 'Section 5 — Editing, Trimming & Clearing Planned Paths',
+    lead: 'Public order situations evolve rapidly. Use these path-editing controls to extend an existing advance, change how a route finishes without starting over, or strip orders cleanly.',
+    clauses: [
+      {
+        num: '5.1',
+        title: 'Continuing & Extending an Existing Path',
+        body: 'When a unit already has a planned path, <strong>Left-Click</strong> or <strong>Left-Drag</strong> elsewhere on the map to continue the existing route onwards from its current endpoint. Earlier waypoints and scheduled orders are preserved intact.',
+      },
+      {
+        num: '5.2',
+        title: 'Reset Path Here (Trimming the Final Leg)',
+        body: 'If you like the opening half of a plan but need to change how it ends, <strong>Right-Click</strong> the point along the route where you wish to branch off and select <strong>Reset Path Here</strong>. Every waypoint beyond that spot is removed whilst keeping everything before it—ready for you to draw the new finish.',
+      },
+      {
+        num: '5.3',
+        title: 'Clearing Orders vs. Clearing the Whole Path',
+        bullets: [
+          '<strong>Clear Orders:</strong> Removes scheduled formations, tactical tools, facing overrides, timed pauses, and Go-Codes from that single waypoint whilst leaving the unit\'s movement route untouched.',
+          '<strong>Clear Path:</strong> Cancels the unit\'s entire remaining route immediately and instructs the squad to hold its present position.',
+        ],
+      },
+    ],
+    callout: '<strong>In-Place Orders Preserved:</strong> If you right-click an idle unit to queue a starting formation or tool (Waypoint #1) and then draw a path afterwards, those opening orders are retained automatically at the start of the route.',
+  },
+  {
+    section: '06',
+    ref: 'REF: PO-MOG // SECTION 6',
+    level: 'ADVANCED COMMAND · PAGE 6 OF 6',
+    shortTitle: 'Go-Codes & Pauses',
+    shortSub: 'Synchronised manoeuvres',
+    title: 'Section 6 — Go-Codes & Timed Pauses',
+    lead: 'Complex public order clearances depend on timing. Combine Go-Codes for manual multi-squad synchronisation with Timed Pauses for automated holds along a route.',
+    clauses: [
+      {
+        num: '6.1',
+        title: 'Setting & Executing Go-Codes (Alpha, Bravo, Charlie)',
+        body: '<strong>Right-Click</strong> any waypoint (or an idle unit) and select <strong>Go-A</strong>, <strong>Go-B</strong>, or <strong>Go-C</strong> (or press <kbd>Z</kbd>, <kbd>X</kbd>, or <kbd>V</kbd> whilst the menu is open). When a unit reaches that node, it holds position and reports ready on the bottom-left <strong>GO-CODES</strong> bar.',
+        bullets: [
+          'Press <kbd>Z</kbd> (or click <strong>ALPHA</strong>) to release every squad waiting on <strong>Go-A</strong> simultaneously.',
+          'Press <kbd>X</kbd> (<strong>BRAVO</strong>) and <kbd>V</kbd> (<strong>CHARLIE</strong>) for subsequent phases of your operation.',
+          'The numeric badge on each Go-Code button shows how many Police Support Units are currently in position and awaiting your signal.',
+        ],
+      },
+      {
+        num: '6.2',
+        title: 'Using Timed Pauses',
+        body: 'In the Waypoint Orders Menu, choose a <strong>Pause</strong> duration (<kbd>2s</kbd>, <kbd>4s</kbd>, <kbd>6s</kbd>, or <kbd>10s</kbd>). Upon arriving at that waypoint, the unit automatically halts for the specified seconds before resuming its path—no manual trigger needed. Select <strong>None</strong> to remove a pause.',
+      },
+      {
+        num: '6.3',
+        title: 'Example Synchronised Cordon Manoeuvre',
+        body: 'Position <strong>SHIELD 1</strong> in Wedge formation holding on <strong>Go-A</strong> outside a riotous cluster, queue <strong>GUNNER 1</strong> to launch a Flashbang on <strong>Go-A</strong>, and place <strong>SNATCH 1</strong> with a <strong>2s Pause</strong> behind them. Press <kbd>Z</kbd>: the stun detonates, the Wedge parts the crowd, and two seconds later the Snatch Squad sprints straight through to detain the instigator.',
+      },
+    ],
+    callout: '<strong>Silver Control Principle:</strong> Pause frequently (<kbd>Space</kbd>), coordinate multiple units with Go-Codes, and adjust the top-right speed slider (<kbd>0.5×</kbd>–<kbd>2.0×</kbd>) whenever a street turns volatile.',
+  },
+];
 
 export class TacticalUI {
   constructor(engine) {
     this.engine = engine;
     this.bestStars = this.loadBestStars();
     this.currentMission = null;
+    this.hasLaunchedDeployment = false;
+    this.manualPageIndex = 0;
     this.radioCounter = 0;
     this.wpMenuState = null;
 
@@ -25,6 +217,7 @@ export class TacticalUI {
       valOfficers: document.getElementById('val-officers'),
 
       btnMissions: document.getElementById('btn-missions'),
+      btnMissionsMainMenu: document.getElementById('btn-missions-main-menu'),
       btnCloseMissions: document.getElementById('btn-close-missions'),
       btnPause: document.getElementById('btn-pause'),
       pauseIcon: document.getElementById('pause-icon'),
@@ -33,6 +226,7 @@ export class TacticalUI {
       speedSlider: document.getElementById('speed-slider'),
       btnRestart: document.getElementById('btn-restart'),
       btnMute: document.getElementById('btn-mute'),
+      volSlider: document.getElementById('vol-slider'),
       btnHelp: document.getElementById('btn-help'),
 
       pauseBanner: document.getElementById('pause-banner'),
@@ -48,11 +242,39 @@ export class TacticalUI {
       formationButtons: document.getElementById('formation-buttons'),
       abilityButtons: document.getElementById('ability-buttons'),
 
+      mainMenu: document.getElementById('main-menu'),
+      btnMenuResume: document.getElementById('btn-menu-resume'),
+      btnMenuSingle: document.getElementById('btn-menu-single'),
+      btnMenuOperations: document.getElementById('btn-menu-operations'),
+      btnMenuManual: document.getElementById('btn-menu-manual'),
+      btnMenuOptions: document.getElementById('btn-menu-options'),
+
       modalMissions: document.getElementById('modal-missions'),
       missionCards: document.getElementById('mission-cards'),
       sandboxConfig: document.getElementById('sandbox-config'),
       btnSandboxBack: document.getElementById('btn-sandbox-back'),
       btnLaunchSandbox: document.getElementById('btn-launch-sandbox'),
+
+      modalOperations: document.getElementById('modal-operations'),
+      btnCloseOperations: document.getElementById('btn-close-operations'),
+      btnOpsBack: document.getElementById('btn-ops-back'),
+      btnOpsSingle: document.getElementById('btn-ops-single'),
+
+      modalManual: document.getElementById('modal-manual'),
+      manualTocList: document.getElementById('manual-toc-list'),
+      manualPage: document.getElementById('manual-page'),
+      btnManualPrev: document.getElementById('btn-manual-prev'),
+      manualPageIndicator: document.getElementById('manual-page-indicator'),
+      btnManualNext: document.getElementById('btn-manual-next'),
+      btnCloseManual: document.getElementById('btn-close-manual'),
+
+      modalOptions: document.getElementById('modal-options'),
+      optVolSlider: document.getElementById('opt-vol-slider'),
+      optVolVal: document.getElementById('opt-vol-val'),
+      optBtnMute: document.getElementById('opt-btn-mute'),
+      optBtnTest: document.getElementById('opt-btn-test'),
+      btnCloseOptions: document.getElementById('btn-close-options'),
+      btnOptionsDone: document.getElementById('btn-options-done'),
 
       modalDebrief: document.getElementById('modal-debrief'),
       debriefKicker: document.getElementById('debrief-kicker'),
@@ -63,17 +285,19 @@ export class TacticalUI {
       btnDebriefRetry: document.getElementById('btn-debrief-retry'),
       btnDebriefNext: document.getElementById('btn-debrief-next'),
       btnDebriefMenu: document.getElementById('btn-debrief-menu'),
-
-      modalHelp: document.getElementById('modal-help'),
-      btnCloseHelp: document.getElementById('btn-close-help'),
+      btnDebriefMain: document.getElementById('btn-debrief-main'),
 
       btnZoomIn: document.getElementById('btn-zoom-in'),
       btnZoomOut: document.getElementById('btn-zoom-out'),
       btnCamReset: document.getElementById('btn-cam-reset'),
     };
 
+    this.loadAudioPreferences();
     this.bindEvents();
     this.renderMissionCatalog();
+    this.renderManualToc();
+    this.renderManualPage(0);
+    this.syncAudioControls();
   }
 
   loadBestStars() {
@@ -95,6 +319,62 @@ export class TacticalUI {
       }
       this.renderMissionCatalog();
     }
+  }
+
+  loadAudioPreferences() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(OPTIONS_STORAGE_KEY) || '{}');
+      if (typeof saved.volume === 'number' && !Number.isNaN(saved.volume)) {
+        this.engine.audio.volume = Math.max(0, Math.min(1, saved.volume));
+      }
+      if (typeof saved.muted === 'boolean') {
+        this.engine.audio.muted = saved.muted;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  saveAudioPreferences() {
+    try {
+      localStorage.setItem(
+        OPTIONS_STORAGE_KEY,
+        JSON.stringify({
+          volume: this.engine.audio.volume,
+          muted: this.engine.audio.muted,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  syncAudioControls() {
+    const pct = Math.round(this.engine.audio.volume * 100);
+    const effectivelyMuted = this.engine.audio.muted || pct <= 0;
+
+    if (this.els.volSlider) this.els.volSlider.value = String(pct);
+    if (this.els.btnMute) this.els.btnMute.textContent = effectivelyMuted ? '🔇' : '🔊';
+    if (this.els.optVolSlider) this.els.optVolSlider.value = String(pct);
+    if (this.els.optVolVal) this.els.optVolVal.textContent = `${pct}%`;
+    if (this.els.optBtnMute) {
+      this.els.optBtnMute.textContent = effectivelyMuted ? '🔇 Muted' : '🔊 Sound On';
+    }
+  }
+
+  applyVolumePercent(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    this.engine.audio.unlock();
+    this.engine.audio.setVolume(clamped / 100);
+    this.saveAudioPreferences();
+    this.syncAudioControls();
+  }
+
+  toggleAudioMute() {
+    this.engine.audio.unlock();
+    this.engine.audio.toggleMute();
+    this.saveAudioPreferences();
+    this.syncAudioControls();
   }
 
   bindEvents() {
@@ -120,32 +400,101 @@ export class TacticalUI {
         this.launchMission(this.currentMission);
       }
     });
-    this.els.btnMute.addEventListener('click', () => {
-      const muted = this.engine.audio.toggleMute();
-      this.els.btnMute.textContent = muted ? '🔇' : '🔊';
-    });
+    this.els.btnMute.addEventListener('click', () => this.toggleAudioMute());
 
-    const volSlider = document.getElementById('vol-slider');
-    if (volSlider) {
-      volSlider.addEventListener('input', () => {
-        const v = parseInt(volSlider.value, 10) / 100;
-        this.engine.audio.unlock();
-        this.engine.audio.setVolume(v);
-        this.els.btnMute.textContent = v <= 0.01 ? '🔇' : '🔊';
+    if (this.els.volSlider) {
+      this.els.volSlider.addEventListener('input', () => {
+        this.applyVolumePercent(parseInt(this.els.volSlider.value, 10));
       });
     }
 
+    // Main Menu navigation
+    if (this.els.btnMenuResume) {
+      this.els.btnMenuResume.addEventListener('click', () => this.resumeActiveDeployment());
+    }
+    if (this.els.btnMenuSingle) {
+      this.els.btnMenuSingle.addEventListener('click', () => this.openMissionMenu(false));
+    }
+    if (this.els.btnMenuOperations) {
+      this.els.btnMenuOperations.addEventListener('click', () => this.openOperationsModal());
+    }
+    if (this.els.btnMenuManual) {
+      this.els.btnMenuManual.addEventListener('click', () => this.openManualModal(0));
+    }
+    if (this.els.btnMenuOptions) {
+      this.els.btnMenuOptions.addEventListener('click', () => this.openOptionsModal());
+    }
+
+    // Mission Select / Single Deployment modal
     this.els.btnMissions.addEventListener('click', () => this.openMissionMenu(true));
+    if (this.els.btnMissionsMainMenu) {
+      this.els.btnMissionsMainMenu.addEventListener('click', () => this.openMainMenu());
+    }
     this.els.btnCloseMissions.addEventListener('click', () => {
       this.els.modalMissions.classList.add('hidden');
     });
 
-    this.els.btnHelp.addEventListener('click', () => {
-      this.els.modalHelp.classList.remove('hidden');
-    });
-    this.els.btnCloseHelp.addEventListener('click', () => {
-      this.els.modalHelp.classList.add('hidden');
-    });
+    // Operations placeholder modal
+    if (this.els.btnCloseOperations) {
+      this.els.btnCloseOperations.addEventListener('click', () => {
+        this.els.modalOperations.classList.add('hidden');
+      });
+    }
+    if (this.els.btnOpsBack) {
+      this.els.btnOpsBack.addEventListener('click', () => {
+        this.els.modalOperations.classList.add('hidden');
+      });
+    }
+    if (this.els.btnOpsSingle) {
+      this.els.btnOpsSingle.addEventListener('click', () => {
+        this.els.modalOperations.classList.add('hidden');
+        this.openMissionMenu(false);
+      });
+    }
+
+    // Manual of Guidance modal (accessible from Main Menu and in-game ? button)
+    this.els.btnHelp.addEventListener('click', () => this.openManualModal(this.manualPageIndex));
+    if (this.els.btnCloseManual) {
+      this.els.btnCloseManual.addEventListener('click', () => {
+        this.els.modalManual.classList.add('hidden');
+      });
+    }
+    if (this.els.btnManualPrev) {
+      this.els.btnManualPrev.addEventListener('click', () => {
+        this.renderManualPage(this.manualPageIndex - 1);
+      });
+    }
+    if (this.els.btnManualNext) {
+      this.els.btnManualNext.addEventListener('click', () => {
+        this.renderManualPage(this.manualPageIndex + 1);
+      });
+    }
+
+    // Options modal
+    if (this.els.optVolSlider) {
+      this.els.optVolSlider.addEventListener('input', () => {
+        this.applyVolumePercent(parseInt(this.els.optVolSlider.value, 10));
+      });
+    }
+    if (this.els.optBtnMute) {
+      this.els.optBtnMute.addEventListener('click', () => this.toggleAudioMute());
+    }
+    if (this.els.optBtnTest) {
+      this.els.optBtnTest.addEventListener('click', () => {
+        this.engine.audio.unlock();
+        this.engine.audio.playRadioConfirm();
+      });
+    }
+    if (this.els.btnCloseOptions) {
+      this.els.btnCloseOptions.addEventListener('click', () => {
+        this.els.modalOptions.classList.add('hidden');
+      });
+    }
+    if (this.els.btnOptionsDone) {
+      this.els.btnOptionsDone.addEventListener('click', () => {
+        this.els.modalOptions.classList.add('hidden');
+      });
+    }
 
     this.els.btnZoomIn.addEventListener('click', () => this.engine.zoomBy(1.18));
     this.els.btnZoomOut.addEventListener('click', () => this.engine.zoomBy(0.84));
@@ -215,6 +564,12 @@ export class TacticalUI {
       this.els.modalDebrief.classList.add('hidden');
       this.openMissionMenu(false);
     });
+    if (this.els.btnDebriefMain) {
+      this.els.btnDebriefMain.addEventListener('click', () => {
+        this.els.modalDebrief.classList.add('hidden');
+        this.openMainMenu();
+      });
+    }
     this.els.btnDebriefNext.addEventListener('click', () => {
       this.els.modalDebrief.classList.add('hidden');
       const idx = MISSION_CATALOG.findIndex((m) => m.id === this.currentMission?.id);
@@ -226,15 +581,203 @@ export class TacticalUI {
     });
   }
 
+  openMainMenu() {
+    this.closeWaypointMenu(false);
+    this.els.modalMissions.classList.add('hidden');
+    this.els.modalOperations.classList.add('hidden');
+    this.els.modalManual.classList.add('hidden');
+    this.els.modalOptions.classList.add('hidden');
+    this.els.modalDebrief.classList.add('hidden');
+
+    const canResume = this.hasLaunchedDeployment && this.engine.state && !this.engine.state.outcome;
+    if (this.els.btnMenuResume) {
+      this.els.btnMenuResume.classList.toggle('hidden', !canResume);
+    }
+    this.els.mainMenu.classList.remove('hidden');
+
+    if (this.engine.state && !this.engine.state.paused) {
+      this.engine.togglePause();
+    }
+  }
+
+  resumeActiveDeployment() {
+    if (!this.hasLaunchedDeployment || !this.engine.state || this.engine.state.outcome) return;
+    this.els.mainMenu.classList.add('hidden');
+  }
+
   openMissionMenu(canReturn) {
+    this.closeWaypointMenu(false);
     this.renderMissionCatalog();
     this.els.sandboxConfig.classList.add('hidden');
     this.els.missionCards.classList.remove('hidden');
-    this.els.btnCloseMissions.classList.toggle('hidden', !canReturn || !this.currentMission);
+    const showReturnClose = canReturn && this.hasLaunchedDeployment && !this.engine.state?.outcome;
+    this.els.btnCloseMissions.classList.toggle('hidden', !showReturnClose);
     this.els.modalMissions.classList.remove('hidden');
     if (this.engine.state && !this.engine.state.paused) {
       this.engine.togglePause();
     }
+  }
+
+  openOperationsModal() {
+    this.closeWaypointMenu(false);
+    this.els.modalOperations.classList.remove('hidden');
+  }
+
+  openManualModal(pageIndex = 0) {
+    this.closeWaypointMenu(false);
+    this.renderManualPage(pageIndex);
+    this.els.modalManual.classList.remove('hidden');
+    if (this.engine.state && !this.engine.state.paused) {
+      this.engine.togglePause();
+    }
+  }
+
+  openOptionsModal() {
+    this.closeWaypointMenu(false);
+    this.syncAudioControls();
+    this.els.modalOptions.classList.remove('hidden');
+    if (this.engine.state && !this.engine.state.paused) {
+      this.engine.togglePause();
+    }
+  }
+
+  renderManualToc() {
+    const list = this.els.manualTocList;
+    if (!list) return;
+    list.innerHTML = '';
+    MANUAL_PAGES.forEach((page, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'manual-toc-item';
+      btn.dataset.pageIndex = String(idx);
+      btn.innerHTML = `
+        <span class="manual-toc-num">${page.section}</span>
+        <span>
+          <span class="manual-toc-label">${page.shortTitle}</span>
+          <span class="manual-toc-sub">${page.shortSub}</span>
+        </span>
+      `;
+      btn.addEventListener('click', () => this.renderManualPage(idx));
+      list.appendChild(btn);
+    });
+  }
+
+  renderManualPage(index) {
+    const clamped = Math.max(0, Math.min(MANUAL_PAGES.length - 1, index));
+    this.manualPageIndex = clamped;
+    const page = MANUAL_PAGES[clamped];
+
+    const clausesHtml = page.clauses
+      .map((c) => {
+        const bodyHtml = c.body ? `<p>${c.body}</p>` : '';
+        const bulletsHtml = c.bullets
+          ? `<ul>${c.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>`
+          : '';
+        const tableHtml = c.table
+          ? `<table class="manual-table">
+              <thead><tr>${c.table.headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+              <tbody>${c.table.rows
+                .map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
+                .join('')}</tbody>
+            </table>`
+          : '';
+        return `
+          <section class="manual-clause">
+            <div class="manual-clause-head">
+              <span class="manual-clause-num">${c.num}</span>
+              <h4 class="manual-clause-title">${c.title}</h4>
+            </div>
+            ${bodyHtml}
+            ${bulletsHtml}
+            ${tableHtml}
+          </section>
+        `;
+      })
+      .join('');
+
+    if (this.els.manualPage) {
+      this.els.manualPage.innerHTML = `
+        <div class="manual-doc-meta">
+          <span>${page.ref}</span>
+          <span class="manual-difficulty">${page.level}</span>
+        </div>
+        <h3 class="manual-sec-title">${page.title}</h3>
+        <p class="manual-sec-lead">${page.lead}</p>
+        <div class="manual-clauses">${clausesHtml}</div>
+        ${page.callout ? `<div class="manual-callout">${page.callout}</div>` : ''}
+      `;
+      this.els.manualPage.scrollTop = 0;
+    }
+
+    if (this.els.manualTocList) {
+      this.els.manualTocList.querySelectorAll('.manual-toc-item').forEach((item) => {
+        item.classList.toggle('active', parseInt(item.dataset.pageIndex, 10) === clamped);
+      });
+    }
+
+    if (this.els.manualPageIndicator) {
+      this.els.manualPageIndicator.textContent = `Page ${clamped + 1} of ${MANUAL_PAGES.length}`;
+    }
+    if (this.els.btnManualPrev) {
+      this.els.btnManualPrev.disabled = clamped === 0;
+    }
+    if (this.els.btnManualNext) {
+      this.els.btnManualNext.disabled = clamped === MANUAL_PAGES.length - 1;
+    }
+  }
+
+  handleOverlayKey(code) {
+    if (this.els.modalManual && !this.els.modalManual.classList.contains('hidden')) {
+      if (code === 'Escape') {
+        this.els.modalManual.classList.add('hidden');
+      } else if (code === 'ArrowRight' || code === 'PageDown') {
+        this.renderManualPage(this.manualPageIndex + 1);
+      } else if (code === 'ArrowLeft' || code === 'PageUp') {
+        this.renderManualPage(this.manualPageIndex - 1);
+      }
+      return true;
+    }
+
+    if (this.els.modalOptions && !this.els.modalOptions.classList.contains('hidden')) {
+      if (code === 'Escape') {
+        this.els.modalOptions.classList.add('hidden');
+      }
+      return true;
+    }
+
+    if (this.els.modalOperations && !this.els.modalOperations.classList.contains('hidden')) {
+      if (code === 'Escape') {
+        this.els.modalOperations.classList.add('hidden');
+      }
+      return true;
+    }
+
+    if (this.els.modalMissions && !this.els.modalMissions.classList.contains('hidden')) {
+      if (code === 'Escape') {
+        if (!this.els.sandboxConfig.classList.contains('hidden')) {
+          this.els.sandboxConfig.classList.add('hidden');
+          this.els.missionCards.classList.remove('hidden');
+        } else if (
+          !this.els.mainMenu.classList.contains('hidden') ||
+          !this.els.btnCloseMissions.classList.contains('hidden')
+        ) {
+          this.els.modalMissions.classList.add('hidden');
+        }
+      }
+      return true;
+    }
+
+    if (this.els.modalDebrief && !this.els.modalDebrief.classList.contains('hidden')) {
+      return true;
+    }
+
+    if (this.els.mainMenu && !this.els.mainMenu.classList.contains('hidden')) {
+      if (code === 'Escape' && this.hasLaunchedDeployment && !this.engine.state?.outcome) {
+        this.resumeActiveDeployment();
+      }
+      return true;
+    }
+
+    return false;
   }
 
   getIntelTier(intelLevel) {
@@ -433,7 +976,13 @@ export class TacticalUI {
 
   launchMission(mission) {
     this.currentMission = mission;
+    this.hasLaunchedDeployment = true;
+    this.closeWaypointMenu(false);
+    this.els.mainMenu.classList.add('hidden');
     this.els.modalMissions.classList.add('hidden');
+    this.els.modalOperations.classList.add('hidden');
+    this.els.modalManual.classList.add('hidden');
+    this.els.modalOptions.classList.add('hidden');
     this.els.modalDebrief.classList.add('hidden');
     this.els.radioFeed.innerHTML = '';
     this.engine.startMission(mission);

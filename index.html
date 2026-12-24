@@ -195,15 +195,91 @@
       </div>
     </footer>
 
-    <!-- MISSION SELECT / START MODAL -->
-    <div id="modal-missions" class="modal-backdrop">
+    <!-- MAIN MENU OVERLAY -->
+    <section id="main-menu" class="main-menu" aria-label="Main Menu">
+      <div class="main-menu-bg" aria-hidden="true"></div>
+      <div class="main-menu-vignette" aria-hidden="true"></div>
+
+      <div class="main-menu-content">
+        <div class="main-menu-rail">
+          <div class="menu-brand">
+            <div class="menu-emblem" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 4L56 14V31C56 46.2 45.6 56.4 32 61C18.4 56.4 8 46.2 8 31V14L32 4Z" fill="#0d1722" stroke="#38bdf8" stroke-width="2.4"/>
+                <path d="M32 11L49 18.2V30.8C49 41.8 41.6 49.4 32 53C22.4 49.4 15 41.8 15 30.8V18.2L32 11Z" fill="#132b24" stroke="rgba(125,211,252,0.45)" stroke-width="1.3"/>
+                <path d="M21 31H43M32 20L43 31L32 42L21 31L32 20Z" stroke="#7dd3fc" stroke-width="2.2" stroke-linejoin="round"/>
+                <circle cx="32" cy="31" r="3.4" fill="#38bdf8"/>
+              </svg>
+            </div>
+            <div class="menu-brand-text">
+              <div class="menu-kicker">SILVER CONTROL // PUBLIC ORDER COMMAND</div>
+              <h1 class="menu-title">CORDON</h1>
+              <div class="menu-subtitle">Tactical Public Order Simulation</div>
+            </div>
+          </div>
+
+          <nav class="menu-nav" aria-label="Primary Menu">
+            <button id="btn-menu-resume" class="menu-btn menu-btn-resume hidden">
+              <div class="menu-btn-top">
+                <span class="menu-btn-label">Resume Deployment</span>
+                <span class="menu-pill menu-pill-live">ACTIVE</span>
+              </div>
+              <span class="menu-btn-desc">Return immediately to your ongoing operation in Silver Control.</span>
+            </button>
+
+            <button id="btn-menu-single" class="menu-btn menu-btn-primary">
+              <div class="menu-btn-top">
+                <span class="menu-btn-label">Single Deployment</span>
+                <span class="menu-btn-arrow">→</span>
+              </div>
+              <span class="menu-btn-desc">Select an individual urban map or configure a custom Sandbox exercise.</span>
+            </button>
+
+            <button id="btn-menu-operations" class="menu-btn">
+              <div class="menu-btn-top">
+                <span class="menu-btn-label">Operations</span>
+                <span class="menu-pill menu-pill-soon">COMING SOON</span>
+              </div>
+              <span class="menu-btn-desc">Multi-mission story campaigns with linked briefings and escalating disorder.</span>
+            </button>
+
+            <button id="btn-menu-manual" class="menu-btn">
+              <div class="menu-btn-top">
+                <span class="menu-btn-label">Manual of Guidance on Keeping the Peace</span>
+                <span class="menu-btn-arrow">§</span>
+              </div>
+              <span class="menu-btn-desc">Official policy guidance covering controls, formations, tools, paths, and Go-Codes.</span>
+            </button>
+
+            <button id="btn-menu-options" class="menu-btn">
+              <div class="menu-btn-top">
+                <span class="menu-btn-label">Options</span>
+                <span class="menu-btn-arrow">⚙</span>
+              </div>
+              <span class="menu-btn-desc">Adjust master audio volume and inspect all tactical keyboard shortcuts.</span>
+            </button>
+          </nav>
+
+          <div class="menu-footer">
+            <span>GOLD → SILVER → BRONZE COMMAND</span>
+            <span class="mono-val">BUILD v1.13</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SINGLE DEPLOYMENT / MISSION SELECT MODAL -->
+    <div id="modal-missions" class="modal-backdrop hidden">
       <div class="modal-card modal-wide">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">SILVER CONTROL // PUBLIC ORDER COMMAND</div>
-            <h1 class="modal-title">CORDON</h1>
+            <div class="modal-kicker">SILVER CONTROL // SINGLE DEPLOYMENT</div>
+            <h2 class="modal-title">SELECT DEPLOYMENT</h2>
           </div>
-          <button id="btn-close-missions" class="modal-close hidden" title="Return to active mission">✕</button>
+          <div class="modal-header-actions">
+            <button id="btn-missions-main-menu" class="secondary-btn small">← Main Menu</button>
+            <button id="btn-close-missions" class="modal-close hidden" title="Return to active deployment">✕</button>
+          </div>
         </div>
 
         <p class="modal-intro">
@@ -216,7 +292,7 @@
         <div id="sandbox-config" class="sandbox-panel hidden">
           <div class="sandbox-header">
             <span class="panel-heading">SANDBOX CONFIGURATION</span>
-            <button id="btn-sandbox-back" class="secondary-btn small">← Back to Missions</button>
+            <button id="btn-sandbox-back" class="secondary-btn small">← Back to Deployments</button>
           </div>
           <div class="sandbox-grid">
             <label class="field">
@@ -271,6 +347,151 @@
       </div>
     </div>
 
+    <!-- OPERATIONS CAMPAIGN PLACEHOLDER MODAL -->
+    <div id="modal-operations" class="modal-backdrop hidden">
+      <div class="modal-card modal-operations">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">STRATEGIC COMMAND // CAMPAIGN ARCHIVE</div>
+            <h2 class="modal-title">OPERATIONS</h2>
+          </div>
+          <button id="btn-close-operations" class="modal-close" title="Close (Esc)">✕</button>
+        </div>
+
+        <div class="ops-placeholder-box">
+          <div class="ops-status-badge">IN DEVELOPMENT // COMING IN A FUTURE UPDATE</div>
+          <h3>Linked Multi-Mission Campaigns</h3>
+          <p>
+            <strong>Operations</strong> will group multiple connected deployments into structured story campaigns. Each Operation follows an unfolding public order situation across consecutive days and nights—carrying forward Gold's intelligence picture, community tension, and available Police Support Units between missions.
+          </p>
+          <div class="ops-roadmap-grid">
+            <div class="ops-roadmap-item">
+              <span class="ops-step">01</span>
+              <div>
+                <strong>Throughline Briefings</strong>
+                <p>Sequential intelligence reports from Gold linking flashpoints across the city.</p>
+              </div>
+            </div>
+            <div class="ops-roadmap-item">
+              <span class="ops-step">02</span>
+              <div>
+                <strong>Escalating Deployments</strong>
+                <p>Progress from peaceful marches to full-scale nocturnal disorder as tensions mount.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ops-actions">
+          <button id="btn-ops-back" class="secondary-btn">← Back to Main Menu</button>
+          <button id="btn-ops-single" class="primary-btn">Play Single Deployment →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANUAL OF GUIDANCE ON KEEPING THE PEACE (PSNI POLICY DOCUMENT STYLE) -->
+    <div id="modal-manual" class="modal-backdrop hidden">
+      <div class="manual-shell" role="dialog" aria-labelledby="manual-doc-title">
+        <header class="manual-chrome">
+          <div class="manual-chrome-left">
+            <span class="manual-crest" aria-hidden="true">§</span>
+            <div>
+              <div class="manual-chrome-kicker">PUBLIC ORDER POLICY DOCUMENT // ISSUE 1 · SILVER CONTROL</div>
+              <h2 id="manual-doc-title" class="manual-chrome-title">Manual of Guidance on Keeping the Peace</h2>
+            </div>
+          </div>
+          <button id="btn-close-manual" class="manual-close-btn" title="Close Manual (Esc)">✕ Close</button>
+        </header>
+
+        <div class="manual-body">
+          <aside class="manual-toc" aria-label="Manual Contents">
+            <div class="manual-toc-head">CONTENTS</div>
+            <div id="manual-toc-list" class="manual-toc-list"></div>
+            <div class="manual-toc-note">
+              Use <kbd>←</kbd> <kbd>→</kbd> keys or click a section to turn pages.
+            </div>
+          </aside>
+
+          <article id="manual-page" class="manual-paper" aria-live="polite"></article>
+        </div>
+
+        <footer class="manual-nav">
+          <button id="btn-manual-prev" class="manual-nav-btn">← Previous Page</button>
+          <span id="manual-page-indicator" class="manual-page-indicator mono-val">Page 1 of 6</span>
+          <button id="btn-manual-next" class="manual-nav-btn">Next Page →</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- OPTIONS MODAL (VOLUME & KEYBOARD SHORTCUTS) -->
+    <div id="modal-options" class="modal-backdrop hidden">
+      <div class="modal-card modal-options">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">SILVER CONTROL // PREFERENCES &amp; CONTROLS</div>
+            <h2 class="modal-title">OPTIONS</h2>
+          </div>
+          <button id="btn-close-options" class="modal-close" title="Close Options (Esc)">✕</button>
+        </div>
+
+        <div class="options-section">
+          <h3 class="options-heading">AUDIO SETTINGS</h3>
+          <div class="options-audio-row">
+            <div class="options-vol-group">
+              <label for="opt-vol-slider" class="options-vol-label">
+                <span>Master Volume</span>
+                <strong id="opt-vol-val" class="mono-val">70%</strong>
+              </label>
+              <input id="opt-vol-slider" class="opt-range" type="range" min="0" max="100" step="1" value="70" />
+            </div>
+            <div class="options-audio-btns">
+              <button id="opt-btn-mute" class="secondary-btn small">🔊 Sound On</button>
+              <button id="opt-btn-test" class="secondary-btn small">Test Radio</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="options-section">
+          <h3 class="options-heading">KEYBOARD &amp; MOUSE SHORTCUTS</h3>
+          <div class="shortcuts-grid">
+            <div class="shortcut-group">
+              <div class="shortcut-group-title">Units &amp; Formations</div>
+              <div class="shortcut-row"><span>Select Police Support Unit</span><span><kbd>1</kbd>–<kbd>5</kbd></span></div>
+              <div class="shortcut-row"><span>Centre Camera on Unit</span><span>Double-tap <kbd>1</kbd>–<kbd>5</kbd></span></div>
+              <div class="shortcut-row"><span>Shield Line / Wedge</span><span><kbd>Q</kbd> / <kbd>W</kbd></span></div>
+              <div class="shortcut-row"><span>Echelon Left / Right</span><span><kbd>E</kbd> / <kbd>R</kbd></span></div>
+              <div class="shortcut-row"><span>Box (360° Perimeter)</span><span><kbd>T</kbd></span></div>
+            </div>
+            <div class="shortcut-group">
+              <div class="shortcut-group-title">Tools, Go-Codes &amp; Time</div>
+              <div class="shortcut-row"><span>Tactical Tools (Slots 1–3)</span><span><kbd>F</kbd> / <kbd>G</kbd> / <kbd>H</kbd></span></div>
+              <div class="shortcut-row"><span>Execute Go-Code A / B / C</span><span><kbd>Z</kbd> / <kbd>X</kbd> / <kbd>V</kbd></span></div>
+              <div class="shortcut-row"><span>Tactical Pause / Execute</span><span><kbd>Space</kbd></span></div>
+              <div class="shortcut-row"><span>Cycle Game Speed Presets</span><span><kbd>Tab</kbd></span></div>
+              <div class="shortcut-row"><span>Restart Deployment</span><span><kbd>Backspace</kbd></span></div>
+            </div>
+            <div class="shortcut-group">
+              <div class="shortcut-group-title">Path &amp; Waypoint Orders</div>
+              <div class="shortcut-row"><span>Draw / Continue Path</span><span><kbd>L-Drag</kbd> / <kbd>L-Click</kbd></span></div>
+              <div class="shortcut-row"><span>Waypoint / Unit Orders Menu</span><span><kbd>R-Click</kbd></span></div>
+              <div class="shortcut-row"><span>Quick-Set Facing Angle</span><span><kbd>R-Drag</kbd> / <kbd>Shift+Drag</kbd></span></div>
+              <div class="shortcut-row"><span>Cancel Aim / Close Menu</span><span><kbd>Esc</kbd></span></div>
+            </div>
+            <div class="shortcut-group">
+              <div class="shortcut-group-title">Camera Controls</div>
+              <div class="shortcut-row"><span>Pan View</span><span><kbd>Arrows</kbd> / <kbd>M-Drag</kbd></span></div>
+              <div class="shortcut-row"><span>Zoom Towards Cursor</span><span><kbd>Scroll</kbd></span></div>
+              <div class="shortcut-row"><span>Reset Camera View</span><span><kbd>C</kbd></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="options-footer">
+          <button id="btn-options-done" class="primary-btn">Done</button>
+        </div>
+      </div>
+    </div>
+
     <!-- DEBRIEFING MODAL (VICTORY / FAILURE) -->
     <div id="modal-debrief" class="modal-backdrop hidden">
       <div class="modal-card modal-debrief">
@@ -284,45 +505,8 @@
         <div class="debrief-actions">
           <button id="btn-debrief-retry" class="secondary-btn">REPLAY OPERATION</button>
           <button id="btn-debrief-next" class="primary-btn">NEXT OPERATION →</button>
-          <button id="btn-debrief-menu" class="secondary-btn">MISSION SELECT</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- TACTICS & CONTROLS HELP MODAL -->
-    <div id="modal-help" class="modal-backdrop hidden">
-      <div class="modal-card modal-help">
-        <div class="modal-header">
-          <div>
-            <div class="modal-kicker">PUBLIC ORDER MANUAL // COMMAND DOCTRINE</div>
-            <h2 class="modal-title">CONTROLS &amp; TACTICS</h2>
-          </div>
-          <button id="btn-close-help" class="modal-close">✕</button>
-        </div>
-        <div class="help-columns">
-          <div class="help-section">
-            <h3>COMMAND CONTROLS</h3>
-            <ul>
-              <li><strong>Left-Click Squad (or 1–5)</strong> — Select squad (double-click or double-tap 1–5 to centre camera).</li>
-              <li><strong>Left-Click / Drag on Map</strong> — Draw a path that strictly routes around buildings and obstacles; clicking elsewhere continues your squad's existing plan (drag directly off a squad to start fresh).</li>
-              <li><strong>Right-Click on Unit or Path</strong> — Open the Waypoint Editor (even without a path) to set Formation, Tactical Tool (including ranged target), Go-Code hold, Pause timer, Facing direction, or <strong>Reset Path Here</strong> to re-plan the ending.</li>
-              <li><strong>Menu Hotkeys</strong> — While the Right-Click Editor is open, use the same real-time keys (<kbd>Q</kbd>–<kbd>T</kbd> Formations, <kbd>F</kbd>–<kbd>H</kbd> Tactical Tools, <kbd>Z</kbd>/<kbd>X</kbd>/<kbd>V</kbd> Go-Codes, <kbd>Esc</kbd> Close).</li>
-              <li><strong>Right-Drag on Unit, Path, or Map</strong> — Quick-set facing angle with live formation ghost preview.</li>
-              <li><strong>Z / X / V</strong> — Trigger Go-Codes <strong>Alpha / Bravo / Charlie</strong> for synchronised manoeuvres.</li>
-              <li><strong>Q / W / E / R / T</strong> — Switch Shield Squad formation (Line, Wedge, Echelon L/R, Box).</li>
-              <li><strong>F / G / H</strong> — Activate selected squad's tactical tool (Closed Cordon, Baton Charge, Demonstrate Force, Snatch Arrest, Baton Rounds, Tear Gas, Flashbang, Pulse, Sweep).</li>
-              <li><strong>Space</strong> — Pause/Resume anytime · <strong>Arrows / Scroll</strong> — Pan &amp; zoom (<kbd>C</kbd> resets).</li>
-            </ul>
-          </div>
-          <div class="help-section">
-            <h3>CROWD PSYCHOLOGY</h3>
-            <ul>
-              <li><strong>Leave Escape Exits Open</strong> — Crowds pushed towards green exits disperse cleanly. Trapping peaceful crowds ("kettling") causes panic and radicalisation.</li>
-              <li><strong>Watch Public Opinion</strong> — Tear gas, flashbangs, or water cannons hitting <em>Peaceful Protesters</em> (blue) turn them into Rioters and severely damage Public Opinion.</li>
-              <li><strong>Remove the Ringleaders</strong> — <em>Instigators</em> (red pulsing ring) radicalise nearby demonstrators. Push a <strong>Wedge</strong> in and send your <strong>Snatch Squad</strong> to arrest them!</li>
-              <li><strong>Water Cannon</strong> — High-pressure knockback against violent surges and the only unit that extinguishes <strong>petrol bomb fires</strong>.</li>
-            </ul>
-          </div>
+          <button id="btn-debrief-menu" class="secondary-btn">DEPLOYMENTS</button>
+          <button id="btn-debrief-main" class="secondary-btn">MAIN MENU</button>
         </div>
       </div>
     </div>

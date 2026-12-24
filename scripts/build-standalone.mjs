@@ -11,6 +11,22 @@ const distDir = path.join(root, 'dist');
 fs.mkdirSync(distDir, { recursive: true });
 
 let css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+// Inline local image assets referenced via url('assets/...') as data URIs for offline standalone builds
+css = css.replace(/url\((['"]?)(assets\/[^)'"]+)\1\)/g, (match, _quote, relPath) => {
+  const fullPath = path.join(root, relPath);
+  if (!fs.existsSync(fullPath)) return match;
+  const ext = path.extname(fullPath).toLowerCase();
+  const mime =
+    ext === '.jpg' || ext === '.jpeg'
+      ? 'image/jpeg'
+      : ext === '.png'
+        ? 'image/png'
+        : ext === '.webp'
+          ? 'image/webp'
+          : 'application/octet-stream';
+  const b64 = fs.readFileSync(fullPath).toString('base64');
+  return `url("data:${mime};base64,${b64}")`;
+});
 // Compact CSS comments & redundant blank lines safely
 css = css
   .replace(/\/\*[\s\S]*?\*\//g, '')

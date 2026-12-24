@@ -18,11 +18,12 @@ function bootCordon() {
     onOpenWaypointMenu: (squad, wpIndex, x, y) => ui?.openWaypointMenu(squad, wpIndex, x, y),
     onCloseWaypointMenu: (keepEditing = false) => ui?.closeWaypointMenu(keepEditing),
     onWaypointMenuKey: (code) => ui?.handleWaypointMenuKey(code) || false,
+    onOverlayKey: (code) => ui?.handleOverlayKey(code) || false,
   });
 
   ui = new TacticalUI(engine);
 
-  // Pre-load Mission 1 on the canvas behind the mission select overlay so the backdrop looks alive immediately
+  // Pre-load Mission 1 on the canvas behind the Main Menu so the simulation is ready immediately
   engine.startMission(MISSION_CATALOG[0]);
   ui.currentMission = MISSION_CATALOG[0];
 }
