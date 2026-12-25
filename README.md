@@ -21,11 +21,21 @@ A top-down, real-time-with-pause HTML5 tactical public order game inspired by **
   - `BV-06` **Escalating Disorder** — 2 Shields + 1 Snatch + 2 Gunners vs elevated 65% rioting disorder with petrol bombs (Night Ops)
   - `BV-07` **Flashpoint Suppression** — 2 Shields + 1 Snatch + 1 Water Cannon introducing Water Cannon fire suppression against five active road fires (Dusk Ops)
   - `BV-08` **Final Validation** — Combined-arms POPS assessment with 2 Shields, 1 Snatch, 1 Gunner, and 1 Water Cannon against nocturnal disorder and road fires (Night Ops)
-- **Single Deployments + Sandbox Mode**:
-  - `OP-01` **City Hall Cordon** (`Royal Avenue` — Overcast Afternoon, High Gold Intel)
-  - `OP-02` **Monument Square** (`Law Courts` — Golden Dusk, Moderate Gold Intel)
-  - `OP-03` **Station Siege** (`Station Quarter` — Night Ops with streetlamp pools, patrol vehicle blue lights, and headlights, Minimal Gold Intel)
-  - **Sandbox Mode** with customisable map, time of day, crowd size, rioter ratio, instigators, and squad roster.
+- **13 Single Deployments (Ordered by Difficulty) + Sandbox Mode**:
+  - `OP-01` **Market Street Precinct** *(Routine · Day Ops · High Intel)* — Pedestrian market stall lanes
+  - `OP-02` **City Hall Cordon** *(Routine · Day Ops · High Intel)* — Royal Avenue & City Hall steps
+  - `OP-03` **University Quadrangle** *(Moderate · Day Ops · High Intel)* — Campus lawns & high Public Opinion sensitivity
+  - `OP-04` **Lagan Crossing** *(Moderate · Day Ops · High Intel)* — River crossing with main road bridge & southern footbridge
+  - `OP-05` **Monument Square** *(Moderate · Dusk Ops · Moderate Intel)* — Law Courts square & central fountain
+  - `OP-06` **Central Station Concourse** *(Elevated · Dusk Ops · Moderate Intel)* — Railway terminus & bus interchange
+  - `OP-07` **Matchday Turnstiles** *(Elevated · Dusk Ops · Moderate Intel)* — Stadium stand & crush-barrier chicanes
+  - `OP-08` **Harbour Container Quays** *(Elevated · Dusk Ops · Moderate Intel)* — Dockside container alleys sealed by harbour water
+  - `OP-09` **Interface Flashpoint** *(High · Night Ops · Low Intel)* — Divided interface wall with dual gateways & road fires
+  - `OP-10` **Station Siege** *(High · Night Ops · Minimal Intel)* — District Station multi-approach petrol-bomb siege
+  - `OP-11` **Five-Points Roundabout** *(High · Night Ops · Low Intel)* — Large radial roundabout with dual-arc flanking & fires
+  - `OP-12` **Depot Blockade** *(Critical · Night Ops · Low Intel)* — Logistics estate arson surge with twin Water Cannons
+  - `OP-13` **Cathedral Quarter Surge** *(Critical · Night Ops · Minimal Intel)* — Blind-intel multi-axis nocturnal disorder
+  - **Sandbox Mode** with customisable map (all 13 urban maps), time of day, crowd size, rioter ratio, instigators, and squad roster.
 - **Dynamic Procedural Audio**: Web Audio API soundscape with escalation-reactive crowd murmur, distant sirens, water cannon roar, crackling fires, and layered tactical SFX.
 
 ## Running Locally

@@ -2,8 +2,43 @@ import { WORLD, SQUAD_TYPES } from './constants.js';
 
 export const MISSION_CATALOG = [
   {
-    id: 'boulevard',
+    id: 'market_cross',
     code: 'OP-01',
+    difficulty: 1,
+    difficultyLabel: 'ROUTINE',
+    title: 'Market Street Precinct',
+    subtitle: 'Pedestrian Arcade & Stall Corridors',
+    description:
+      'A daytime march has stalled among the covered market stalls outside the Town Hall Arcade. Use the narrow shopping lanes to funnel peaceful protesters down the cross-alleys and isolate a single agitator.',
+    intelLevel: 94,
+    tags: ['Day Ops', 'Narrow Lanes'],
+    mapId: 'market_cross',
+    timeOfDay: 'day',
+    targetDispersedPct: 80,
+    minPublicOpinion: 55,
+    wind: { x: 8, y: -3 },
+    briefingTip:
+      'TIP: Single Shield sections easily seal the market lanes. Use Echelon (E/R) or Demonstrate Force (H) to steer peaceful marchers into the north and south alley exits.',
+    crowdConfig: {
+      total: 48,
+      rioterRatio: 0.12,
+      instigators: 1,
+      exactCounts: true,
+      molotovChance: 0,
+      spawnZones: [
+        { x: 640, y: 245, w: 470, h: 350 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 340, y: 330, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 340, y: 510, angle: 0, formation: 'line' },
+    ],
+  },
+  {
+    id: 'boulevard',
+    code: 'OP-02',
+    difficulty: 1,
+    difficultyLabel: 'ROUTINE',
     title: 'City Hall Cordon',
     subtitle: 'Line & Echelon Fundamentals',
     description:
@@ -33,8 +68,79 @@ export const MISSION_CATALOG = [
     ],
   },
   {
+    id: 'campus_quad',
+    code: 'OP-03',
+    difficulty: 2,
+    difficultyLabel: 'MODERATE',
+    title: 'University Quadrangle',
+    subtitle: 'High Public Scrutiny & Peaceful Majority',
+    description:
+      'Hundreds of students have gathered across the central lawns outside Senate Building while three instigators attempt to provoke clashes. Keep public opinion high with disciplined funnelling and surgical Snatch arrests.',
+    intelLevel: 84,
+    tags: ['Day Ops', 'High PR Sensitivity'],
+    mapId: 'campus_quad',
+    timeOfDay: 'day',
+    targetDispersedPct: 82,
+    minPublicOpinion: 55,
+    wind: { x: 7, y: 6 },
+    briefingTip:
+      'TIP: Most protesters here are peaceful — avoid baton strikes on blue crowds! Use Demonstrate Force (H) to clear paths for Snatch 1 to detain all three instigators.',
+    crowdConfig: {
+      total: 72,
+      rioterRatio: 0.18,
+      instigators: 3,
+      exactCounts: true,
+      molotovChance: 0,
+      spawnZones: [
+        { x: 580, y: 205, w: 500, h: 450 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 335, y: 345, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 335, y: 515, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 225, y: 430, angle: 0, formation: 'wedge' },
+    ],
+  },
+  {
+    id: 'river_bridge',
+    code: 'OP-04',
+    difficulty: 2,
+    difficultyLabel: 'MODERATE',
+    title: 'Lagan Crossing',
+    subtitle: 'Twin Bridges & River Chokepoints',
+    description:
+      'Protesters are attempting to force their way across the river towards the West Quay Civic Centre. Hold the wide main road bridge while guarding the narrower southern footbridge from flanking rioters.',
+    intelLevel: 78,
+    tags: ['Day Ops', 'Twin Bridges'],
+    mapId: 'river_bridge',
+    timeOfDay: 'day',
+    targetDispersedPct: 80,
+    minPublicOpinion: 48,
+    wind: { x: 14, y: -5 },
+    briefingTip:
+      'TIP: Lock down both river spans — use Closed Cordon (F) on the main bridge and keep Shield 2 watching the southern footbridge while Gunner 1 covers from the west bank.',
+    crowdConfig: {
+      total: 76,
+      rioterRatio: 0.28,
+      instigators: 2,
+      exactCounts: true,
+      molotovChance: 0.03,
+      spawnZones: [
+        { x: 870, y: 215, w: 390, h: 430 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 430, y: 335, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 430, y: 615, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 280, y: 475, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 295, y: 335, angle: 0, formation: 'line' },
+    ],
+  },
+  {
     id: 'plaza',
-    code: 'OP-02',
+    code: 'OP-05',
+    difficulty: 2,
+    difficultyLabel: 'MODERATE',
     title: 'Monument Square',
     subtitle: 'Wedge Splits & Snatch Extraction',
     description:
@@ -65,8 +171,156 @@ export const MISSION_CATALOG = [
     ],
   },
   {
+    id: 'rail_concourse',
+    code: 'OP-06',
+    difficulty: 3,
+    difficultyLabel: 'ELEVATED',
+    title: 'Central Station Concourse',
+    subtitle: 'Bus Interchange & Broken Sightlines',
+    description:
+      'Disorder has spilled onto the rail terminus forecourt as commuter buses are stranded across the interchange bays. Protect the station ticket barriers and flush instigators hiding behind parked buses.',
+    intelLevel: 66,
+    tags: ['Dusk Ops', 'Bus Cover'],
+    mapId: 'rail_concourse',
+    timeOfDay: 'dusk',
+    targetDispersedPct: 80,
+    minPublicOpinion: 45,
+    wind: { x: 11, y: -7 },
+    briefingTip:
+      'TIP: Parked metro buses break up Gunner sightlines — advance Shield teams between bays and drop Flashbangs (H) behind the buses before sending Snatch 1 in.',
+    crowdConfig: {
+      total: 86,
+      rioterRatio: 0.34,
+      instigators: 3,
+      exactCounts: true,
+      molotovChance: 0.06,
+      spawnZones: [
+        { x: 665, y: 205, w: 475, h: 450 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 375, y: 345, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 375, y: 515, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 265, y: 430, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 265, y: 320, angle: 0, formation: 'line' },
+    ],
+  },
+  {
+    id: 'stadium_approach',
+    code: 'OP-07',
+    difficulty: 3,
+    difficultyLabel: 'ELEVATED',
+    title: 'Matchday Turnstiles',
+    subtitle: 'Crush Barriers & Water Cannon Control',
+    description:
+      'Post-match disorder has erupted outside the Main Stand turnstiles as rival groups surge through the steel barrier chicanes. Hold the turnstile concourse and use Water Cannon Sweep to keep the coach apron clear.',
+    intelLevel: 60,
+    tags: ['Dusk Ops', 'Barrier Chicanes'],
+    mapId: 'stadium_approach',
+    timeOfDay: 'dusk',
+    targetDispersedPct: 80,
+    minPublicOpinion: 45,
+    wind: { x: 9, y: 8 },
+    briefingTip:
+      'TIP: Position Water Cannon 1 on the central concourse using Sweep (G) to deter surges towards the turnstiles, while Shield 1 and 2 lock down the north and south barrier lanes.',
+    crowdConfig: {
+      total: 94,
+      rioterRatio: 0.38,
+      instigators: 4,
+      exactCounts: true,
+      molotovChance: 0.07,
+      spawnZones: [
+        { x: 650, y: 215, w: 470, h: 430 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 395, y: 325, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 395, y: 535, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 280, y: 345, angle: 0, formation: 'wedge' },
+      { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 295, y: 445, angle: 0, formation: 'line' },
+    ],
+  },
+  {
+    id: 'harbour_quays',
+    code: 'OP-08',
+    difficulty: 3,
+    difficultyLabel: 'ELEVATED',
+    title: 'Harbour Container Quays',
+    subtitle: 'Dockside Lanes & Twin Gunners',
+    description:
+      'Militant protesters have blockaded the ferry freight yard between stacked shipping containers along the north harbour quay. With water sealing the northern flank, channel crowds south and east without kettling.',
+    intelLevel: 48,
+    tags: ['Dusk Ops', 'Container Maze'],
+    mapId: 'harbour_quays',
+    timeOfDay: 'dusk',
+    targetDispersedPct: 80,
+    minPublicOpinion: 44,
+    wind: { x: 12, y: 10 },
+    briefingTip:
+      'TIP: There is no exit to the north — only open harbour water! Avoid pushing peaceful crowds against the quay wall; steer them south and east while twin Gunner teams cover the container alleys.',
+    crowdConfig: {
+      total: 88,
+      rioterRatio: 0.42,
+      instigators: 4,
+      exactCounts: true,
+      molotovChance: 0.09,
+      spawnZones: [
+        { x: 640, y: 245, w: 510, h: 430 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 365, y: 355, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 365, y: 555, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 255, y: 455, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 255, y: 345, angle: 0, formation: 'line' },
+      { type: 'grenadier', callsign: 'GUNNER 2', x: 255, y: 565, angle: 0, formation: 'line' },
+    ],
+  },
+  {
+    id: 'interface_junction',
+    code: 'OP-09',
+    difficulty: 4,
+    difficultyLabel: 'HIGH',
+    title: 'Interface Flashpoint',
+    subtitle: 'Divided Gateway & Active Fires',
+    description:
+      'Nocturnal disorder has flared on the eastern side of the interface wall, with petrol bombs ignited at both gateways. Extinguish the burning roadblocks, hold the main and side gates, and prevent a breach into the residential street.',
+    intelLevel: 38,
+    tags: ['Night Ops', 'Dual Gates'],
+    mapId: 'interface_junction',
+    timeOfDay: 'night',
+    targetDispersedPct: 80,
+    minPublicOpinion: 42,
+    wind: { x: -10, y: 6 },
+    briefingTip:
+      'TIP: The concrete interface wall forces rioters through two gates. Douse the gateway fires quickly with Water Cannon 1 so Shield 1 and 2 can lock down both crossings.',
+    initialFires: [
+      { x: 675, y: 355, radius: 34, persistent: false, life: 95 },
+      { x: 675, y: 615, radius: 32, persistent: false, life: 95 },
+    ],
+    crowdConfig: {
+      total: 96,
+      rioterRatio: 0.46,
+      instigators: 4,
+      exactCounts: true,
+      molotovChance: 0.12,
+      spawnZones: [
+        { x: 760, y: 215, w: 460, h: 465 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 470, y: 355, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 470, y: 615, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 315, y: 475, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 330, y: 355, angle: 0, formation: 'line' },
+      { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 345, y: 585, angle: 0, formation: 'line' },
+    ],
+  },
+  {
     id: 'embassy',
-    code: 'OP-03',
+    code: 'OP-10',
+    difficulty: 4,
+    difficultyLabel: 'HIGH',
     title: 'Station Siege',
     subtitle: 'Full-Spectrum Public Order',
     description:
@@ -96,6 +350,131 @@ export const MISSION_CATALOG = [
       { type: 'snatch', callsign: 'SNATCH 1', x: 855, y: 240, angle: Math.PI * 0.5, formation: 'wedge' },
       { type: 'grenadier', callsign: 'GUNNER 1', x: 560, y: 245, angle: Math.PI * 0.5, formation: 'line' },
       { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 705, y: 225, angle: Math.PI * 0.5, formation: 'line' },
+    ],
+  },
+  {
+    id: 'roundabout',
+    code: 'OP-11',
+    difficulty: 4,
+    difficultyLabel: 'HIGH',
+    title: 'Five-Points Roundabout',
+    subtitle: 'Radial Approaches & Split Flanks',
+    description:
+      'Hostile groups are converging around both arcs of the major five-exit arterial roundabout, threatening the Western Civic Approach. Split your cordons around the central island and coordinate every asset under poor intelligence.',
+    intelLevel: 30,
+    tags: ['Night Ops', 'Radial Junction'],
+    mapId: 'roundabout',
+    timeOfDay: 'night',
+    targetDispersedPct: 80,
+    minPublicOpinion: 42,
+    wind: { x: -8, y: -11 },
+    briefingTip:
+      'TIP: Rioters will swing around both north and south sides of the roundabout island. Use Shield 1 and 2 on the split arcs while Gunner 1 and Water Cannon 1 support down the central axis.',
+    initialFires: [
+      { x: 745, y: 265, radius: 34, persistent: false, life: 95 },
+      { x: 745, y: 595, radius: 34, persistent: false, life: 95 },
+    ],
+    crowdConfig: {
+      total: 106,
+      rioterRatio: 0.5,
+      instigators: 5,
+      exactCounts: true,
+      molotovChance: 0.13,
+      spawnZones: [
+        { x: 860, y: 185, w: 340, h: 215 },
+        { x: 860, y: 460, w: 340, h: 215 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 430, y: 315, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 430, y: 545, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 295, y: 335, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 295, y: 525, angle: 0, formation: 'line' },
+      { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 310, y: 430, angle: 0, formation: 'line' },
+    ],
+  },
+  {
+    id: 'industrial_estate',
+    code: 'OP-12',
+    difficulty: 5,
+    difficultyLabel: 'CRITICAL',
+    title: 'Depot Blockade',
+    subtitle: 'Arson Surge & Twin Water Cannons',
+    description:
+      'Heavy nocturnal rioting has struck the logistics estate outside the Fuel & Plant Depot Gate with three burning barricades and continuous petrol bombs. Command has authorised twin Water Cannons to break the arson siege.',
+    intelLevel: 22,
+    tags: ['Night Ops', 'Twin Water Cannons'],
+    mapId: 'industrial_estate',
+    timeOfDay: 'night',
+    targetDispersedPct: 80,
+    minPublicOpinion: 40,
+    wind: { x: -13, y: 5 },
+    briefingTip:
+      'TIP: Coordinate Water Cannon 1 and 2 in overlapping Pulse and Sweep arcs to suppress the burning barricades and hold back surges while Shields protect the lorry bays.',
+    initialFires: [
+      { x: 590, y: 280, radius: 36, persistent: false, life: 110 },
+      { x: 640, y: 430, radius: 36, persistent: false, life: 110 },
+      { x: 590, y: 580, radius: 36, persistent: false, life: 110 },
+    ],
+    crowdConfig: {
+      total: 114,
+      rioterRatio: 0.56,
+      instigators: 5,
+      exactCounts: true,
+      molotovChance: 0.16,
+      spawnZones: [
+        { x: 750, y: 205, w: 470, h: 450 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 405, y: 310, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 405, y: 550, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 270, y: 430, angle: 0, formation: 'wedge' },
+      { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 300, y: 335, angle: 0, formation: 'line' },
+      { type: 'water_cannon', callsign: 'WATER CANNON 2', x: 300, y: 525, angle: 0, formation: 'line' },
+    ],
+  },
+  {
+    id: 'cathedral_quarter',
+    code: 'OP-13',
+    difficulty: 5,
+    difficultyLabel: 'CRITICAL',
+    title: 'Cathedral Quarter Surge',
+    subtitle: 'Blind Intel & Multi-Axis Nocturnal Riot',
+    description:
+      'Severe late-night disorder has engulfed the cobbled lanes of the Cathedral Quarter with Gold intelligence completely blind. Rioters are flooding in from three axes behind burning barricades — hold the Cathedral steps and restore order.',
+    intelLevel: 10,
+    tags: ['Night Ops', 'Blind Intel'],
+    mapId: 'cathedral_quarter',
+    timeOfDay: 'night',
+    targetDispersedPct: 80,
+    minPublicOpinion: 38,
+    wind: { x: -12, y: -9 },
+    briefingTip:
+      'TIP: Gold Intel is blind — expect heavy rioting from East, North, and South lanes! Use Go-Codes, overlapping Gunner Baton Rounds, Water Cannon sweeps, and targeted Snatch extractions to break the surge.',
+    initialFires: [
+      { x: 610, y: 300, radius: 35, persistent: false, life: 110 },
+      { x: 610, y: 560, radius: 35, persistent: false, life: 110 },
+      { x: 830, y: 430, radius: 36, persistent: false, life: 110 },
+    ],
+    crowdConfig: {
+      total: 124,
+      rioterRatio: 0.62,
+      instigators: 6,
+      exactCounts: true,
+      molotovChance: 0.17,
+      spawnZones: [
+        { x: 845, y: 245, w: 380, h: 370 },
+        { x: 560, y: 80, w: 155, h: 120 },
+        { x: 560, y: 660, w: 155, h: 120 },
+      ],
+    },
+    squads: [
+      { type: 'shield', callsign: 'SHIELD 1', x: 405, y: 345, angle: 0, formation: 'line' },
+      { type: 'shield', callsign: 'SHIELD 2', x: 405, y: 515, angle: 0, formation: 'line' },
+      { type: 'snatch', callsign: 'SNATCH 1', x: 280, y: 345, angle: 0, formation: 'wedge' },
+      { type: 'grenadier', callsign: 'GUNNER 1', x: 280, y: 515, angle: 0, formation: 'line' },
+      { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 295, y: 430, angle: 0, formation: 'line' },
     ],
   },
 ];
@@ -490,6 +869,16 @@ export function buildSandboxMission(cfg) {
 export function getMapLayout(mapId) {
   if (mapId === 'plaza') return createPlazaMap();
   if (mapId === 'embassy') return createEmbassyMap();
+  if (mapId === 'market_cross') return createMarketCrossMap();
+  if (mapId === 'campus_quad') return createCampusQuadMap();
+  if (mapId === 'river_bridge') return createRiverBridgeMap();
+  if (mapId === 'rail_concourse') return createRailConcourseMap();
+  if (mapId === 'stadium_approach') return createStadiumApproachMap();
+  if (mapId === 'harbour_quays') return createHarbourQuaysMap();
+  if (mapId === 'interface_junction') return createInterfaceJunctionMap();
+  if (mapId === 'roundabout') return createRoundaboutMap();
+  if (mapId === 'industrial_estate') return createIndustrialEstateMap();
+  if (mapId === 'cathedral_quarter') return createCathedralQuarterMap();
   if (mapId === 'bk_tjunction') return createBallykinlerTJunctionMap();
   if (mapId === 'bk_square') return createBallykinlerSquareMap();
   if (mapId === 'bk_highstreet') return createBallykinlerHighStreetMap();
@@ -1121,6 +1510,809 @@ function createBallykinlerVillageMap() {
   });
 }
 
+function createMarketCrossMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    { x: 0, y: 0, w: 510, h: 175, label: 'CORN EXCHANGE', roofType: 'slate' },
+    { x: 670, y: 0, w: 350, h: 175, label: 'VICTORIA ARCADE', roofType: 'concrete' },
+    { x: 1180, y: 0, w: 260, h: 175, label: 'HIGH ST DRAPERS', roofType: 'slate' },
+    { x: 0, y: 685, w: 510, h: 175, label: 'MARKET HOUSE', roofType: 'concrete' },
+    { x: 670, y: 685, w: 350, h: 175, label: 'GUILDHALL SHOPS', roofType: 'slate' },
+    { x: 1180, y: 685, w: 260, h: 175, label: 'EAST ROW', roofType: 'concrete' },
+    { x: 0, y: 175, w: 96, h: 510, label: 'TOWN HALL', roofType: 'civic' },
+  ];
+
+  const props = [
+    // Two rows of market stalls creating three narrow pedestrian shopping lanes
+    { type: 'stall', x: 525, y: 318, w: 96, h: 42, color: '#9a3412' },
+    { type: 'stall', x: 755, y: 318, w: 102, h: 42, color: '#1e40af' },
+    { type: 'stall', x: 965, y: 318, w: 96, h: 42, color: '#166534' },
+    { type: 'stall', x: 525, y: 500, w: 96, h: 42, color: '#166534' },
+    { type: 'stall', x: 755, y: 500, w: 102, h: 42, color: '#9a3412' },
+    { type: 'stall', x: 965, y: 500, w: 96, h: 42, color: '#1e40af' },
+    { type: 'car', x: 220, y: 208, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 220, y: 626, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 96, y: 175, w: 1344, h: 510, isPlaza: true },
+  ];
+
+  const crosswalks = [
+    { x: 435, y: 205, w: 38, h: 450, vertical: true },
+    { x: 1125, y: 205, w: 38, h: 450, vertical: true },
+  ];
+
+  const laneLines = [];
+
+  const protectedZones = [
+    { x: 100, y: 245, w: 108, h: 370, label: 'TOWN HALL ARCADE' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 515, y: 0, w: 150, h: 44, dirX: 0, dirY: -1, label: 'NORTH ALLEY 1' },
+    { id: 'north_2', x: 1025, y: 0, w: 150, h: 44, dirX: 0, dirY: -1, label: 'NORTH ALLEY 2' },
+    { id: 'south_1', x: 515, y: 816, w: 150, h: 44, dirX: 0, dirY: 1, label: 'SOUTH ALLEY 1' },
+    { id: 'south_2', x: 1025, y: 816, w: 150, h: 44, dirX: 0, dirY: 1, label: 'SOUTH ALLEY 2' },
+    { id: 'east', x: 1394, y: 210, w: 46, h: 440, dirX: 1, dirY: 0, label: 'MARKET EAST' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 340, y: 330, angle: 0 },
+    { x: 340, y: 510, angle: 0 },
+    { x: 240, y: 420, angle: 0 },
+    { x: 240, y: 300, angle: 0 },
+    { x: 240, y: 550, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 300, y: 196 }, { x: 690, y: 196 }, { x: 1000, y: 196 }, { x: 1260, y: 196 },
+    { x: 300, y: 664 }, { x: 690, y: 664 }, { x: 1000, y: 664 }, { x: 1260, y: 664 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 470, y: 430 },
+    { type: 'manhole', x: 910, y: 430 },
+  ];
+
+  return finalizeMap({
+    id: 'market_cross',
+    name: 'Market Street Precinct',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createCampusQuadMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    { x: 0, y: 0, w: 470, h: 170, label: 'ARCHIVES NORTH', roofType: 'slate' },
+    { x: 680, y: 0, w: 280, h: 170, label: 'LECTURE THEATRE', roofType: 'concrete' },
+    { x: 1150, y: 0, w: 290, h: 170, label: 'ENGINEERING BLOCK', roofType: 'slate' },
+    { x: 0, y: 690, w: 470, h: 170, label: 'LIBRARY WING', roofType: 'concrete' },
+    { x: 680, y: 690, w: 280, h: 170, label: 'ARTS FACULTY', roofType: 'slate' },
+    { x: 1150, y: 690, w: 290, h: 170, label: 'STUDENTS UNION', roofType: 'concrete' },
+    { x: 0, y: 170, w: 94, h: 520, label: 'SENATE BUILDING', roofType: 'civic' },
+    // Ornamental manicured quadrangle lawns framing a central grand walkway
+    { x: 545, y: 270, w: 215, h: 112, label: 'NORTH LAWN', roofType: 'turf' },
+    { x: 545, y: 478, w: 215, h: 112, label: 'SOUTH LAWN', roofType: 'turf' },
+  ];
+
+  const props = [
+    { type: 'planter', x: 895, y: 416, w: 84, h: 28 },
+    { type: 'car', x: 190, y: 205, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 190, y: 630, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 94, y: 170, w: 1346, h: 520, isPlaza: true },
+  ];
+
+  const crosswalks = [
+    { x: 430, y: 195, w: 38, h: 470, vertical: true },
+    { x: 1105, y: 195, w: 38, h: 470, vertical: true },
+  ];
+
+  const laneLines = [];
+
+  const protectedZones = [
+    { x: 98, y: 245, w: 102, h: 370, label: 'SENATE CLOISTERS' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 475, y: 0, w: 200, h: 44, dirX: 0, dirY: -1, label: 'NORTH GATE' },
+    { id: 'north_2', x: 965, y: 0, w: 180, h: 44, dirX: 0, dirY: -1, label: 'BOTANIC WALK' },
+    { id: 'south_1', x: 475, y: 816, w: 200, h: 44, dirX: 0, dirY: 1, label: 'SOUTH GATE' },
+    { id: 'south_2', x: 965, y: 816, w: 180, h: 44, dirX: 0, dirY: 1, label: 'UNION WALK' },
+    { id: 'east', x: 1394, y: 200, w: 46, h: 460, dirX: 1, dirY: 0, label: 'EAST ARCH' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 335, y: 345, angle: 0 },
+    { x: 335, y: 515, angle: 0 },
+    { x: 225, y: 430, angle: 0 },
+    { x: 225, y: 310, angle: 0 },
+    { x: 225, y: 550, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 340, y: 195 }, { x: 520, y: 260 }, { x: 785, y: 260 }, { x: 1060, y: 195 },
+    { x: 340, y: 665 }, { x: 520, y: 600 }, { x: 785, y: 600 }, { x: 1060, y: 665 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 485, y: 430 },
+    { type: 'manhole', x: 830, y: 430 },
+  ];
+
+  return finalizeMap({
+    id: 'campus_quad',
+    name: 'University Quadrangle',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createRiverBridgeMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // River channel running north-south with a wide central carriageway bridge (y:245..425) and southern footbridge (y:565..665)
+    { x: 540, y: 0, w: 240, h: 245, label: 'RIVER LAGAN', roofType: 'water' },
+    { x: 540, y: 425, w: 240, h: 140, roofType: 'water' },
+    { x: 540, y: 665, w: 240, h: 195, label: 'TIDAL WEIR', roofType: 'water' },
+    // West bank civic quarter
+    { x: 0, y: 0, w: 420, h: 165, label: 'CUSTOMS HOUSE', roofType: 'slate' },
+    { x: 0, y: 695, w: 420, h: 165, label: 'RIVERSIDE OFFICE', roofType: 'concrete' },
+    { x: 0, y: 165, w: 92, h: 530, label: 'WEST QUAY CIVIC', roofType: 'civic' },
+    // East bank embankment blocks framing north/south quay exits and east road
+    { x: 1070, y: 0, w: 370, h: 190, label: 'EAST QUAY WHARF', roofType: 'concrete' },
+    { x: 1070, y: 670, w: 370, h: 190, label: 'BRIDGE TERRACE', roofType: 'slate' },
+  ];
+
+  const props = [
+    { type: 'car', x: 200, y: 205, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 200, y: 635, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'planter', x: 930, y: 420, w: 74, h: 26 },
+    { type: 'car', x: 1185, y: 228, w: 52, h: 25, angle: 0.05, color: '#475569' },
+  ];
+
+  const sidewalks = [
+    { x: 540, y: 245, w: 240, h: 18 },
+    { x: 540, y: 407, w: 240, h: 18 },
+    { x: 540, y: 565, w: 240, h: 100, isPlaza: true },
+    { x: 92, y: 165, w: 54, h: 530 },
+    { x: 498, y: 0, w: 42, h: 860 },
+    { x: 780, y: 0, w: 42, h: 860 },
+  ];
+
+  const crosswalks = [
+    { x: 448, y: 263, w: 36, h: 144, vertical: true },
+    { x: 836, y: 263, w: 36, h: 144, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 146, y1: 335, x2: 1440, y2: 335, dashed: true },
+    { x1: 822, y1: 430, x2: 1440, y2: 430 },
+  ];
+
+  const protectedZones = [
+    { x: 96, y: 225, w: 96, h: 410, label: 'CIVIC CENTRE STEPS' },
+  ];
+
+  const exits = [
+    { id: 'east_north', x: 825, y: 0, w: 240, h: 44, dirX: 0, dirY: -1, label: 'EAST QUAY N' },
+    { id: 'east_south', x: 825, y: 816, w: 240, h: 44, dirX: 0, dirY: 1, label: 'EAST QUAY S' },
+    { id: 'east', x: 1394, y: 205, w: 46, h: 450, dirX: 1, dirY: 0, label: 'EAST ROAD' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 430, y: 335, angle: 0 },
+    { x: 430, y: 615, angle: 0 },
+    { x: 280, y: 475, angle: 0 },
+    { x: 295, y: 335, angle: 0 },
+    { x: 295, y: 615, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 520, y: 240 }, { x: 660, y: 254 }, { x: 800, y: 240 },
+    { x: 520, y: 430 }, { x: 660, y: 416 }, { x: 800, y: 430 },
+    { x: 520, y: 560 }, { x: 800, y: 560 }, { x: 1140, y: 210 }, { x: 1140, y: 650 },
+  ];
+
+  const roadDetails = [
+    { type: 'arrow', x: 660, y: 300, angle: Math.PI },
+    { type: 'arrow', x: 660, y: 370, angle: 0 },
+    { type: 'manhole', x: 380, y: 475 },
+    { type: 'manhole', x: 1020, y: 520 },
+  ];
+
+  return finalizeMap({
+    id: 'river_bridge',
+    name: 'Lagan Crossing',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createRailConcourseMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Sunken commuter railway tracks & platforms along West edge
+    { x: 0, y: 0, w: 120, h: 860, label: 'RAILWAY PLATFORMS', roofType: 'rail' },
+    { x: 120, y: 0, w: 430, h: 175, label: 'TERMINAL NORTH', roofType: 'civic' },
+    { x: 725, y: 0, w: 325, h: 175, label: 'PARCEL DEPOT', roofType: 'concrete' },
+    { x: 1215, y: 0, w: 225, h: 175, label: 'STATION HOTEL', roofType: 'slate' },
+    { x: 120, y: 685, w: 430, h: 175, label: 'TICKET HALL S', roofType: 'civic' },
+    { x: 725, y: 685, w: 325, h: 175, label: 'SIGNAL HOUSE', roofType: 'slate' },
+    { x: 1215, y: 685, w: 225, h: 175, label: 'BUS DEPOT', roofType: 'concrete' },
+  ];
+
+  const props = [
+    // Stranded metro buses across the interchange bays breaking sightlines
+    { type: 'bus', x: 545, y: 245, w: 94, h: 30, angle: 0, color: '#1d4ed8' },
+    { type: 'bus', x: 545, y: 585, w: 94, h: 30, angle: 0, color: '#b91c1c' },
+    { type: 'bus', x: 755, y: 345, w: 94, h: 30, angle: 0, color: '#1d4ed8' },
+    { type: 'bus', x: 755, y: 485, w: 94, h: 30, angle: 0, color: '#1d4ed8' },
+    { type: 'bus', x: 980, y: 255, w: 94, h: 30, angle: 0, color: '#b91c1c' },
+    { type: 'car', x: 235, y: 210, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 235, y: 625, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 120, y: 175, w: 120, h: 510, isPlaza: true },
+    { x: 240, y: 175, w: 310, h: 26 },
+    { x: 725, y: 175, w: 325, h: 26 },
+    { x: 240, y: 659, w: 310, h: 26 },
+    { x: 725, y: 659, w: 325, h: 26 },
+  ];
+
+  const crosswalks = [
+    { x: 465, y: 205, w: 42, h: 450, vertical: true },
+    { x: 1140, y: 205, w: 42, h: 450, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 240, y1: 430, x2: 1440, y2: 430 },
+    { x1: 240, y1: 310, x2: 1440, y2: 310, dashed: true },
+    { x1: 240, y1: 550, x2: 1440, y2: 550, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 126, y: 235, w: 94, h: 390, label: 'TICKET BARRIERS' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 555, y: 0, w: 165, h: 44, dirX: 0, dirY: -1, label: 'EXIT N-1' },
+    { id: 'north_2', x: 1055, y: 0, w: 155, h: 44, dirX: 0, dirY: -1, label: 'EXIT N-2' },
+    { id: 'south_1', x: 555, y: 816, w: 165, h: 44, dirX: 0, dirY: 1, label: 'EXIT S-1' },
+    { id: 'south_2', x: 1055, y: 816, w: 155, h: 44, dirX: 0, dirY: 1, label: 'EXIT S-2' },
+    { id: 'east', x: 1394, y: 205, w: 46, h: 450, dirX: 1, dirY: 0, label: 'BUSWAY EXIT' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 375, y: 345, angle: 0 },
+    { x: 375, y: 515, angle: 0 },
+    { x: 265, y: 430, angle: 0 },
+    { x: 265, y: 320, angle: 0 },
+    { x: 265, y: 540, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 320, y: 192 }, { x: 530, y: 192 }, { x: 860, y: 192 }, { x: 1260, y: 192 },
+    { x: 320, y: 668 }, { x: 530, y: 668 }, { x: 860, y: 668 }, { x: 1260, y: 668 },
+  ];
+
+  const roadDetails = [
+    { type: 'arrow', x: 690, y: 310, angle: Math.PI },
+    { type: 'arrow', x: 690, y: 550, angle: 0 },
+    { type: 'manhole', x: 650, y: 430 },
+    { type: 'manhole', x: 1095, y: 430 },
+  ];
+
+  return finalizeMap({
+    id: 'rail_concourse',
+    name: 'Central Station Concourse',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createStadiumApproachMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Stadium pitch edge & Main Stand on West
+    { x: 0, y: 180, w: 72, h: 500, label: 'PITCH', roofType: 'turf' },
+    { x: 72, y: 180, w: 48, h: 500, label: 'STAND', roofType: 'civic' },
+    { x: 0, y: 0, w: 505, h: 180, label: 'NORTH STAND', roofType: 'concrete' },
+    { x: 715, y: 0, w: 345, h: 180, label: 'CLUB SHOP', roofType: 'slate' },
+    { x: 1235, y: 0, w: 205, h: 180, label: 'COACH PARK N', roofType: 'concrete' },
+    { x: 0, y: 680, w: 505, h: 180, label: 'SOUTH STAND', roofType: 'concrete' },
+    { x: 715, y: 680, w: 345, h: 180, label: 'TICKET OFFICE', roofType: 'slate' },
+    { x: 1235, y: 680, w: 205, h: 180, label: 'COACH PARK S', roofType: 'concrete' },
+  ];
+
+  const props = [
+    // Steel crush-barrier chicanes channelling matchday crowds
+    { type: 'barrier', x: 495, y: 225, w: 18, h: 108 },
+    { type: 'barrier', x: 495, y: 527, w: 18, h: 108 },
+    { type: 'barrier', x: 605, y: 355, w: 18, h: 150 },
+    { type: 'barrier', x: 865, y: 255, w: 86, h: 16 },
+    { type: 'barrier', x: 865, y: 589, w: 86, h: 16 },
+    { type: 'car', x: 215, y: 210, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 215, y: 625, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 120, y: 180, w: 520, h: 500, isPlaza: true },
+  ];
+
+  const crosswalks = [
+    { x: 660, y: 200, w: 40, h: 460, vertical: true },
+    { x: 1140, y: 200, w: 40, h: 460, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 640, y1: 430, x2: 1440, y2: 430 },
+    { x1: 640, y1: 315, x2: 1440, y2: 315, dashed: true },
+    { x1: 640, y1: 545, x2: 1440, y2: 545, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 124, y: 235, w: 94, h: 390, label: 'TURNSTILE GATES' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 510, y: 0, w: 200, h: 44, dirX: 0, dirY: -1, label: 'NORTH EXIT' },
+    { id: 'north_2', x: 1065, y: 0, w: 165, h: 44, dirX: 0, dirY: -1, label: 'COACH EXIT N' },
+    { id: 'south_1', x: 510, y: 816, w: 200, h: 44, dirX: 0, dirY: 1, label: 'SOUTH EXIT' },
+    { id: 'south_2', x: 1065, y: 816, w: 165, h: 44, dirX: 0, dirY: 1, label: 'COACH EXIT S' },
+    { id: 'east', x: 1394, y: 205, w: 46, h: 450, dirX: 1, dirY: 0, label: 'STADIUM RD' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 395, y: 325, angle: 0 },
+    { x: 395, y: 535, angle: 0 },
+    { x: 280, y: 345, angle: 0 },
+    { x: 295, y: 445, angle: 0 },
+    { x: 280, y: 535, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 270, y: 196 }, { x: 480, y: 196 }, { x: 820, y: 196 }, { x: 1270, y: 196 },
+    { x: 270, y: 664 }, { x: 480, y: 664 }, { x: 820, y: 664 }, { x: 1270, y: 664 },
+  ];
+
+  const roadDetails = [
+    { type: 'arrow', x: 1020, y: 315, angle: Math.PI },
+    { type: 'arrow', x: 1020, y: 545, angle: 0 },
+    { type: 'manhole', x: 760, y: 430 },
+  ];
+
+  return finalizeMap({
+    id: 'stadium_approach',
+    name: 'Matchday Turnstiles',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createHarbourQuaysMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Deep harbour channel along the entire Northern edge (no north exits!)
+    { x: 0, y: 0, w: 1440, h: 165, label: 'VICTORIA CHANNEL · HARBOUR QUAY', roofType: 'water' },
+    // West Ferry & Customs terminal
+    { x: 0, y: 165, w: 96, h: 535, label: 'FERRY TERMINAL', roofType: 'civic' },
+    // South dockland sheds framing two wide South exits
+    { x: 0, y: 700, w: 480, h: 160, label: 'TRANSIT SHED A', roofType: 'concrete' },
+    { x: 690, y: 700, w: 280, h: 160, label: 'BONDED STORE', roofType: 'slate' },
+    { x: 1180, y: 700, w: 260, h: 160, label: 'PORT GATEHOUSE', roofType: 'concrete' },
+    // Stacked freight shipping containers forming dockside alleys
+    { x: 510, y: 245, w: 120, h: 46, label: 'FREIGHT', roofType: 'container', color: '#991b1b' },
+    { x: 510, y: 430, w: 120, h: 46, label: 'CARGO', roofType: 'container', color: '#1e40af' },
+    { x: 755, y: 310, w: 48, h: 122, roofType: 'container', color: '#065f46' },
+    { x: 755, y: 530, w: 126, h: 46, label: 'PORT', roofType: 'container', color: '#92400e' },
+    { x: 970, y: 240, w: 122, h: 46, label: 'DOCKS', roofType: 'container', color: '#1e3a8a' },
+    { x: 990, y: 425, w: 48, h: 122, roofType: 'container', color: '#7c2d12' },
+  ];
+
+  const props = [
+    { type: 'car', x: 205, y: 215, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 205, y: 635, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'barrier', x: 465, y: 174, w: 110, h: 12 },
+    { type: 'barrier', x: 860, y: 174, w: 110, h: 12 },
+  ];
+
+  const sidewalks = [
+    { x: 96, y: 165, w: 1344, h: 26 },
+    { x: 96, y: 672, w: 384, h: 28 },
+    { x: 690, y: 672, w: 280, h: 28 },
+  ];
+
+  const crosswalks = [
+    { x: 430, y: 200, w: 40, h: 465, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 150, y1: 390, x2: 1440, y2: 390, dashed: true },
+    { x1: 150, y1: 615, x2: 1440, y2: 615, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 100, y: 245, w: 98, h: 375, label: 'CUSTOMS GATE' },
+  ];
+
+  const exits = [
+    { id: 'south_1', x: 485, y: 816, w: 200, h: 44, dirX: 0, dirY: 1, label: 'DOCK EXIT S-1' },
+    { id: 'south_2', x: 975, y: 816, w: 200, h: 44, dirX: 0, dirY: 1, label: 'DOCK EXIT S-2' },
+    { id: 'east', x: 1394, y: 195, w: 46, h: 495, dirX: 1, dirY: 0, label: 'QUAY ROAD' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 365, y: 355, angle: 0 },
+    { x: 365, y: 555, angle: 0 },
+    { x: 255, y: 455, angle: 0 },
+    { x: 255, y: 345, angle: 0 },
+    { x: 255, y: 565, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 280, y: 180 }, { x: 680, y: 180 }, { x: 1080, y: 180 }, { x: 1320, y: 180 },
+    { x: 280, y: 684 }, { x: 760, y: 684 }, { x: 1260, y: 684 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 480, y: 540 },
+    { type: 'manhole', x: 910, y: 360 },
+    { type: 'arrow', x: 1220, y: 390, angle: 0 },
+    { type: 'arrow', x: 585, y: 740, angle: Math.PI * 0.5 },
+  ];
+
+  return finalizeMap({
+    id: 'harbour_quays',
+    name: 'Harbour Container Quays',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createInterfaceJunctionMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Concrete Interface Wall dividing West residential quarter from East arterial road with two gates
+    { x: 595, y: 0, w: 40, h: 265, roofType: 'wall' },
+    { x: 595, y: 445, w: 40, h: 110, roofType: 'wall' },
+    { x: 595, y: 675, w: 40, h: 185, roofType: 'wall' },
+    // West residential terraces
+    { x: 0, y: 0, w: 460, h: 180, label: 'TERRACE NORTH', roofType: 'slate' },
+    { x: 0, y: 705, w: 460, h: 155, label: 'TERRACE SOUTH', roofType: 'slate' },
+    { x: 0, y: 180, w: 94, h: 525, label: 'RESIDENTIAL ROW', roofType: 'civic' },
+    // East arterial corner blocks
+    { x: 865, y: 0, w: 235, h: 175, label: 'CORNER SHOPS', roofType: 'concrete' },
+    { x: 1255, y: 0, w: 185, h: 175, label: 'MILL BLOCK', roofType: 'slate' },
+    { x: 865, y: 705, w: 235, h: 155, label: 'DEPOT YARD', roofType: 'concrete' },
+    { x: 1255, y: 705, w: 185, h: 155, label: 'EAST TERRACE', roofType: 'slate' },
+  ];
+
+  const props = [
+    { type: 'car', x: 205, y: 212, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 205, y: 650, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 965, y: 215, w: 52, h: 25, angle: -0.08, color: '#475569' },
+    { type: 'barrier', x: 572, y: 266, w: 16, h: 24 },
+    { type: 'barrier', x: 572, y: 420, w: 16, h: 24 },
+  ];
+
+  const sidewalks = [
+    { x: 94, y: 180, w: 54, h: 525 },
+    { x: 148, y: 180, w: 312, h: 24 },
+    { x: 148, y: 681, w: 312, h: 24 },
+    { x: 865, y: 175, w: 235, h: 24 },
+    { x: 865, y: 681, w: 235, h: 24 },
+  ];
+
+  const crosswalks = [
+    { x: 525, y: 270, w: 36, h: 170, vertical: true },
+    { x: 725, y: 270, w: 36, h: 170, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 148, y1: 355, x2: 1440, y2: 355, dashed: true },
+    { x1: 148, y1: 615, x2: 1440, y2: 615, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 98, y: 235, w: 98, h: 400, label: 'RESIDENTIAL ACCESS' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 645, y: 0, w: 215, h: 44, dirX: 0, dirY: -1, label: 'NORTH RD' },
+    { id: 'north_2', x: 1105, y: 0, w: 145, h: 44, dirX: 0, dirY: -1, label: 'MILL LANE' },
+    { id: 'south_1', x: 645, y: 816, w: 215, h: 44, dirX: 0, dirY: 1, label: 'SOUTH RD' },
+    { id: 'south_2', x: 1105, y: 816, w: 145, h: 44, dirX: 0, dirY: 1, label: 'DEPOT LANE' },
+    { id: 'east', x: 1394, y: 195, w: 46, h: 495, dirX: 1, dirY: 0, label: 'EAST ROAD' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 470, y: 355, angle: 0 },
+    { x: 470, y: 615, angle: 0 },
+    { x: 315, y: 475, angle: 0 },
+    { x: 330, y: 355, angle: 0 },
+    { x: 345, y: 585, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 310, y: 196 }, { x: 560, y: 255 }, { x: 675, y: 255 }, { x: 960, y: 196 }, { x: 1290, y: 196 },
+    { x: 310, y: 686 }, { x: 560, y: 550 }, { x: 675, y: 550 }, { x: 960, y: 686 }, { x: 1290, y: 686 },
+  ];
+
+  const roadDetails = [
+    { type: 'arrow', x: 790, y: 355, angle: Math.PI },
+    { type: 'arrow', x: 790, y: 615, angle: Math.PI },
+    { type: 'manhole', x: 420, y: 490 },
+    { type: 'manhole', x: 1020, y: 475 },
+  ];
+
+  return finalizeMap({
+    id: 'interface_junction',
+    name: 'Interface Flashpoint',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createRoundaboutMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Four corner blocks framing a five-exit urban roundabout
+    { x: 0, y: 0, w: 430, h: 205, label: 'CIVIC ANNEX', roofType: 'slate' },
+    { x: 1045, y: 0, w: 395, h: 185, label: 'NORTHERN BANK', roofType: 'concrete' },
+    { x: 0, y: 655, w: 430, h: 205, label: 'FIRE STATION', roofType: 'concrete' },
+    { x: 1045, y: 675, w: 395, h: 185, label: 'EXCHANGE BLOCK', roofType: 'slate' },
+    { x: 0, y: 205, w: 94, h: 450, label: 'CIVIC APPROACH', roofType: 'civic' },
+  ];
+
+  const props = [
+    // Large central roundabout island forcing dual-arc encirclement
+    { type: 'roundabout', x: 700, y: 430, r: 106 },
+    { type: 'car', x: 195, y: 245, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 195, y: 590, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'bus', x: 1075, y: 225, w: 88, h: 28, angle: 0, color: '#1d4ed8' },
+    { type: 'car', x: 1110, y: 615, w: 52, h: 25, angle: -0.06, color: '#475569' },
+  ];
+
+  const sidewalks = [
+    { x: 94, y: 205, w: 336, h: 28 },
+    { x: 94, y: 627, w: 336, h: 28 },
+    { x: 1045, y: 185, w: 395, h: 26 },
+    { x: 1045, y: 649, w: 395, h: 26 },
+  ];
+
+  const crosswalks = [
+    { x: 375, y: 233, w: 42, h: 394, vertical: true },
+    { x: 1015, y: 215, w: 42, h: 430, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 94, y1: 430, x2: 560, y2: 430 },
+    { x1: 840, y1: 430, x2: 1440, y2: 430 },
+    { x1: 700, y1: 0, x2: 700, y2: 290 },
+    { x1: 700, y1: 570, x2: 700, y2: 860 },
+  ];
+
+  const protectedZones = [
+    { x: 98, y: 245, w: 96, h: 370, label: 'CIVIC FRONTAGE' },
+  ];
+
+  const exits = [
+    { id: 'north_w', x: 445, y: 0, w: 230, h: 44, dirX: 0, dirY: -1, label: 'NW ARTERIAL' },
+    { id: 'north_e', x: 740, y: 0, w: 290, h: 44, dirX: 0, dirY: -1, label: 'NE ARTERIAL' },
+    { id: 'south_w', x: 445, y: 816, w: 230, h: 44, dirX: 0, dirY: 1, label: 'SW ARTERIAL' },
+    { id: 'south_e', x: 740, y: 816, w: 290, h: 44, dirX: 0, dirY: 1, label: 'SE ARTERIAL' },
+    { id: 'east', x: 1394, y: 215, w: 46, h: 430, dirX: 1, dirY: 0, label: 'EAST ARTERIAL' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 430, y: 315, angle: 0 },
+    { x: 430, y: 545, angle: 0 },
+    { x: 295, y: 335, angle: 0 },
+    { x: 295, y: 525, angle: 0 },
+    { x: 310, y: 430, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 445, y: 220 }, { x: 955, y: 220 }, { x: 445, y: 640 }, { x: 955, y: 640 },
+    { x: 700, y: 295 }, { x: 700, y: 565 }, { x: 270, y: 220 }, { x: 270, y: 640 },
+    { x: 1210, y: 205 }, { x: 1210, y: 655 },
+  ];
+
+  const roadDetails = [
+    { type: 'arrow', x: 545, y: 315, angle: -0.45 },
+    { type: 'arrow', x: 545, y: 545, angle: 0.45 },
+    { type: 'arrow', x: 855, y: 315, angle: Math.PI + 0.45 },
+    { type: 'arrow', x: 855, y: 545, angle: Math.PI - 0.45 },
+  ];
+
+  return finalizeMap({
+    id: 'roundabout',
+    name: 'Five-Points Roundabout',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createIndustrialEstateMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    { x: 0, y: 0, w: 505, h: 170, label: 'DISTRIBUTION HUB', roofType: 'concrete' },
+    { x: 705, y: 0, w: 345, h: 170, label: 'LOGISTICS BAY', roofType: 'slate' },
+    { x: 1225, y: 0, w: 215, h: 170, label: 'SECURITY LODGE', roofType: 'concrete' },
+    { x: 0, y: 690, w: 505, h: 170, label: 'COLD STORAGE', roofType: 'slate' },
+    { x: 705, y: 690, w: 345, h: 170, label: 'PLANT HIRE', roofType: 'concrete' },
+    { x: 1225, y: 690, w: 215, h: 170, label: 'WEIGHBRIDGE', roofType: 'slate' },
+    { x: 0, y: 170, w: 96, h: 520, label: 'FUEL & PLANT DEPOT', roofType: 'civic' },
+  ];
+
+  const props = [
+    // Parked articulated freight lorries & loading yard barriers
+    { type: 'bus', x: 505, y: 192, w: 108, h: 30, angle: 0, color: '#475569' },
+    { type: 'bus', x: 505, y: 638, w: 108, h: 30, angle: 0, color: '#334155' },
+    { type: 'bus', x: 830, y: 235, w: 108, h: 30, angle: 0, color: '#64748b' },
+    { type: 'bus', x: 830, y: 595, w: 108, h: 30, angle: 0, color: '#475569' },
+    { type: 'barrier', x: 1055, y: 365, w: 20, h: 130 },
+    { type: 'car', x: 205, y: 205, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 205, y: 630, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+  ];
+
+  const sidewalks = [
+    { x: 96, y: 170, w: 409, h: 20 },
+    { x: 96, y: 670, w: 409, h: 20 },
+    { x: 705, y: 170, w: 345, h: 20 },
+    { x: 705, y: 670, w: 345, h: 20 },
+  ];
+
+  const crosswalks = [
+    { x: 455, y: 228, w: 38, h: 404, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 150, y1: 430, x2: 1440, y2: 430 },
+    { x1: 150, y1: 315, x2: 1440, y2: 315, dashed: true },
+    { x1: 150, y1: 545, x2: 1440, y2: 545, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 100, y: 225, w: 100, h: 410, label: 'DEPOT MAIN GATE' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 510, y: 0, w: 190, h: 44, dirX: 0, dirY: -1, label: 'ESTATE RD N' },
+    { id: 'north_2', x: 1055, y: 0, w: 165, h: 44, dirX: 0, dirY: -1, label: 'FREIGHT EXIT N' },
+    { id: 'south_1', x: 510, y: 816, w: 190, h: 44, dirX: 0, dirY: 1, label: 'ESTATE RD S' },
+    { id: 'south_2', x: 1055, y: 816, w: 165, h: 44, dirX: 0, dirY: 1, label: 'FREIGHT EXIT S' },
+    { id: 'east', x: 1394, y: 195, w: 46, h: 470, dirX: 1, dirY: 0, label: 'RING ROAD' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 405, y: 310, angle: 0 },
+    { x: 405, y: 550, angle: 0 },
+    { x: 270, y: 430, angle: 0 },
+    { x: 300, y: 335, angle: 0 },
+    { x: 300, y: 525, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 280, y: 185 }, { x: 495, y: 185 }, { x: 775, y: 185 }, { x: 1030, y: 185 }, { x: 1280, y: 185 },
+    { x: 280, y: 675 }, { x: 495, y: 675 }, { x: 775, y: 675 }, { x: 1030, y: 675 }, { x: 1280, y: 675 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 555, y: 430 },
+    { type: 'manhole', x: 960, y: 430 },
+    { type: 'arrow', x: 1180, y: 315, angle: Math.PI },
+    { type: 'arrow', x: 1180, y: 545, angle: 0 },
+  ];
+
+  return finalizeMap({
+    id: 'industrial_estate',
+    name: 'Depot Blockade',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
+function createCathedralQuarterMap() {
+  const width = 1440;
+  const height = 860;
+  const buildings = [
+    // Historic cobbled quarter with tight side lanes converging on Cathedral Square
+    { x: 0, y: 0, w: 530, h: 205, label: 'ASSEMBLY ROOMS', roofType: 'slate' },
+    { x: 745, y: 0, w: 325, h: 205, label: 'OLD EXCHANGE', roofType: 'concrete' },
+    { x: 1235, y: 0, w: 205, h: 205, label: 'PRINTWORKS', roofType: 'slate' },
+    { x: 0, y: 655, w: 530, h: 205, label: 'MERCHANT HALL', roofType: 'concrete' },
+    { x: 745, y: 655, w: 325, h: 205, label: 'CUSTOM HOUSE SQ', roofType: 'slate' },
+    { x: 1235, y: 655, w: 205, h: 205, label: 'ST ANNE LANE', roofType: 'concrete' },
+    { x: 0, y: 205, w: 96, h: 450, label: 'CATHEDRAL', roofType: 'civic' },
+  ];
+
+  const props = [
+    // Central cobbled square monument & historic street planters
+    { type: 'fountain', x: 730, y: 430, r: 46 },
+    { type: 'planter', x: 475, y: 232, w: 64, h: 24 },
+    { type: 'planter', x: 475, y: 604, w: 64, h: 24 },
+    { type: 'planter', x: 945, y: 232, w: 64, h: 24 },
+    { type: 'planter', x: 945, y: 604, w: 64, h: 24 },
+    { type: 'car', x: 200, y: 240, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 200, y: 595, w: 54, h: 25, angle: 0, color: '#1e3a5f', police: true },
+    { type: 'car', x: 1110, y: 242, w: 52, h: 25, angle: 0.08, color: '#334155' },
+  ];
+
+  const sidewalks = [
+    { x: 460, y: 205, w: 560, h: 450, isPlaza: true },
+    { x: 96, y: 205, w: 364, h: 26 },
+    { x: 96, y: 629, w: 364, h: 26 },
+  ];
+
+  const crosswalks = [
+    { x: 420, y: 231, w: 36, h: 398, vertical: true },
+    { x: 1030, y: 231, w: 36, h: 398, vertical: true },
+  ];
+
+  const laneLines = [
+    { x1: 96, y1: 430, x2: 455, y2: 430 },
+    { x1: 1025, y1: 430, x2: 1440, y2: 430 },
+    { x1: 638, y1: 0, x2: 638, y2: 205, dashed: true },
+    { x1: 638, y1: 655, x2: 638, y2: 860, dashed: true },
+  ];
+
+  const protectedZones = [
+    { x: 100, y: 240, w: 96, h: 380, label: 'CATHEDRAL STEPS' },
+  ];
+
+  const exits = [
+    { id: 'north_1', x: 535, y: 0, w: 205, h: 44, dirX: 0, dirY: -1, label: 'HILL ST NORTH' },
+    { id: 'north_2', x: 1075, y: 0, w: 155, h: 44, dirX: 0, dirY: -1, label: 'TALBOT LANE' },
+    { id: 'south_1', x: 535, y: 816, w: 205, h: 44, dirX: 0, dirY: 1, label: 'DONEGALL ST S' },
+    { id: 'south_2', x: 1075, y: 816, w: 155, h: 44, dirX: 0, dirY: 1, label: 'WARING ST' },
+    { id: 'east', x: 1394, y: 220, w: 46, h: 420, dirX: 1, dirY: 0, label: 'QUARTER EAST' },
+  ];
+
+  const sandboxSpawns = [
+    { x: 405, y: 345, angle: 0 },
+    { x: 405, y: 515, angle: 0 },
+    { x: 280, y: 345, angle: 0 },
+    { x: 280, y: 515, angle: 0 },
+    { x: 295, y: 430, angle: 0 },
+  ];
+
+  const streetlamps = [
+    { x: 300, y: 220 }, { x: 520, y: 220 }, { x: 755, y: 220 }, { x: 1020, y: 220 }, { x: 1270, y: 220 },
+    { x: 300, y: 640 }, { x: 520, y: 640 }, { x: 755, y: 640 }, { x: 1020, y: 640 }, { x: 1270, y: 640 },
+  ];
+
+  const roadDetails = [
+    { type: 'manhole', x: 355, y: 390 },
+    { type: 'manhole', x: 1120, y: 480 },
+    { type: 'arrow', x: 1210, y: 365, angle: Math.PI },
+    { type: 'arrow', x: 1210, y: 495, angle: 0 },
+  ];
+
+  return finalizeMap({
+    id: 'cathedral_quarter',
+    name: 'Cathedral Quarter',
+    width, height, buildings, props, sidewalks, crosswalks, laneLines,
+    protectedZones, exits, sandboxSpawns, streetlamps, roadDetails,
+  });
+}
+
 function finalizeMap(map) {
   map.streetlamps = map.streetlamps || [];
   map.roadDetails = map.roadDetails || [];
@@ -1128,12 +2320,12 @@ function finalizeMap(map) {
   map.rectObstacles = [
     ...map.buildings.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, kind: 'building' })),
     ...map.props
-      .filter((p) => p.type !== 'fountain')
+      .filter((p) => p.type !== 'fountain' && p.type !== 'roundabout')
       .map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, kind: p.type })),
   ];
   map.circleObstacles = map.props
-    .filter((p) => p.type === 'fountain')
-    .map((p) => ({ x: p.x, y: p.y, r: p.r, kind: 'fountain' }));
+    .filter((p) => p.type === 'fountain' || p.type === 'roundabout')
+    .map((p) => ({ x: p.x, y: p.y, r: p.r, kind: p.type }));
 
   // Precompute BFS exit flow field for dispersing crowds
   map.flowField = computeExitFlowField(map);

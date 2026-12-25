@@ -232,7 +232,7 @@
                 <span class="menu-btn-label">Single Deployment</span>
                 <span class="menu-btn-arrow">→</span>
               </div>
-              <span class="menu-btn-desc">Select an individual urban map or configure a custom Sandbox exercise.</span>
+              <span class="menu-btn-desc">Choose from 13 urban deployments ordered by difficulty, or configure a custom Sandbox exercise.</span>
             </button>
 
             <button id="btn-menu-operations" class="menu-btn">
@@ -262,7 +262,7 @@
 
           <div class="menu-footer">
             <span>GOLD → SILVER → BRONZE COMMAND</span>
-            <span class="mono-val">BUILD v1.16</span>
+            <span class="mono-val">BUILD v1.17</span>
           </div>
         </div>
       </div>
@@ -277,14 +277,23 @@
             <h2 class="modal-title">SELECT DEPLOYMENT</h2>
           </div>
           <div class="modal-header-actions">
+            <button id="btn-open-sandbox" class="secondary-btn small">⚙ Sandbox Mode</button>
             <button id="btn-missions-main-menu" class="secondary-btn small">← Main Menu</button>
             <button id="btn-close-missions" class="modal-close hidden" title="Return to active deployment">✕</button>
           </div>
         </div>
 
-        <p class="modal-intro">
-          Assume Silver Control in real-time-with-pause urban public order operations. Review intelligence supplied by Gold, direct your Police Support Units to guide crowds towards exits, extract instigators with snatch teams, and protect public opinion.
-        </p>
+        <div class="mission-toolbar" id="mission-toolbar">
+          <div class="mission-filter-bar" id="mission-filter-bar">
+            <button class="filter-pill active" data-diff="all">ALL (13)</button>
+            <button class="filter-pill diff-1" data-diff="1">ROUTINE</button>
+            <button class="filter-pill diff-2" data-diff="2">MODERATE</button>
+            <button class="filter-pill diff-3" data-diff="3">ELEVATED</button>
+            <button class="filter-pill diff-4" data-diff="4">HIGH</button>
+            <button class="filter-pill diff-5" data-diff="5">CRITICAL</button>
+          </div>
+          <span class="mission-order-note">Ordered by ascending difficulty · Gold Intel shown per deployment</span>
+        </div>
 
         <div class="mission-grid" id="mission-cards"></div>
 
@@ -298,9 +307,19 @@
             <label class="field">
               <span>Urban Map</span>
               <select id="sb-map">
-                <option value="boulevard">01 — Royal Avenue (City Hall)</option>
-                <option value="plaza">02 — Monument Square (Law Courts)</option>
-                <option value="embassy">03 — Station Quarter (District HQ)</option>
+                <option value="market_cross">01 — Market Street Precinct (Routine)</option>
+                <option value="boulevard">02 — Royal Avenue / City Hall (Routine)</option>
+                <option value="campus_quad">03 — University Quadrangle (Moderate)</option>
+                <option value="river_bridge">04 — Lagan Crossing (Moderate)</option>
+                <option value="plaza">05 — Monument Square / Law Courts (Moderate)</option>
+                <option value="rail_concourse">06 — Central Station Concourse (Elevated)</option>
+                <option value="stadium_approach">07 — Matchday Turnstiles (Elevated)</option>
+                <option value="harbour_quays">08 — Harbour Container Quays (Elevated)</option>
+                <option value="interface_junction">09 — Interface Flashpoint (High)</option>
+                <option value="embassy">10 — Station Quarter / District HQ (High)</option>
+                <option value="roundabout">11 — Five-Points Roundabout (High)</option>
+                <option value="industrial_estate">12 — Depot Blockade (Critical)</option>
+                <option value="cathedral_quarter">13 — Cathedral Quarter (Critical)</option>
               </select>
             </label>
             <label class="field">

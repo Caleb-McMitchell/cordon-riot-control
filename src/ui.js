@@ -19,6 +19,7 @@ export class TacticalUI {
     this.hasLaunchedDeployment = false;
     this.radioCounter = 0;
     this.wpMenuState = null;
+    this.missionDifficultyFilter = 'all';
 
     this.els = {
       missionName: document.getElementById('hud-mission-name'),
@@ -66,6 +67,9 @@ export class TacticalUI {
       btnMenuOptions: document.getElementById('btn-menu-options'),
 
       modalMissions: document.getElementById('modal-missions'),
+      btnOpenSandbox: document.getElementById('btn-open-sandbox'),
+      missionToolbar: document.getElementById('mission-toolbar'),
+      missionFilterBar: document.getElementById('mission-filter-bar'),
       missionCards: document.getElementById('mission-cards'),
       sandboxConfig: document.getElementById('sandbox-config'),
       btnSandboxBack: document.getElementById('btn-sandbox-back'),
@@ -389,9 +393,26 @@ export class TacticalUI {
       });
     }
 
+    if (this.els.btnOpenSandbox) {
+      this.els.btnOpenSandbox.addEventListener('click', () => this.openSandboxConfig());
+    }
+    if (this.els.missionFilterBar) {
+      this.els.missionFilterBar.querySelectorAll('.filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.missionDifficultyFilter = btn.dataset.diff || 'all';
+          this.els.missionFilterBar.querySelectorAll('.filter-pill').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          this.renderMissionCatalog();
+          if (this.els.missionCards) this.els.missionCards.scrollTop = 0;
+        });
+      });
+    }
+
     this.els.btnSandboxBack.addEventListener('click', () => {
       this.els.sandboxConfig.classList.add('hidden');
       this.els.missionCards.classList.remove('hidden');
+      if (this.els.missionToolbar) this.els.missionToolbar.classList.remove('hidden');
     });
 
     this.els.btnLaunchSandbox.addEventListener('click', () => {
@@ -479,10 +500,17 @@ export class TacticalUI {
     this.els.mainMenu.classList.add('hidden');
   }
 
+  openSandboxConfig() {
+    if (this.els.missionToolbar) this.els.missionToolbar.classList.add('hidden');
+    this.els.missionCards.classList.add('hidden');
+    this.els.sandboxConfig.classList.remove('hidden');
+  }
+
   openMissionMenu(canReturn) {
     this.closeWaypointMenu(false);
     this.renderMissionCatalog();
     this.els.sandboxConfig.classList.add('hidden');
+    if (this.els.missionToolbar) this.els.missionToolbar.classList.remove('hidden');
     this.els.missionCards.classList.remove('hidden');
     const showReturnClose = canReturn && this.hasLaunchedDeployment && !this.engine.state?.outcome;
     this.els.btnCloseMissions.classList.toggle('hidden', !showReturnClose);
@@ -567,6 +595,7 @@ export class TacticalUI {
       if (code === 'Escape') {
         if (!this.els.sandboxConfig.classList.contains('hidden')) {
           this.els.sandboxConfig.classList.add('hidden');
+          if (this.els.missionToolbar) this.els.missionToolbar.classList.remove('hidden');
           this.els.missionCards.classList.remove('hidden');
         } else if (
           !this.els.mainMenu.classList.contains('hidden') ||
@@ -670,8 +699,13 @@ export class TacticalUI {
     container.innerHTML = '';
 
     const todLabels = { day: 'DAY OPS', dusk: 'DUSK OPS', night: 'NIGHT OPS' };
+    const filter = this.missionDifficultyFilter || 'all';
+    const filteredMissions =
+      filter === 'all'
+        ? MISSION_CATALOG
+        : MISSION_CATALOG.filter((m) => String(m.difficulty || 1) === String(filter));
 
-    for (const m of MISSION_CATALOG) {
+    for (const m of filteredMissions) {
       const earned = this.bestStars[m.id] || 0;
       const starHtml = [1, 2, 3]
         .map((n) => (n <= earned ? '★' : '<span class="star-off">★</span>'))
@@ -681,13 +715,18 @@ export class TacticalUI {
       const intel = this.formatCrowdIntel(m.crowdConfig, intelLevel);
       const psuList = this.summarizePoliceUnits(m.squads);
       const todTag = todLabels[m.timeOfDay] || 'DAY OPS';
+      const diffNum = m.difficulty || 1;
+      const diffLabel = m.difficultyLabel || 'ROUTINE';
 
       const card = document.createElement('button');
       card.className = 'mission-card';
       card.id = `btn-mission-${m.id}`;
       card.innerHTML = `
         <div class="mission-card-head">
-          <span class="mission-code">${m.code} // ${todTag}</span>
+          <div class="mission-head-left">
+            <span class="mission-code">${m.code} // ${todTag}</span>
+            <span class="diff-pill diff-${diffNum}">${diffLabel}</span>
+          </div>
           <span class="mission-stars">${starHtml}</span>
         </div>
         <h3>${m.title}</h3>
@@ -734,56 +773,56 @@ export class TacticalUI {
       container.appendChild(card);
     }
 
-    // 4th card: Sandbox Mode
-    const sbCard = document.createElement('button');
-    sbCard.className = 'mission-card';
-    sbCard.id = 'btn-mission-sandbox';
-    sbCard.innerHTML = `
-      <div class="mission-card-head">
-        <span class="mission-code">FREEPLAY // CUSTOM EXERCISE</span>
-        <span class="mission-stars">⚙</span>
-      </div>
-      <h3>Sandbox Mode</h3>
-      <p>Choose any urban map, customise crowd size, rioter ratio, instigator count, and assemble your Police Support Units.</p>
-      <div class="mission-intel-panel">
-        <div class="intel-bar-row" title="Full control over scenario parameters">
-          <span class="intel-kicker">GOLD INTEL</span>
-          <div class="intel-track">
-            <div class="intel-fill intel-high" style="width:100%"></div>
+    if (filter === 'all') {
+      const sbCard = document.createElement('button');
+      sbCard.className = 'mission-card';
+      sbCard.id = 'btn-mission-sandbox';
+      sbCard.innerHTML = `
+        <div class="mission-card-head">
+          <div class="mission-head-left">
+            <span class="mission-code">FREEPLAY // CUSTOM EXERCISE</span>
           </div>
-          <span class="intel-tier intel-high">CUSTOM</span>
+          <span class="mission-stars">⚙</span>
         </div>
-        <div class="briefing-section">
-          <div class="briefing-label">POLICE SUPPORT UNITS</div>
-          <div class="psu-pill-row">
-            <span class="psu-pill"><strong class="psu-num">1–6</strong> Configurable Units</span>
-            <span class="psu-pill">Any Map &amp; Time</span>
+        <h3>Sandbox Mode</h3>
+        <p>Choose any of the 13 urban maps, customise crowd size, rioter ratio, instigator count, and assemble your Police Support Units.</p>
+        <div class="mission-intel-panel">
+          <div class="intel-bar-row" title="Full control over scenario parameters">
+            <span class="intel-kicker">GOLD INTEL</span>
+            <div class="intel-track">
+              <div class="intel-fill intel-high" style="width:100%"></div>
+            </div>
+            <span class="intel-tier intel-high">CUSTOM</span>
           </div>
-        </div>
-        <div class="briefing-section">
-          <div class="briefing-label">PROTESTERS</div>
-          <div class="protester-stats-grid">
-            <div class="pstat-cell">
-              <span class="pstat-label">Crowd</span>
-              <strong class="pstat-val mono-val">40–140</strong>
-            </div>
-            <div class="pstat-cell">
-              <span class="pstat-label">Rioting</span>
-              <strong class="pstat-val mono-val">10–70%</strong>
-            </div>
-            <div class="pstat-cell">
-              <span class="pstat-label">Instigators</span>
-              <strong class="pstat-val mono-val">1–6</strong>
+          <div class="briefing-section">
+            <div class="briefing-label">POLICE SUPPORT UNITS</div>
+            <div class="psu-pill-row">
+              <span class="psu-pill"><strong class="psu-num">1–6</strong> Configurable Units</span>
+              <span class="psu-pill">All 13 Maps &amp; Times</span>
             </div>
           </div>
+          <div class="briefing-section">
+            <div class="briefing-label">PROTESTERS</div>
+            <div class="protester-stats-grid">
+              <div class="pstat-cell">
+                <span class="pstat-label">Crowd</span>
+                <strong class="pstat-val mono-val">40–140</strong>
+              </div>
+              <div class="pstat-cell">
+                <span class="pstat-label">Rioting</span>
+                <strong class="pstat-val mono-val">10–70%</strong>
+              </div>
+              <div class="pstat-cell">
+                <span class="pstat-label">Instigators</span>
+                <strong class="pstat-val mono-val">1–6</strong>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-    `;
-    sbCard.addEventListener('click', () => {
-      this.els.missionCards.classList.add('hidden');
-      this.els.sandboxConfig.classList.remove('hidden');
-    });
-    container.appendChild(sbCard);
+      `;
+      sbCard.addEventListener('click', () => this.openSandboxConfig());
+      container.appendChild(sbCard);
+    }
   }
 
   renderOperationsCatalog() {

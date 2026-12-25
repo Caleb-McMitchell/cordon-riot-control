@@ -290,6 +290,77 @@ export class TacticalRenderer {
           ctx.fillRect(-3, 1, 6, 6);
         }
         ctx.restore();
+      } else if (p.type === 'bus') {
+        ctx.save();
+        ctx.translate(p.x + p.w * 0.5, p.y + p.h * 0.5);
+        ctx.rotate(p.angle || 0);
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(-p.w * 0.5 + 4, -p.h * 0.5 + 5, p.w, p.h);
+        ctx.fillStyle = p.color || '#1d4ed8';
+        roundRect(ctx, -p.w * 0.5, -p.h * 0.5, p.w, p.h, 5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        // Windscreen & roof pods
+        ctx.fillStyle = '#0f172a';
+        if (p.w >= p.h) {
+          ctx.fillRect(p.w * 0.34, -p.h * 0.42, p.w * 0.12, p.h * 0.84);
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+          ctx.fillRect(-p.w * 0.28, -p.h * 0.3, p.w * 0.22, p.h * 0.6);
+          ctx.fillRect(p.w * 0.02, -p.h * 0.3, p.w * 0.2, p.h * 0.6);
+        } else {
+          ctx.fillRect(-p.w * 0.42, p.h * 0.34, p.w * 0.84, p.h * 0.12);
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+          ctx.fillRect(-p.w * 0.3, -p.h * 0.28, p.w * 0.6, p.h * 0.22);
+          ctx.fillRect(-p.w * 0.3, p.h * 0.02, p.w * 0.6, p.h * 0.2);
+        }
+        ctx.restore();
+      } else if (p.type === 'stall') {
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.fillRect(p.x + 4, p.y + 5, p.w, p.h);
+        ctx.fillStyle = p.color || (isDay ? '#9a3412' : '#7c2d12');
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.16)';
+        const stripes = Math.max(3, Math.floor(p.w / 14));
+        const sw = p.w / stripes;
+        for (let s = 0; s < stripes; s += 2) {
+          ctx.fillRect(p.x + s * sw, p.y, sw, p.h);
+        }
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
+      } else if (p.type === 'barrier') {
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.fillRect(p.x + 2, p.y + 3, p.w, p.h);
+        ctx.fillStyle = isDay ? '#64748b' : '#475569';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+      } else if (p.type === 'roundabout') {
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath();
+        ctx.arc(p.x + 6, p.y + 7, p.r + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = isDay ? '#475569' : '#334155';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = isDay ? '#1e4633' : '#163325';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r - 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = isDay ? '#64748b' : '#475569';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(14, p.r * 0.24), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
     }
 
@@ -311,38 +382,119 @@ export class TacticalRenderer {
       }
     }
 
-    // Buildings with directional shadows & architectural rooftop details
+    // Buildings & environmental blockades (water, turf, rail, containers)
     const shadX = tod === 'dusk' ? 14 : 10;
     const shadY = tod === 'dusk' ? 12 : 10;
     for (const b of map.buildings) {
-      ctx.fillStyle = tod === 'day' ? 'rgba(0, 0, 0, 0.36)' : 'rgba(0, 0, 0, 0.48)';
-      ctx.fillRect(b.x + shadX, b.y + shadY, b.w, b.h);
+      if (b.roofType === 'water') {
+        ctx.fillStyle = isDay ? '#0e2d45' : tod === 'dusk' ? '#0b2236' : '#071726';
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = isDay ? 'rgba(125, 211, 252, 0.14)' : 'rgba(56, 189, 248, 0.1)';
+        ctx.lineWidth = 1.2;
+        const drift = (elapsed * 10) % 28;
+        ctx.beginPath();
+        for (let wy = b.y + 18; wy < b.y + b.h - 10; wy += 24) {
+          for (let wx = b.x + 12 + ((wy % 48) === 0 ? drift : -drift * 0.6); wx < b.x + b.w - 28; wx += 44) {
+            ctx.moveTo(wx, wy);
+            ctx.lineTo(wx + 18, wy);
+          }
+        }
+        ctx.stroke();
+        ctx.strokeStyle = isDay ? 'rgba(148, 163, 184, 0.45)' : 'rgba(148, 163, 184, 0.3)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(b.x + 1.5, b.y + 1.5, b.w - 3, b.h - 3);
+      } else if (b.roofType === 'turf') {
+        ctx.fillStyle = isDay ? '#1b4332' : tod === 'dusk' ? '#163528' : '#10281e';
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = isDay ? 'rgba(52, 211, 153, 0.06)' : 'rgba(52, 211, 153, 0.04)';
+        for (let sx = b.x; sx < b.x + b.w; sx += 36) {
+          ctx.fillRect(sx, b.y, 18, b.h);
+        }
+        ctx.strokeStyle = isDay ? 'rgba(203, 213, 225, 0.38)' : 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+      } else if (b.roofType === 'rail') {
+        ctx.fillStyle = isDay ? '#1c222b' : '#141920';
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        // Sleepers & steel rails running vertically along tracks
+        ctx.fillStyle = 'rgba(71, 85, 105, 0.42)';
+        for (let ry = b.y + 8; ry < b.y + b.h - 8; ry += 14) {
+          ctx.fillRect(b.x + 12, ry, b.w - 24, 3);
+        }
+        ctx.strokeStyle = isDay ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const tracks = Math.max(1, Math.floor(b.w / 48));
+        for (let t = 0; t < tracks; t++) {
+          const tx = b.x + ((t + 0.5) * b.w) / tracks;
+          ctx.moveTo(tx - 8, b.y);
+          ctx.lineTo(tx - 8, b.y + b.h);
+          ctx.moveTo(tx + 8, b.y);
+          ctx.lineTo(tx + 8, b.y + b.h);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+        ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+      } else if (b.roofType === 'container') {
+        ctx.fillStyle = tod === 'day' ? 'rgba(0, 0, 0, 0.38)' : 'rgba(0, 0, 0, 0.5)';
+        ctx.fillRect(b.x + 6, b.y + 7, b.w, b.h);
+        ctx.fillStyle = b.color || (isDay ? '#7c2d12' : '#5c220e');
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if (b.w >= b.h) {
+          for (let rx = b.x + 8; rx < b.x + b.w - 4; rx += 9) {
+            ctx.moveTo(rx, b.y + 2);
+            ctx.lineTo(rx, b.y + b.h - 2);
+          }
+        } else {
+          for (let ry = b.y + 8; ry < b.y + b.h - 4; ry += 9) {
+            ctx.moveTo(b.x + 2, ry);
+            ctx.lineTo(b.x + b.w - 2, ry);
+          }
+        }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(b.x + 0.75, b.y + 0.75, b.w - 1.5, b.h - 1.5);
+      } else {
+        ctx.fillStyle = tod === 'day' ? 'rgba(0, 0, 0, 0.36)' : 'rgba(0, 0, 0, 0.48)';
+        ctx.fillRect(b.x + shadX, b.y + shadY, b.w, b.h);
 
-      if (b.roofType === 'civic') ctx.fillStyle = isDay ? '#2e3b4e' : '#222b38';
-      else if (b.roofType === 'wall') ctx.fillStyle = isDay ? '#425064' : '#313c4d';
-      else if (b.roofType === 'concrete') ctx.fillStyle = isDay ? '#28313f' : '#1d242f';
-      else ctx.fillStyle = isDay ? '#222b38' : '#181f29';
-      ctx.fillRect(b.x, b.y, b.w, b.h);
+        if (b.roofType === 'civic') ctx.fillStyle = isDay ? '#2e3b4e' : '#222b38';
+        else if (b.roofType === 'wall') ctx.fillStyle = isDay ? '#425064' : '#313c4d';
+        else if (b.roofType === 'concrete') ctx.fillStyle = isDay ? '#28313f' : '#1d242f';
+        else ctx.fillStyle = isDay ? '#222b38' : '#181f29';
+        ctx.fillRect(b.x, b.y, b.w, b.h);
 
-      ctx.strokeStyle = isDay ? 'rgba(148, 163, 184, 0.3)' : 'rgba(148, 163, 184, 0.2)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+        ctx.strokeStyle = isDay ? 'rgba(148, 163, 184, 0.3)' : 'rgba(148, 163, 184, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
 
-      if (b.w > 90 && b.h > 80) {
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20);
+        if (b.w > 90 && b.h > 80) {
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20);
 
-        ctx.fillStyle = isDay ? '#354154' : '#283242';
-        ctx.fillRect(b.x + 20, b.y + 20, 26, 18);
-        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
-        ctx.strokeRect(b.x + 20, b.y + 20, 26, 18);
+          ctx.fillStyle = isDay ? '#354154' : '#283242';
+          ctx.fillRect(b.x + 20, b.y + 20, 26, 18);
+          ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+          ctx.strokeRect(b.x + 20, b.y + 20, 26, 18);
+        }
       }
 
-      if (b.label && b.w > 70) {
+      if (b.label && b.w > 64) {
         ctx.save();
         ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.fillStyle = isDay ? 'rgba(203, 213, 225, 0.42)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.fillStyle =
+          b.roofType === 'water'
+            ? 'rgba(186, 230, 253, 0.42)'
+            : b.roofType === 'turf'
+              ? 'rgba(167, 243, 208, 0.42)'
+              : isDay
+                ? 'rgba(203, 213, 225, 0.42)'
+                : 'rgba(148, 163, 184, 0.35)';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(b.label, b.x + b.w * 0.5, b.y + b.h * 0.5);
