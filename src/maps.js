@@ -107,7 +107,7 @@ export const OPERATIONS_CATALOG = [
     title: 'Ballykinler Validation',
     subtitle: 'Public Order Public Safety (POPS) Validation · County Down',
     summary:
-      'Complete six progressive live-actor serials inside the Ballykinler training village under Directing Staff (Gold Control). Master single-section cordons, 360° defence, crowd separation, Snatch extractions, Gunner support, and high-intensity nocturnal disorder to earn operational clearance.',
+      'Complete eight progressive live-actor serials inside the Ballykinler training village under Directing Staff (Gold Control). Master single-section cordons, 360° defence, crowd separation, Snatch extractions, Gunner support, Water Cannon fire suppression, and combined-arms final validation.',
     deployments: [
       {
         id: 'bv_01',
@@ -118,7 +118,7 @@ export const OPERATIONS_CATALOG = [
         subtitle: 'Echelon Right & Closed Cordon',
         storyLead: 'Day 1 Morning · Ballykinler Training Village',
         description:
-          'Ten peaceful marchers are advancing down the training street towards the Restricted Compound. Position Shield 1 at the T-junction, switch to Echelon Right (R), and engage Closed Cordon (F) to funnel them cleanly down the East diversion route.',
+          'Ten peaceful marchers advance towards the Restricted Compound. Form Echelon Right (R) at the T-junction and engage Closed Cordon (F) to funnel them cleanly down the East diversion.',
         intelLevel: 96,
         tags: ['Day Ops', 'T-Junction'],
         mapId: 'bk_tjunction',
@@ -156,7 +156,7 @@ export const OPERATIONS_CATALOG = [
         subtitle: 'Box Formation & Baton Charge',
         storyLead: 'Day 1 Afternoon · Ballykinler Parade Square',
         description:
-          'Directing Staff have encircled Shield 1 in the open training square with ten radicalised rioters closing from every side. Reform immediately into Box / Square (T) for 360° protection, then trigger Baton Charge (G) to pacify the attackers.',
+          'Directing Staff have encircled Shield 1 in the parade square with ten radicalised rioters closing from every side. Reform into Box / Square (T) and trigger Baton Charge (G) to pacify them.',
         intelLevel: 95,
         tags: ['Day Ops', '360° Defence'],
         mapId: 'bk_square',
@@ -196,7 +196,7 @@ export const OPERATIONS_CATALOG = [
         subtitle: 'Demonstrate Force & Selective Baton Charge',
         storyLead: 'Day 2 Morning · Ballykinler High Street',
         description:
-          'Ten peaceful protesters and ten radicalised rioters are intermingled on High Street. Use one Shield unit\'s Demonstrate Force (H) to drive back the peaceful crowd and halt rioter melee, then send your second Shield unit in with Baton Charge (G) to pacify the rioters.',
+          'Ten peaceful protesters and ten rioters are intermingled on High Street. Use Demonstrate Force (H) on one Shield section to divide them, then Baton Charge (G) with the other to pacify the rioters.',
         intelLevel: 92,
         tags: ['Day Ops', 'Crowd Separation'],
         mapId: 'bk_highstreet',
@@ -234,7 +234,7 @@ export const OPERATIONS_CATALOG = [
         subtitle: 'Instigators & Snatch Squad Tactics',
         storyLead: 'Day 2 Afternoon · Ballykinler High Street',
         description:
-          'Directing Staff have placed two megaphone Instigators behind a mixed crowd to inflame peaceful demonstrators. Hold the front with Shield 1 and deploy your newly attached Snatch 1 (F) to dart in, detain both Instigators, and collapse the crowd\'s agitation.',
+          'Two megaphone Instigators are inflaming a mixed crowd on High Street. Hold the front with Shield 1 and deploy Snatch 1 (F) to dart in, detain both Instigators, and break the agitation.',
         intelLevel: 88,
         tags: ['Day Ops', 'Snatch Extraction'],
         mapId: 'bk_highstreet',
@@ -268,7 +268,7 @@ export const OPERATIONS_CATALOG = [
         subtitle: 'Introducing the Gunner Team',
         storyLead: 'Day 3 Dusk · Ballykinler Exercise Village',
         description:
-          'As light fades across the exercise village, hostile role-players are throwing missiles from behind the crowd. Gold has attached Gunner 1 alongside Shield 1 and Snatch 1. Use Baton Rounds (F), CS Tear Gas (G), and Flashbangs (H) with precision to avoid harming peaceful protesters.',
+          'As light fades, hostile actors hurl missiles from behind the crowd. Gold has attached Gunner 1 alongside Shield 1 and Snatch 1 — deploy Baton Rounds (F), CS Tear Gas (G), and Flashbangs (H) with restraint.',
         intelLevel: 80,
         tags: ['Dusk Ops', 'Gunner Intro'],
         mapId: 'bk_village',
@@ -302,11 +302,11 @@ export const OPERATIONS_CATALOG = [
         operationId: 'ballykinler_validation',
         serialNumber: 6,
         code: 'BV-06',
-        title: 'Final Validation',
-        subtitle: 'High-Intensity Disorder & Twin Gunners',
+        title: 'Escalating Disorder',
+        subtitle: 'High-Intensity Rioting & Twin Gunners',
         storyLead: 'Day 3 Night · Ballykinler Exercise Village',
         description:
-          'Final POPS assessment under night conditions. Directing Staff have raised the rioting ratio to 65% with petrol bombs authorised and four Instigators directing the surge. Coordinate two Shield sections, Snatch 1, and twin Gunner teams to restore order and earn full operational sign-off.',
+          'Directing Staff raise the rioting ratio to 65% under night conditions with four Instigators and petrol bombs authorised. Coordinate two Shield sections, Snatch 1, and twin Gunner teams across overlapping arcs.',
         intelLevel: 76,
         tags: ['Night Ops', 'High Rioting'],
         mapId: 'bk_village',
@@ -315,7 +315,7 @@ export const OPERATIONS_CATALOG = [
         minPublicOpinion: 45,
         wind: { x: -10, y: 7 },
         briefingTip:
-          'FINAL VALIDATION: Majority of the crowd is radicalised (65%)! Coordinate both Gunner teams (F/G/H) with overlapping arcs, protect the flanks with Shield 1 & 2, and extract all four Instigators.',
+          'DIRECTING STAFF: Majority of the crowd is radicalised (65%)! Coordinate both Gunner teams (F/G/H) with overlapping arcs, protect the flanks with Shield 1 & 2, and extract all four Instigators.',
         crowdConfig: {
           total: 56,
           rioterRatio: 0.65,
@@ -332,6 +332,101 @@ export const OPERATIONS_CATALOG = [
           { type: 'snatch', callsign: 'SNATCH 1', x: 285, y: 430, angle: 0, formation: 'wedge' },
           { type: 'grenadier', callsign: 'GUNNER 1', x: 270, y: 325, angle: 0, formation: 'line' },
           { type: 'grenadier', callsign: 'GUNNER 2', x: 270, y: 535, angle: 0, formation: 'line' },
+        ],
+      },
+      {
+        id: 'bv_07',
+        operationId: 'ballykinler_validation',
+        serialNumber: 7,
+        code: 'BV-07',
+        title: 'Flashpoint Suppression',
+        subtitle: 'Introducing the Water Cannon',
+        storyLead: 'Day 4 Dusk · Ballykinler Exercise Village',
+        description:
+          'Five petrol-bomb fires are burning across the village street ahead of a hostile crowd. Deploy Water Cannon 1 using Pulse (F) and Sweep (G) to douse every blaze and deter surges while Shields and Snatch 1 clear the road.',
+        intelLevel: 82,
+        tags: ['Dusk Ops', 'Water Cannon'],
+        mapId: 'bk_village',
+        timeOfDay: 'dusk',
+        targetDispersedPct: 80,
+        minPublicOpinion: 48,
+        wind: { x: 10, y: -4 },
+        briefingTip:
+          'DIRECTING STAFF: Select Water Cannon 1 (4) — use Pulse (F) to douse distant road fires and Sweep (G) to deter surges across the street, then H (Stop Spray) to avoid hitting peaceful protesters.',
+        initialFires: [
+          { x: 520, y: 295, radius: 34, persistent: true },
+          { x: 520, y: 565, radius: 34, persistent: true },
+          { x: 645, y: 360, radius: 36, persistent: true },
+          { x: 645, y: 505, radius: 36, persistent: true },
+          { x: 780, y: 430, radius: 36, persistent: true },
+        ],
+        trainingObjectives: [
+          { id: 'tool_water', type: 'any_ability', abilityIds: ['water_pulse', 'water_sweep'], label: 'Deploy Water Cannon Pulse (F) or Sweep (G)' },
+          { id: 'extinguish_fires', type: 'extinguish_fires', count: 5, label: 'Extinguish road fires with Water Cannon' },
+        ],
+        crowdConfig: {
+          total: 44,
+          rioterRatio: 0.45,
+          instigators: 3,
+          exactCounts: true,
+          molotovChance: 0.11,
+          spawnZones: [
+            { x: 855, y: 255, w: 320, h: 350 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 405, y: 340, angle: 0, formation: 'line' },
+          { type: 'shield', callsign: 'SHIELD 2', x: 405, y: 520, angle: 0, formation: 'line' },
+          { type: 'snatch', callsign: 'SNATCH 1', x: 290, y: 340, angle: 0, formation: 'wedge' },
+          { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 305, y: 435, angle: 0, formation: 'line' },
+        ],
+      },
+      {
+        id: 'bv_08',
+        operationId: 'ballykinler_validation',
+        serialNumber: 8,
+        isFinalSerial: true,
+        code: 'BV-08',
+        title: 'Final Validation',
+        subtitle: 'Combined-Arms POPS Assessment',
+        storyLead: 'Day 4 Night · Ballykinler Exercise Village',
+        description:
+          'Final POPS Validation assessment. Bring every drill together — coordinate two Shield sections, Snatch 1, Gunner 1, and Water Cannon 1 to extinguish active fires, detain four Instigators, and disperse a volatile nocturnal crowd.',
+        intelLevel: 76,
+        tags: ['Night Ops', 'Combined Arms'],
+        mapId: 'bk_village',
+        timeOfDay: 'night',
+        targetDispersedPct: 80,
+        minPublicOpinion: 45,
+        wind: { x: -11, y: 6 },
+        briefingTip:
+          'FINAL POPS ASSESSMENT: Put everything into practice — douse road fires with Water Cannon 1, hold and funnel with Shields, stun/rout pockets with Gunner 1, and extract all four Instigators with Snatch 1!',
+        initialFires: [
+          { x: 560, y: 295, radius: 35, persistent: true },
+          { x: 560, y: 565, radius: 35, persistent: true },
+          { x: 720, y: 430, radius: 36, persistent: true },
+        ],
+        trainingObjectives: [
+          { id: 'final_fires', type: 'extinguish_fires', count: 3, label: 'Suppress road fires with Water Cannon' },
+        ],
+        crowdConfig: {
+          total: 68,
+          rioterRatio: 0.58,
+          instigators: 4,
+          exactCounts: true,
+          molotovChance: 0.14,
+          spawnZones: [
+            { x: 795, y: 250, w: 350, h: 360 },
+            { x: 1105, y: 95, w: 120, h: 120 },
+            { x: 1105, y: 645, w: 120, h: 120 },
+          ],
+        },
+        squads: [
+          { type: 'shield', callsign: 'SHIELD 1', x: 420, y: 340, angle: 0, formation: 'line' },
+          { type: 'shield', callsign: 'SHIELD 2', x: 420, y: 520, angle: 0, formation: 'line' },
+          { type: 'snatch', callsign: 'SNATCH 1', x: 295, y: 340, angle: 0, formation: 'wedge' },
+          { type: 'grenadier', callsign: 'GUNNER 1', x: 295, y: 520, angle: 0, formation: 'line' },
+          { type: 'water_cannon', callsign: 'WATER CANNON 1', x: 300, y: 430, angle: 0, formation: 'line' },
         ],
       },
     ],

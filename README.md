@@ -12,13 +12,15 @@ A top-down, real-time-with-pause HTML5 tactical public order game inspired by **
   - **Gunner Team**: Arc-of-fire **Baton Rounds** (`F` — routs radicalised rioters and stuns instigators, but radicalises peaceful/agitated protesters and costs Public Opinion), wind-drifting **CS Tear Gas** (`G`), and **Flashbangs** (`H`).
   - **Water Cannon**: Extended-range concentrated **Pulse** (`F`) to drive back surges & extinguish distant petrol bomb fires, **Sweep** (`G`) to oscillate from side to side across a wide arc and deter crowds from crossing (smoothly slewing between targets when redirected), and **Stop Spray** (`H`) to deactivate the cannon whenever active.
 - **Crowd Psychology & Public Opinion**: Mixed Peaceful Protesters, Rioters, and megaphone-rallying Instigators. Funnel crowds cleanly towards green side exits; avoid kettling or using gas/water/flashbangs on peaceful demonstrators or Public Opinion will drop.
-- **Operations — Ballykinler Validation (6-Serial POPS Campaign)**:
+- **Operations — Ballykinler Validation (8-Serial POPS Campaign)**:
   - `BV-01` **Junction Diversion** — 1 Shield vs 10 peaceful protesters at a T-junction (`Echelon Right` + `Closed Cordon`)
   - `BV-02` **Square Perimeter** — 1 Shield surrounded by 10 radicalised protesters (`Box / Square` + `Baton Charge`)
   - `BV-03` **Divide & Pacify** — 2 Shields vs 10 peaceful & 10 radicalised protesters (`Demonstrate Force` + `Baton Charge`)
   - `BV-04` **Targeted Extraction** — 1 Shield + 1 Snatch introducing Instigators & Snatch extraction
   - `BV-05` **Less-Lethal Support** — 1 Shield + 1 Snatch + 1 Gunner introducing Gunner tactical tools (Dusk Ops)
-  - `BV-06` **Final Validation** — 2 Shields + 1 Snatch + 2 Gunners vs elevated 65% rioting disorder with petrol bombs (Night Ops)
+  - `BV-06` **Escalating Disorder** — 2 Shields + 1 Snatch + 2 Gunners vs elevated 65% rioting disorder with petrol bombs (Night Ops)
+  - `BV-07` **Flashpoint Suppression** — 2 Shields + 1 Snatch + 1 Water Cannon introducing Water Cannon fire suppression against five active road fires (Dusk Ops)
+  - `BV-08` **Final Validation** — Combined-arms POPS assessment with 2 Shields, 1 Snatch, 1 Gunner, and 1 Water Cannon against nocturnal disorder and road fires (Night Ops)
 - **Single Deployments + Sandbox Mode**:
   - `OP-01` **City Hall Cordon** (`Royal Avenue` — Overcast Afternoon, High Gold Intel)
   - `OP-02` **Monument Square** (`Law Courts` — Golden Dusk, Moderate Gold Intel)

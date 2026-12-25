@@ -450,10 +450,12 @@ function updateFires(state, dt) {
 
   for (let i = fires.length - 1; i >= 0; i--) {
     const f = fires[i];
-    f.life -= dt;
-    if (f.life <= 0) {
-      fires.splice(i, 1);
-      continue;
+    if (!f.persistent) {
+      f.life -= dt;
+      if (f.life <= 0) {
+        fires.splice(i, 1);
+        continue;
+      }
     }
 
     if (Math.random() < 0.65) {
@@ -753,7 +755,7 @@ function updateCrowdAgents(state, dt) {
           const isMolotov =
             mission.crowdConfig.molotovChance > 0 &&
             Math.random() < mission.crowdConfig.molotovChance &&
-            state.fires.length < 4;
+            state.fires.length < 7;
           p.throwCooldown = isMolotov ? 12.0 + Math.random() * 5.5 : 4.6 + Math.random() * 4.8;
           p.throwAnim = 0.48;
 

@@ -121,15 +121,32 @@ export class GameEngine {
     const totalOfficers = squads.reduce((sum, sq) => sum + sq.members.length, 0);
     const totalInstigators = crowd.filter((p) => p.isInstigator).length;
 
+    const initialFires = (mission.initialFires || []).map((f) => ({
+      x: f.x,
+      y: f.y,
+      radius: f.radius || 35,
+      intensity: 1.0,
+      life: f.persistent ? 9999 : f.life || 60,
+      persistent: !!f.persistent,
+    }));
+    const initialDecals = initialFires.map((f) => ({
+      type: 'scorch',
+      x: f.x,
+      y: f.y,
+      size: f.radius || 35,
+      angle: ((f.x * 13 + f.y * 7) % 628) / 100,
+      color: null,
+    }));
+
     this.state = {
       mission,
       map,
       squads,
       crowd,
-      decals: [],
+      decals: initialDecals,
       projectiles: [],
       gasClouds: [],
-      fires: [],
+      fires: initialFires,
       particles: [],
       flashEffects: [],
       drumWaves: [],
@@ -150,6 +167,7 @@ export class GameEngine {
       training: {
         usedFormations: new Set(),
         abilitySquads: {},
+        firesExtinguished: 0,
       },
       trainingPromptSent: false,
       stats: {
@@ -162,6 +180,7 @@ export class GameEngine {
         officersDowned: 0,
         civilianHarm: 0,
         radicalized: 0,
+        firesExtinguished: 0,
       },
       audio: this.audio,
       addDecal: (type, x, y, size, angle = 0, color = null) => {
@@ -1301,10 +1320,9 @@ export class GameEngine {
       if (pending.length === 0) {
         let msg = 'The crowd was cleanly dispersed and all instigators were neutralised.';
         if (s.mission.operationId === 'ballykinler_validation') {
-          msg =
-            s.mission.serialNumber === 6
-              ? 'Ballykinler POPS Validation complete! All six serials passed — Silver Control is certified for full operational deployment.'
-              : `Serial ${s.mission.serialNumber} validated by Directing Staff. Proceed to the next Ballykinler training serial.`;
+          msg = s.mission.isFinalSerial
+            ? 'Ballykinler POPS Validation complete! All eight serials passed — Silver Control is certified for full operational deployment.'
+            : `Serial ${s.mission.serialNumber} validated by Directing Staff. Proceed to the next Ballykinler training serial.`;
         }
         this.finishMission(true, msg);
       } else if (!s.trainingPromptSent) {

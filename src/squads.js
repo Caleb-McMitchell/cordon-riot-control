@@ -305,6 +305,7 @@ export function evaluateTrainingObjectives(state) {
 
   return list.map((obj) => {
     let done = false;
+    let label = obj.label;
     if (obj.type === 'formation') {
       done = usedFormations.has(obj.formation);
     } else if (obj.type === 'ability') {
@@ -321,8 +322,14 @@ export function evaluateTrainingObjectives(state) {
         other.size > 0 &&
         (used.size > 1 || other.size > 1 || [...used].some((sqId) => !other.has(sqId)))
       );
+    } else if (obj.type === 'extinguish_fires') {
+      const target = Math.max(1, obj.count || 1);
+      const extinguished = state.training?.firesExtinguished || 0;
+      const shown = Math.min(target, extinguished);
+      done = extinguished >= target;
+      label = `${obj.label} (${shown}/${target})`;
     }
-    return { id: obj.id, label: obj.label, done };
+    return { id: obj.id, label, done };
   });
 }
 
@@ -975,6 +982,12 @@ function updateWaterCannonStream(state, squad, truck, dt) {
       f.intensity -= dt * (isSweep ? 0.9 : 1.25);
       if (f.intensity <= 0) {
         fires.splice(i, 1);
+        if (state.training) {
+          state.training.firesExtinguished = (state.training.firesExtinguished || 0) + 1;
+        }
+        if (state.stats) {
+          state.stats.firesExtinguished = (state.stats.firesExtinguished || 0) + 1;
+        }
         state.publicOpinion = Math.min(100, state.publicOpinion + 1.5);
         addFloatingText(f.x, f.y - 10, 'FIRE EXTINGUISHED', '#38bdf8');
         pushRadio(squad.callsign, 'Petrol bomb fire extinguished on the road.', 'good');
