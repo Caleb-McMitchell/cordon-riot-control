@@ -9,6 +9,24 @@ import {
 } from './maps.js';
 import { normalizeAngle } from './squads.js';
 
+function getNearestProtectedCenter(map, x, y) {
+  const zones = map.protectedZones || [];
+  if (zones.length === 0) return { x: map.width * 0.25, y: map.height * 0.5 };
+  let best = zones[0];
+  let bestDist = Infinity;
+  for (let i = 0; i < zones.length; i++) {
+    const z = zones[i];
+    const cx = z.x + z.w * 0.5;
+    const cy = z.y + z.h * 0.5;
+    const d = Math.hypot(cx - x, cy - y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = z;
+    }
+  }
+  return { x: best.x + best.w * 0.5, y: best.y + best.h * 0.5 };
+}
+
 export function createCrowd(map, mission) {
   const cfg = mission.crowdConfig;
   const list = [];
@@ -20,23 +38,21 @@ export function createCrowd(map, mission) {
     ? Math.min(total - instigatorCount, Math.round(total * cfg.rioterRatio))
     : Math.floor((total - instigatorCount) * cfg.rioterRatio);
 
-  // Pick protected zone center as crowd's initial rally/protest focal point
-  const pz = map.protectedZones[0];
-  const rallyX = pz ? pz.x + pz.w * 0.5 : map.width * 0.25;
-  const rallyY = pz ? pz.y + pz.h * 0.5 : map.height * 0.5;
-
   for (let i = 0; i < total; i++) {
     const zone = cfg.spawnZones[i % cfg.spawnZones.length];
     let x = zone.x + zone.w * 0.5;
     let y = zone.y + zone.h * 0.5;
 
-    for (let attempt = 0; attempt < 40; attempt++) {
+    for (let attempt = 0; attempt < 60; attempt++) {
       const tx = zone.x + Math.random() * zone.w;
       const ty = zone.y + Math.random() * zone.h;
       if (!isBlocked(map, tx, ty, WORLD.CROWD_RADIUS + 4)) {
-        x = tx;
-        y = ty;
-        break;
+        const flow = sampleExitFlow(map, tx, ty);
+        if (Math.hypot(flow.dx, flow.dy) > 0.05) {
+          x = tx;
+          y = ty;
+          break;
+        }
       }
     }
 
@@ -49,6 +65,8 @@ export function createCrowd(map, mission) {
       state = CROWD_STATE.RIOTER;
     }
 
+    const rally = getNearestProtectedCenter(map, x, y);
+
     list.push({
       id: i,
       active: true,
@@ -59,7 +77,7 @@ export function createCrowd(map, mission) {
       y,
       vx: 0,
       vy: 0,
-      angle: Math.atan2(rallyY - y, rallyX - x),
+      angle: Math.atan2(rally.y - y, rally.x - x),
       homeX: x,
       homeY: y,
       anger: state === CROWD_STATE.PEACEFUL ? 8 + Math.random() * 18 : 100,
@@ -288,17 +306,54 @@ function resolveProjectileImpact(state, pr) {
   }
 
   if (pr.type === 'molotov') {
+    const hazards = state.hazards || [];
+    // Standing floodwater prevents petrol bombs from igniting!
+    for (let hIdx = 0; hIdx < hazards.length; hIdx++) {
+      const hz = hazards[hIdx];
+      if (hz.type === 'flood_water' && Math.hypot(pr.targetX - hz.x, pr.targetY - hz.y) < hz.r + 10) {
+        audio.playExtinguish();
+        addFloatingText(pr.targetX, pr.targetY - 10, 'DOUSED BY FLOODWATER', '#38bdf8');
+        return;
+      }
+    }
+
     audio.playMolotov();
     state.addShake?.(9.5);
     state.addDecal?.('scorch', pr.targetX, pr.targetY, 34, Math.random() * Math.PI * 2);
-    fires.push({
-      x: pr.targetX,
-      y: pr.targetY,
-      radius: 36,
-      intensity: 1.0,
-      life: 32,
-    });
-    for (let k = 0; k < 14; k++) {
+
+    // Check if petrol bomb ignites a flammable fuel spill!
+    let ignitedFuel = false;
+    for (let hIdx = hazards.length - 1; hIdx >= 0; hIdx--) {
+      const hz = hazards[hIdx];
+      if (hz.type === 'fuel_spill' && Math.hypot(pr.targetX - hz.x, pr.targetY - hz.y) < hz.r + 30) {
+        hazards.splice(hIdx, 1);
+        ignitedFuel = true;
+        state.addShake?.(13);
+        state.addDecal?.('scorch', hz.x, hz.y, hz.r + 10, Math.random() * Math.PI * 2);
+        fires.push({
+          x: hz.x,
+          y: hz.y,
+          radius: Math.max(46, Math.round(hz.r * 0.92)),
+          intensity: 1.35,
+          life: 58,
+        });
+        addFloatingText(hz.x, hz.y - 14, 'FUEL SPILL IGNITED!', '#fb923c');
+        pushRadio('ALERT', 'A petrol bomb ignited a diesel spill — major fire on the carriageway!', 'danger');
+      }
+    }
+
+    if (!ignitedFuel) {
+      fires.push({
+        x: pr.targetX,
+        y: pr.targetY,
+        radius: 36,
+        intensity: 1.0,
+        life: 32,
+      });
+      pushRadio('ALERT', 'Petrol bomb impact! Deploy Water Cannon to extinguish the fire!', 'warn');
+    }
+
+    for (let k = 0; k < (ignitedFuel ? 22 : 14); k++) {
       const a = Math.random() * Math.PI * 2;
       const spd = 30 + Math.random() * 62;
       particles.push({
@@ -312,7 +367,6 @@ function resolveProjectileImpact(state, pr) {
         size: 5 + Math.random() * 4,
       });
     }
-    pushRadio('ALERT', 'Petrol bomb impact! Deploy Water Cannon to extinguish the fire!', 'warn');
     return;
   }
 
@@ -564,9 +618,11 @@ function updateCrowdAgents(state, dt) {
     bucket.push(p);
   }
 
-  const pz = map.protectedZones[0];
-  const targetX = pz ? pz.x + pz.w * 0.5 : 150;
-  const targetY = pz ? pz.y + pz.h * 0.5 : map.height * 0.5;
+  const hasMultiPZ = map.protectedZones.length > 1;
+  const pz0 = map.protectedZones[0];
+  const defaultTargetX = pz0 ? pz0.x + pz0.w * 0.5 : 150;
+  const defaultTargetY = pz0 ? pz0.y + pz0.h * 0.5 : map.height * 0.5;
+  const hazards = state.hazards || [];
 
   // Gather active officers list for fast collision checks
   const officerRefs = [];
@@ -588,6 +644,27 @@ function updateCrowdAgents(state, dt) {
     const p = crowd[i];
     if (!p.active) continue;
     totalActive++;
+
+    const pzCenter = hasMultiPZ ? getNearestProtectedCenter(map, p.x, p.y) : null;
+    const targetX = pzCenter ? pzCenter.x : defaultTargetX;
+    const targetY = pzCenter ? pzCenter.y : defaultTargetY;
+
+    let hazardSpeedMult = 1.0;
+    let onRubble = false;
+    for (let hIdx = 0; hIdx < hazards.length; hIdx++) {
+      const hz = hazards[hIdx];
+      if (Math.hypot(p.x - hz.x, p.y - hz.y) < hz.r) {
+        if (hz.type === 'rubble') {
+          hazardSpeedMult = 0.68;
+          onRubble = true;
+        } else if (hz.type === 'flood_water') {
+          hazardSpeedMult = 0.76;
+        } else if (hz.type === 'fuel_spill') {
+          hazardSpeedMult = 0.8;
+        }
+        break;
+      }
+    }
 
     if (p.gasExposure > 0) p.gasExposure = Math.max(0, p.gasExposure - dt * 0.6);
     if (p.wetTimer > 0) p.wetTimer = Math.max(0, p.wetTimer - dt);
@@ -748,8 +825,8 @@ function updateCrowdAgents(state, dt) {
       }
       maxSpeed = p.intimidatedTimer > 0 ? 36 : 46;
 
-      // Throwing bricks / Molotovs
-      p.throwCooldown -= dt;
+      // Throwing bricks / Molotovs (rubble piles supply loose masonry for faster throwing)
+      p.throwCooldown -= dt * (onRubble ? 1.45 : 1.0);
       if (nearestOff && nearestD > 55 && nearestD < 185 && p.throwCooldown <= 0) {
         if (hasLineOfSight(map, p.x, p.y, nearestOff.member.x, nearestOff.member.y)) {
           const isMolotov =
@@ -1079,6 +1156,7 @@ function updateCrowdAgents(state, dt) {
     }
 
     // Integrate velocity & clamp speed
+    maxSpeed *= hazardSpeedMult;
     p.vx += ax * dt;
     p.vy += ay * dt;
     p.vx *= Math.pow(0.16, dt);

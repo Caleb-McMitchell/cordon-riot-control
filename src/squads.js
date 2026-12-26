@@ -466,6 +466,17 @@ export function updateSquads(state, dt) {
     if (squad.demonstrating) speed = 0;
     if (squad.waterActive) speed *= 0.45;
     if (squad.batonArcActive) speed *= 0.55;
+    if (!squad.isVehicle && state.hazards && state.hazards.length > 0) {
+      for (let hIdx = 0; hIdx < state.hazards.length; hIdx++) {
+        const hz = state.hazards[hIdx];
+        if (Math.hypot(squad.x - hz.x, squad.y - hz.y) < hz.r) {
+          if (hz.type === 'rubble') speed *= 0.68;
+          else if (hz.type === 'flood_water') speed *= 0.76;
+          else if (hz.type === 'fuel_spill') speed *= 0.8;
+          break;
+        }
+      }
+    }
 
     squad.pauseHoldLeft = 0;
 
@@ -992,6 +1003,24 @@ function updateWaterCannonStream(state, squad, truck, dt) {
         addFloatingText(f.x, f.y - 10, 'FIRE EXTINGUISHED', '#38bdf8');
         pushRadio(squad.callsign, 'Petrol bomb fire extinguished on the road.', 'good');
         audio.playExtinguish();
+      }
+    }
+  }
+
+  // Wash away flammable fuel spills before petrol bombs ignite them
+  if (state.hazards && state.hazards.length > 0) {
+    for (let i = state.hazards.length - 1; i >= 0; i--) {
+      const hz = state.hazards[i];
+      if (hz.type !== 'fuel_spill') continue;
+      const proj = pointToSegmentProjection(hz.x, hz.y, truck.x, truck.y, endX, endY);
+      if (proj.dist < hz.r + 18) {
+        hz.intensity -= dt * (isSweep ? 0.75 : 1.15);
+        if (hz.intensity <= 0) {
+          state.hazards.splice(i, 1);
+          addFloatingText(hz.x, hz.y - 10, 'FUEL SPILL CLEARED', '#38bdf8');
+          pushRadio(squad.callsign, 'Fuel spill washed clear from the carriageway.', 'good');
+          audio.playExtinguish();
+        }
       }
     }
   }

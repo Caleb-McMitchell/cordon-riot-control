@@ -91,6 +91,7 @@ export class TacticalRenderer {
 
     this.drawMapEnvironment(ctx, state, tod);
     this.drawDecals(ctx, state);
+    this.drawHazards(ctx, state, tod);
     this.drawZonesAndExits(ctx, state);
     this.drawFires(ctx, state);
     this.drawDrumWaves(ctx, state);
@@ -361,6 +362,170 @@ export class TacticalRenderer {
         ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
+      } else if (p.type === 'lorry') {
+        ctx.save();
+        ctx.translate(p.x + p.w * 0.5, p.y + p.h * 0.5);
+        ctx.rotate(p.angle || 0);
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(-p.w * 0.5 + 4, -p.h * 0.5 + 5, p.w, p.h);
+        const horiz = p.w >= p.h;
+        if (horiz) {
+          // Trailer body
+          ctx.fillStyle = p.color || '#64748b';
+          roundRect(ctx, -p.w * 0.5, -p.h * 0.5, p.w * 0.76, p.h, 3);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          // Hazard chevron stripe if fuel tanker
+          if (p.tanker) {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.72)';
+            ctx.fillRect(-p.w * 0.44, -3, p.w * 0.64, 6);
+          }
+          // Tractor cab
+          ctx.fillStyle = p.cabColor || '#1e293b';
+          roundRect(ctx, p.w * 0.28, -p.h * 0.46, p.w * 0.22, p.h * 0.92, 4);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(p.w * 0.41, -p.h * 0.38, p.w * 0.07, p.h * 0.76);
+        } else {
+          ctx.fillStyle = p.color || '#64748b';
+          roundRect(ctx, -p.w * 0.5, -p.h * 0.5, p.w, p.h * 0.76, 3);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          if (p.tanker) {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.72)';
+            ctx.fillRect(-3, -p.h * 0.44, 6, p.h * 0.64);
+          }
+          ctx.fillStyle = p.cabColor || '#1e293b';
+          roundRect(ctx, -p.w * 0.46, p.h * 0.28, p.w * 0.92, p.h * 0.22, 4);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-p.w * 0.38, p.h * 0.41, p.w * 0.76, p.h * 0.07);
+        }
+        ctx.restore();
+      } else if (p.type === 'crane') {
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(p.x + 5, p.y + 6, p.w, p.h);
+        ctx.fillStyle = isDay ? '#b45309' : '#92400e';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+        // Steel cross-truss diagonal lines
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 3, p.y + 3);
+        ctx.lineTo(p.x + p.w - 3, p.y + p.h - 3);
+        ctx.moveTo(p.x + p.w - 3, p.y + 3);
+        ctx.lineTo(p.x + 3, p.y + p.h - 3);
+        ctx.stroke();
+      } else if (p.type === 'train') {
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(p.x + 4, p.y + 5, p.w, p.h);
+        ctx.fillStyle = p.color || '#0284c7';
+        roundRect(ctx, p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // Roof air-con pods & stripe
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.25)';
+        const pods = Math.max(2, Math.floor(p.w / 62));
+        for (let k = 0; k < pods; k++) {
+          ctx.fillRect(p.x + 14 + k * (p.w / pods), p.y + p.h * 0.28, 28, p.h * 0.44);
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(p.x + 4, p.y + 5, 10, p.h - 10);
+        ctx.fillRect(p.x + p.w - 14, p.y + 5, 10, p.h - 10);
+      } else if (p.type === 'monument') {
+        if (p.r) {
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.beginPath();
+          ctx.arc(p.x + 5, p.y + 6, p.r + 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = isDay ? '#64748b' : '#475569';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.fillStyle = isDay ? '#94a3b8' : '#64748b';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(6, p.r * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.fillRect(p.x + 5, p.y + 6, p.w, p.h);
+          ctx.fillStyle = isDay ? '#64748b' : '#475569';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.4)';
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(p.x + 8, p.y + 8, p.w - 16, p.h - 16);
+        }
+      } else if (p.type === 'barricade') {
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.fillRect(p.x + 3, p.y + 4, p.w, p.h);
+        ctx.fillStyle = '#44403c';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        // Jagged timber planks & stacked tyres
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(p.x + 2, p.y + 2, p.w - 4, p.h - 4);
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+        ctx.setLineDash([]);
+      } else if (p.type === 'roadworks') {
+        ctx.fillStyle = 'rgba(0,0,0,0.36)';
+        ctx.fillRect(p.x + 3, p.y + 4, p.w, p.h);
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        // Excavation soil interior + red/white hoarding border
+        ctx.fillStyle = '#292524';
+        ctx.fillRect(p.x + 6, p.y + 6, p.w - 12, p.h - 12);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(p.x + 1.5, p.y + 1.5, p.w - 3, p.h - 3);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.setLineDash([8, 8]);
+        ctx.strokeRect(p.x + 1.5, p.y + 1.5, p.w - 3, p.h - 3);
+        ctx.setLineDash([]);
+        // Blinking amber roadwork corner beacons
+        const blink = Math.floor(elapsed * 3.5) % 2 === 0;
+        ctx.fillStyle = blink ? '#fbbf24' : '#78350f';
+        const corners = [
+          [p.x + 3, p.y + 3],
+          [p.x + p.w - 3, p.y + 3],
+          [p.x + 3, p.y + p.h - 3],
+          [p.x + p.w - 3, p.y + p.h - 3],
+        ];
+        for (const [cx, cy] of corners) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (p.type === 'kiosk') {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(p.x + 4, p.y + 5, p.w, p.h);
+        ctx.fillStyle = isDay ? '#334155' : '#1e293b';
+        roundRect(ctx, p.x, p.y, p.w, p.h, 4);
+        ctx.fill();
+        ctx.fillStyle = isDay ? 'rgba(125, 211, 252, 0.25)' : 'rgba(56, 189, 248, 0.18)';
+        ctx.fillRect(p.x + 4, p.y + 4, p.w - 8, p.h - 8);
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
       }
     }
 
@@ -416,23 +581,43 @@ export class TacticalRenderer {
       } else if (b.roofType === 'rail') {
         ctx.fillStyle = isDay ? '#1c222b' : '#141920';
         ctx.fillRect(b.x, b.y, b.w, b.h);
-        // Sleepers & steel rails running vertically along tracks
-        ctx.fillStyle = 'rgba(71, 85, 105, 0.42)';
-        for (let ry = b.y + 8; ry < b.y + b.h - 8; ry += 14) {
-          ctx.fillRect(b.x + 12, ry, b.w - 24, 3);
+        if (b.w >= b.h) {
+          // Horizontal sleepers & twin steel rails
+          ctx.fillStyle = 'rgba(71, 85, 105, 0.42)';
+          for (let rx = b.x + 8; rx < b.x + b.w - 8; rx += 14) {
+            ctx.fillRect(rx, b.y + 12, 3, b.h - 24);
+          }
+          ctx.strokeStyle = isDay ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const tracks = Math.max(1, Math.floor(b.h / 48));
+          for (let t = 0; t < tracks; t++) {
+            const ty = b.y + ((t + 0.5) * b.h) / tracks;
+            ctx.moveTo(b.x, ty - 8);
+            ctx.lineTo(b.x + b.w, ty - 8);
+            ctx.moveTo(b.x, ty + 8);
+            ctx.lineTo(b.x + b.w, ty + 8);
+          }
+          ctx.stroke();
+        } else {
+          // Vertical sleepers & steel rails
+          ctx.fillStyle = 'rgba(71, 85, 105, 0.42)';
+          for (let ry = b.y + 8; ry < b.y + b.h - 8; ry += 14) {
+            ctx.fillRect(b.x + 12, ry, b.w - 24, 3);
+          }
+          ctx.strokeStyle = isDay ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const tracks = Math.max(1, Math.floor(b.w / 48));
+          for (let t = 0; t < tracks; t++) {
+            const tx = b.x + ((t + 0.5) * b.w) / tracks;
+            ctx.moveTo(tx - 8, b.y);
+            ctx.lineTo(tx - 8, b.y + b.h);
+            ctx.moveTo(tx + 8, b.y);
+            ctx.lineTo(tx + 8, b.y + b.h);
+          }
+          ctx.stroke();
         }
-        ctx.strokeStyle = isDay ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.35)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        const tracks = Math.max(1, Math.floor(b.w / 48));
-        for (let t = 0; t < tracks; t++) {
-          const tx = b.x + ((t + 0.5) * b.w) / tracks;
-          ctx.moveTo(tx - 8, b.y);
-          ctx.lineTo(tx - 8, b.y + b.h);
-          ctx.moveTo(tx + 8, b.y);
-          ctx.lineTo(tx + 8, b.y + b.h);
-        }
-        ctx.stroke();
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
         ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
       } else if (b.roofType === 'container') {
@@ -569,6 +754,103 @@ export class TacticalRenderer {
         ctx.fillRect(2, -3, 5, 1.5);
         ctx.fillRect(2, 1, 5, 1.5);
       }
+      ctx.restore();
+    }
+  }
+
+  drawHazards(ctx, state, tod) {
+    const hazards = state.hazards || [];
+    if (hazards.length === 0) return;
+    const { elapsed } = state;
+    const isDay = tod === 'day';
+
+    for (let i = 0; i < hazards.length; i++) {
+      const hz = hazards[i];
+      ctx.save();
+      ctx.translate(hz.x, hz.y);
+
+      if (hz.type === 'rubble') {
+        const grad = ctx.createRadialGradient(0, 0, hz.r * 0.15, 0, 0, hz.r);
+        grad.addColorStop(0, 'rgba(120, 113, 108, 0.42)');
+        grad.addColorStop(0.75, 'rgba(87, 83, 78, 0.24)');
+        grad.addColorStop(1, 'rgba(87, 83, 78, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, hz.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let k = 0; k < 14; k++) {
+          const ang = k * 2.39996 + hz.x * 0.01;
+          const dist = hz.r * (0.18 + ((k * 37) % 100) / 145);
+          const rx = Math.cos(ang) * dist;
+          const ry = Math.sin(ang) * dist;
+          ctx.fillStyle = k % 3 === 0 ? '#b45309' : k % 2 === 0 ? '#78716c' : '#a8a29e';
+          ctx.fillRect(rx - 3, ry - 2, 6, 4);
+        }
+
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.34)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, hz.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.72)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('RUBBLE', 0, hz.r + 9);
+      } else if (hz.type === 'fuel_spill') {
+        const alpha = Math.max(0.25, hz.intensity ?? 1);
+        const grad = ctx.createRadialGradient(0, 0, hz.r * 0.1, 0, 0, hz.r);
+        grad.addColorStop(0, `rgba(17, 24, 39, ${(0.82 * alpha).toFixed(2)})`);
+        grad.addColorStop(0.5, `rgba(88, 28, 135, ${(0.42 * alpha).toFixed(2)})`);
+        grad.addColorStop(0.8, `rgba(14, 116, 144, ${(0.28 * alpha).toFixed(2)})`);
+        grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, hz.r * 1.12, hz.r * 0.86, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pulse = 0.45 + 0.3 * Math.sin(elapsed * 4.2 + i);
+        ctx.strokeStyle = `rgba(249, 115, 22, ${(pulse * alpha).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, hz.r * 1.05, hz.r * 0.8, 0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = `rgba(251, 146, 60, ${(0.88 * alpha).toFixed(2)})`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FUEL SLICK', 0, 0);
+      } else if (hz.type === 'flood_water') {
+        const grad = ctx.createRadialGradient(0, 0, hz.r * 0.15, 0, 0, hz.r);
+        grad.addColorStop(0, isDay ? 'rgba(14, 116, 144, 0.44)' : 'rgba(12, 74, 110, 0.48)');
+        grad.addColorStop(0.75, 'rgba(56, 189, 248, 0.2)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, hz.r * 1.15, hz.r * 0.85, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        const rip = ((elapsed * 14 + i * 19) % Math.max(12, hz.r * 0.72)) + 6;
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rip * 1.1, rip * 0.8, -0.18, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.76)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FLOODWATER', 0, hz.r * 0.85 + 9);
+      }
+
       ctx.restore();
     }
   }

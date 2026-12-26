@@ -138,12 +138,18 @@ export class GameEngine {
       color: null,
     }));
 
+    const initialHazards = (map.hazards || []).map((h) => ({
+      ...h,
+      intensity: 1.0,
+    }));
+
     this.state = {
       mission,
       map,
       squads,
       crowd,
       decals: initialDecals,
+      hazards: initialHazards,
       projectiles: [],
       gasClouds: [],
       fires: initialFires,
@@ -284,7 +290,9 @@ export class GameEngine {
     const padY = 28;
     const zoomX = (rect.width - padX) / map.width;
     const zoomY = (rect.height - padY) / map.height;
-    this.camera.zoom = Math.max(this.camera.minZoom, Math.min(1.15, Math.min(zoomX, zoomY)));
+    const fitZoom = Math.min(zoomX, zoomY);
+    this.camera.minZoom = Math.max(0.36, Math.min(0.55, fitZoom * 0.88));
+    this.camera.zoom = Math.max(this.camera.minZoom, Math.min(1.15, fitZoom));
     this.camera.x = map.width * 0.5;
     this.camera.y = map.height * 0.5;
     this.camera.vx = 0;
