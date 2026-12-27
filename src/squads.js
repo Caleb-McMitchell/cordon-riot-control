@@ -119,10 +119,11 @@ export function createSquads(mission) {
       pauseHoldLeft: 0,
       members,
       abilities,
-      // Snatch squad active target & saved planned route to resume after arrest
+      // Snatch squad active target & saved planned route / starting post to return to after arrest
       arrestTargetId: null,
       arrestReturnPath: null,
       arrestReturnFacing: null,
+      arrestReturnIsOrigin: false,
       // Water cannon active spray state (Pulse / Sweep)
       waterActive: false,
       waterValveOpen: false,
@@ -166,6 +167,7 @@ export function setSquadPath(squad, points, endAngle = null, preserveExisting = 
   if (!preserveExisting) {
     squad.arrestReturnPath = null;
     squad.arrestReturnFacing = null;
+    squad.arrestReturnIsOrigin = false;
     squad.facingOverride = null;
     squad.waitingGoCode = null;
     squad.pauseHoldLeft = 0;
@@ -269,12 +271,15 @@ function resumeSnatchPlannedPath(state, squad) {
   if (!squad.arrestReturnPath || squad.arrestReturnPath.length === 0) {
     squad.arrestReturnPath = null;
     squad.arrestReturnFacing = null;
+    squad.arrestReturnIsOrigin = false;
     return;
   }
   const remaining = squad.arrestReturnPath;
   squad.arrestReturnPath = null;
   const savedFacing = squad.arrestReturnFacing;
   squad.arrestReturnFacing = null;
+  const returningToOrigin = !!squad.arrestReturnIsOrigin;
+  squad.arrestReturnIsOrigin = false;
 
   const nextWp = remaining[0];
   let leadWps = [];
@@ -288,13 +293,26 @@ function resumeSnatchPlannedPath(state, squad) {
     }
   }
 
-  squad.path = leadWps.concat(remaining);
-  squad.facingOverride = savedFacing;
+  const fullReturn = leadWps.concat(remaining);
+  if (returningToOrigin) {
+    for (const wp of fullReturn) {
+      wp._autoReturn = true;
+    }
+  }
+
+  squad.path = fullReturn;
+  // When returning to starting post, face direction of travel until arrival, then restore original facing
+  squad.facingOverride = returningToOrigin ? null : savedFacing;
   const first = squad.path[0];
   if (first && Math.hypot(first.x - squad.x, first.y - squad.y) > 6) {
     squad.targetAngle = Math.atan2(first.y - squad.y, first.x - squad.x);
   }
-  state.addFloatingText?.(squad.x, squad.y - 18, 'RESUMING ROUTE', '#34d399');
+  state.addFloatingText?.(
+    squad.x,
+    squad.y - 18,
+    returningToOrigin ? 'RETURNING TO POST' : 'RESUMING ROUTE',
+    '#34d399'
+  );
 }
 
 export function evaluateTrainingObjectives(state) {
@@ -1404,27 +1422,52 @@ function executeSquadAbility(state, squad, abilityId, targetPos = null, fromWayp
       }
     }
     if (best) {
+      const savedAngle = squad.facingOverride !== null ? squad.facingOverride : squad.angle;
       if (fromWaypoint && squad.path.length > 0) {
         const wp0 = squad.path[0];
         const rest = squad.path.slice(1);
         const keepNode = !!(wp0.pauseDuration > 0 || wp0.goCode);
         if (keepNode) {
           const returnNode = createWaypoint(wp0.x, wp0.y, {
-            facing: wp0.facing,
+            facing: wp0.facing !== null ? wp0.facing : savedAngle,
             clearFacing: wp0.clearFacing,
             goCode: wp0.goCode,
             pauseDuration: wp0.pauseDuration,
           });
           squad.arrestReturnPath = [returnNode, ...rest];
+          squad.arrestReturnIsOrigin = false;
         } else if (rest.length > 0) {
           squad.arrestReturnPath = rest;
+          squad.arrestReturnIsOrigin = false;
         } else {
-          squad.arrestReturnPath = [createWaypoint(wp0.x, wp0.y, { facing: wp0.facing })];
+          squad.arrestReturnPath = [
+            createWaypoint(wp0.x, wp0.y, {
+              facing: wp0.facing !== null ? wp0.facing : savedAngle,
+            }),
+          ];
+          squad.arrestReturnIsOrigin = true;
         }
         squad.arrestReturnFacing = squad.facingOverride;
       } else if (!fromWaypoint) {
-        squad.arrestReturnPath = null;
-        squad.arrestReturnFacing = null;
+        const isInPlaceOnly =
+          squad.path.length === 1 &&
+          Math.hypot(squad.path[0].x - squad.x, squad.path[0].y - squad.y) <= 16;
+        const isAutoReturnOnly =
+          squad.path.length > 0 && squad.path.every((wp) => wp._autoReturn);
+
+        if (squad.arrestTargetId !== null && squad.arrestReturnPath && squad.arrestReturnPath.length > 0) {
+          // Retargeting mid-arrest: keep the saved return destination/route intact
+        } else if (squad.path.length === 0 || isInPlaceOnly || isAutoReturnOnly) {
+          const originFacing =
+            isInPlaceOnly && squad.path[0].facing !== null ? squad.path[0].facing : savedAngle;
+          squad.arrestReturnPath = [createWaypoint(squad.x, squad.y, { facing: originFacing })];
+          squad.arrestReturnFacing = squad.facingOverride;
+          squad.arrestReturnIsOrigin = true;
+        } else {
+          squad.arrestReturnPath = null;
+          squad.arrestReturnFacing = null;
+          squad.arrestReturnIsOrigin = false;
+        }
       }
 
       squad.arrestTargetId = best.id;

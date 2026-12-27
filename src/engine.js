@@ -448,6 +448,7 @@ export class GameEngine {
     sq.arrestTargetId = null;
     sq.arrestReturnPath = null;
     sq.arrestReturnFacing = null;
+    sq.arrestReturnIsOrigin = false;
     sq.waitingGoCode = null;
     sq.pauseHoldLeft = 0;
     sq.facingOverride = null;
