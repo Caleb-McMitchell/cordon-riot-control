@@ -373,6 +373,12 @@ export class TacticalAudio {
     setTimeout(() => this.playTone(920, 1240, 0.11, 'sine', 0.07), 75);
   }
 
+  playCameraShutter() {
+    // Crisp mechanical shutter click + brief flash capacitor chirp
+    this.playNoise(0.032, 3600, 'bandpass', 0.06, 2.2);
+    this.playTone(1850, 2600, 0.045, 'sine', 0.025);
+  }
+
   playVictory() {
     this.unlock();
     const notes = [523, 659, 784, 1046];

@@ -717,6 +717,11 @@ export class TacticalUI {
       const todTag = todLabels[m.timeOfDay] || 'DAY OPS';
       const diffNum = m.difficulty || 1;
       const diffLabel = m.difficultyLabel || 'ROUTINE';
+      const pressCount = Array.isArray(m.journalists) ? m.journalists.length : 0;
+      const pressPill =
+        pressCount > 0
+          ? `<span class="press-pill" title="Neutral press photographers present on scene">PRESS${pressCount > 1 ? ` ×${pressCount}` : ''}</span>`
+          : '';
 
       const card = document.createElement('button');
       card.className = 'mission-card';
@@ -726,6 +731,7 @@ export class TacticalUI {
           <div class="mission-head-left">
             <span class="mission-code">${m.code} // ${todTag}</span>
             <span class="diff-pill diff-${diffNum}">${diffLabel}</span>
+            ${pressPill}
           </div>
           <span class="mission-stars">${starHtml}</span>
         </div>

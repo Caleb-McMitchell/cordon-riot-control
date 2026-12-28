@@ -1335,6 +1335,18 @@ kbd {
 .diff-pill.diff-4 { background: rgba(249, 115, 22, 0.15); border-color: rgba(249, 115, 22, 0.48); color: #fdba74; }
 .diff-pill.diff-5 { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.52); color: #fca5a5; }
 
+.press-pill {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 5.5px;
+  border-radius: 3px;
+  background: rgba(190, 242, 100, 0.16);
+  border: 1px solid rgba(190, 242, 100, 0.58);
+  color: #d9f99d;
+}
+
 .mission-stars {
   font-size: 11.5px;
   letter-spacing: 1.5px;

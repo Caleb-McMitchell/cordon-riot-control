@@ -21,7 +21,7 @@ import {
   pointToSegmentProjection,
   evaluateTrainingObjectives,
 } from './squads.js';
-import { createCrowd, updateCrowdAndHazards } from './crowd.js';
+import { createCrowd, createJournalists, updateCrowdAndHazards } from './crowd.js';
 import { TacticalRenderer } from './renderer.js';
 import { TacticalAudio } from './audio.js';
 
@@ -118,6 +118,7 @@ export class GameEngine {
     const map = getMapLayout(mission.mapId);
     const squads = createSquads(mission);
     const crowd = createCrowd(map, mission);
+    const journalists = createJournalists(map, mission);
     const totalOfficers = squads.reduce((sum, sq) => sum + sq.members.length, 0);
     const totalInstigators = crowd.filter((p) => p.isInstigator).length;
 
@@ -148,6 +149,7 @@ export class GameEngine {
       map,
       squads,
       crowd,
+      journalists,
       decals: initialDecals,
       hazards: initialHazards,
       projectiles: [],
@@ -169,6 +171,7 @@ export class GameEngine {
       breachTimer: 0,
       breachWarnCooldown: 0,
       batonWarnCooldown: 0,
+      pressWarnCooldown: 0,
       peacefulHarmAccum: 0,
       training: {
         usedFormations: new Set(),
@@ -182,6 +185,9 @@ export class GameEngine {
         instigatorsTotal: totalInstigators,
         instigatorsArrested: 0,
         riotersArrested: 0,
+        journalistsTotal: journalists.length,
+        journalistsArrested: 0,
+        journalistsHarmed: 0,
         totalOfficers,
         officersDowned: 0,
         civilianHarm: 0,
@@ -446,6 +452,7 @@ export class GameEngine {
     if (!sq) return;
     sq.path = [];
     sq.arrestTargetId = null;
+    sq.arrestTargetIsJournalist = false;
     sq.arrestReturnPath = null;
     sq.arrestReturnFacing = null;
     sq.arrestReturnIsOrigin = false;

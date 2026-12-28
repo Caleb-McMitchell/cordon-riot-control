@@ -8,6 +8,7 @@ import {
   getFormationSlots,
 } from './constants.js';
 import { resolveMapCollision, isSegmentClear, findNavPath, hasLineOfSight } from './maps.js';
+import { applyToolHitToJournalist } from './crowd.js';
 
 export function normalizeAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
@@ -83,6 +84,7 @@ export function createSquads(mission) {
       batonAnim: 0,
       batonStrikeCooldown: 0,
       arrestingId: null,
+      arrestingIsJournalist: false,
       arrestProgress: 0,
       navPath: [],
       stuckTimer: 0,
@@ -121,6 +123,7 @@ export function createSquads(mission) {
       abilities,
       // Snatch squad active target & saved planned route / starting post to return to after arrest
       arrestTargetId: null,
+      arrestTargetIsJournalist: false,
       arrestReturnPath: null,
       arrestReturnFacing: null,
       arrestReturnIsOrigin: false,
@@ -164,6 +167,7 @@ export function setSquadPath(squad, points, endAngle = null, preserveExisting = 
     return createWaypoint(p.x, p.y);
   });
   squad.arrestTargetId = null;
+  squad.arrestTargetIsJournalist = false;
   if (!preserveExisting) {
     squad.arrestReturnPath = null;
     squad.arrestReturnFacing = null;
@@ -453,9 +457,12 @@ export function updateSquads(state, dt) {
 
     // Snatch Squad dynamic pursuit if arrestTargetId is set
     if (squad.type === 'snatch' && squad.arrestTargetId !== null) {
-      const target = crowd.find((p) => p.id === squad.arrestTargetId && p.active && p.state !== CROWD_STATE.ARRESTED);
+      const target = squad.arrestTargetIsJournalist
+        ? (state.journalists || []).find((j) => j.id === squad.arrestTargetId && j.active && !j.arrested)
+        : crowd.find((p) => p.id === squad.arrestTargetId && p.active && p.state !== CROWD_STATE.ARRESTED);
       if (!target) {
         squad.arrestTargetId = null;
+        squad.arrestTargetIsJournalist = false;
         resumeSnatchPlannedPath(state, squad);
       } else {
         const d = Math.hypot(target.x - squad.x, target.y - squad.y);
@@ -829,18 +836,28 @@ function updateSnatchArrest(state, squad, aliveMembers, dt) {
   const lead = aliveMembers[0];
   if (!lead) return;
 
-  // Pick arrest candidate: explicit target first, else closest Instigator / stunned Rioter within 40px
+  // Pick arrest candidate: explicit target first (including targeted journalist), else closest Instigator / stunned Rioter within 38px
   let candidate = null;
   if (squad.arrestTargetId !== null) {
-    candidate = crowd.find(
-      (p) =>
-        p.id === squad.arrestTargetId &&
-        p.active &&
-        p.state !== CROWD_STATE.ARRESTED &&
-        Math.hypot(p.x - lead.x, p.y - lead.y) < 42
-    );
+    if (squad.arrestTargetIsJournalist) {
+      candidate = (state.journalists || []).find(
+        (j) =>
+          j.id === squad.arrestTargetId &&
+          j.active &&
+          !j.arrested &&
+          Math.hypot(j.x - lead.x, j.y - lead.y) < 44
+      );
+    } else {
+      candidate = crowd.find(
+        (p) =>
+          p.id === squad.arrestTargetId &&
+          p.active &&
+          p.state !== CROWD_STATE.ARRESTED &&
+          Math.hypot(p.x - lead.x, p.y - lead.y) < 42
+      );
+    }
   }
-  if (!candidate) {
+  if (!candidate && !squad.arrestTargetIsJournalist) {
     let bestD = 38;
     for (const p of crowd) {
       if (!p.active || p.state === CROWD_STATE.ARRESTED || p.state === CROWD_STATE.DISPERSING) continue;
@@ -858,6 +875,7 @@ function updateSnatchArrest(state, squad, aliveMembers, dt) {
 
   if (!candidate) {
     lead.arrestingId = null;
+    lead.arrestingIsJournalist = false;
     lead.arrestProgress = 0;
     return;
   }
@@ -867,8 +885,10 @@ function updateSnatchArrest(state, squad, aliveMembers, dt) {
   candidate.vy *= 0.25;
   candidate.beingArrested = true;
 
-  if (lead.arrestingId !== candidate.id) {
+  const isJ = !!candidate.isJournalist;
+  if (lead.arrestingId !== candidate.id || lead.arrestingIsJournalist !== isJ) {
     lead.arrestingId = candidate.id;
+    lead.arrestingIsJournalist = isJ;
     lead.arrestProgress = 0;
   }
 
@@ -877,19 +897,37 @@ function updateSnatchArrest(state, squad, aliveMembers, dt) {
   lead.batonAnim = 0.25;
 
   if (lead.arrestProgress >= 1.0) {
-    candidate.state = CROWD_STATE.ARRESTED;
-    candidate.active = false;
-    candidate.beingArrested = false;
+    if (isJ) {
+      candidate.active = false;
+      candidate.arrested = true;
+      candidate.beingArrested = false;
+    } else {
+      candidate.state = CROWD_STATE.ARRESTED;
+      candidate.active = false;
+      candidate.beingArrested = false;
+    }
     lead.arrestingId = null;
+    lead.arrestingIsJournalist = false;
     lead.arrestProgress = 0;
-    if (squad.arrestTargetId === candidate.id) {
+    if (squad.arrestTargetId === candidate.id && squad.arrestTargetIsJournalist === isJ) {
       squad.arrestTargetId = null;
+      squad.arrestTargetIsJournalist = false;
       resumeSnatchPlannedPath(state, squad);
     }
 
     audio.playArrest();
 
-    if (candidate.isInstigator) {
+    if (isJ) {
+      state.stats.journalistsArrested = (state.stats.journalistsArrested || 0) + 1;
+      state.stats.civilianHarm += 2;
+      state.publicOpinion = Math.max(0, state.publicOpinion - 12);
+      addFloatingText(candidate.x, candidate.y - 14, 'JOURNALIST ARRESTED -12% PR', '#ef4444');
+      pushRadio(
+        'SILVER',
+        'PRESS DETAINED: Journalist arrested — severe public opinion backlash, press coverage removed from scene.',
+        'danger'
+      );
+    } else if (candidate.isInstigator) {
       state.stats.instigatorsArrested++;
       state.publicOpinion = Math.min(100, state.publicOpinion + 4);
       addFloatingText(candidate.x, candidate.y - 12, 'INSTIGATOR DETAINED +4% PR', '#34d399');
@@ -1077,6 +1115,26 @@ function updateWaterCannonStream(state, squad, truck, dt) {
     }
   }
 
+  // Check journalists hit by the Water Cannon spray -> stunned + opinion penalty
+  for (const j of state.journalists || []) {
+    if (!j.active) continue;
+    const proj = pointToSegmentProjection(j.x, j.y, truck.x, truck.y, endX, endY);
+    const coneWidth = (isSweep ? 16 : 14) + proj.t * (isSweep ? 26 : 22);
+    if (proj.dist < coneWidth) {
+      const power = (1 - proj.t * 0.35) * (isSweep ? 175 : 240);
+      j.wetTimer = 2.0;
+      applyToolHitToJournalist(
+        state,
+        j,
+        'Water Cannon',
+        5,
+        4.8,
+        Math.cos(aimAngle) * power * dt,
+        Math.sin(aimAngle) * power * dt
+      );
+    }
+  }
+
   if (hitPeacefulThisTick) {
     state.peacefulHarmAccum += dt * (isSweep ? 0.45 : 0.7);
     if (state.peacefulHarmAccum > 0.75) {
@@ -1116,10 +1174,16 @@ function updateGunnerBatonRounds(state, squad, aliveMembers, dt) {
 
   // Avoid double-firing at someone who already has a baton round inbound
   const inboundIds = new Set();
+  const inboundJournalistIds = new Set();
   for (let i = 0; i < projectiles.length; i++) {
     const pr = projectiles[i];
-    if (pr.type === 'baton_round' && pr.targetCrowdId !== undefined && pr.targetCrowdId !== null) {
-      inboundIds.add(pr.targetCrowdId);
+    if (pr.type === 'baton_round') {
+      if (pr.targetCrowdId !== undefined && pr.targetCrowdId !== null) {
+        inboundIds.add(pr.targetCrowdId);
+      }
+      if (pr.targetJournalistId !== undefined && pr.targetJournalistId !== null) {
+        inboundJournalistIds.add(pr.targetJournalistId);
+      }
     }
   }
 
@@ -1148,6 +1212,23 @@ function updateGunnerBatonRounds(state, squad, aliveMembers, dt) {
     }
   }
 
+  // Journalists inside the selected firing arc can also be struck (stunning them at a PR cost)
+  for (const j of state.journalists || []) {
+    if (!j.active || j.stunTimer > 1.5 || inboundJournalistIds.has(j.id)) continue;
+    const dx = j.x - squad.x;
+    const dy = j.y - squad.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 18 || dist > maxRange) continue;
+    const ang = Math.atan2(dy, dx);
+    if (Math.abs(normalizeAngle(ang - centerAng)) > halfArc) continue;
+    if (!hasLineOfSight(map, shooter.x, shooter.y, j.x, j.y)) continue;
+
+    if (dist < bestScore) {
+      bestScore = dist;
+      bestTarget = j;
+    }
+  }
+
   if (!bestTarget) {
     squad.batonFireTimer = 0.14;
     return;
@@ -1169,7 +1250,8 @@ function updateGunnerBatonRounds(state, squad, aliveMembers, dt) {
     startY: shooter.y,
     targetX: bestTarget.x,
     targetY: bestTarget.y,
-    targetCrowdId: bestTarget.id,
+    targetCrowdId: bestTarget.isJournalist ? null : bestTarget.id,
+    targetJournalistId: bestTarget.isJournalist ? bestTarget.id : null,
     t: 0,
     duration: Math.max(0.14, Math.min(0.42, shotDist / 640)),
   });
@@ -1409,7 +1491,7 @@ function executeSquadAbility(state, squad, abilityId, targetPos = null, fromWayp
   }
 
   if (abilityId === 'snatch_arrest' && targetPos) {
-    // Pick nearest Instigator or Rioter near click
+    // Pick nearest Instigator, Rioter, or directly clicked Journalist near click
     let best = null;
     let bestD = 75;
     for (const p of state.crowd) {
@@ -1419,6 +1501,14 @@ function executeSquadAbility(state, squad, abilityId, targetPos = null, fromWayp
       if (d * priority < bestD) {
         bestD = d * priority;
         best = p;
+      }
+    }
+    for (const j of state.journalists || []) {
+      if (!j.active || j.arrested) continue;
+      const d = Math.hypot(j.x - targetPos.x, j.y - targetPos.y);
+      if (d <= 44 && d * 0.45 < bestD) {
+        bestD = d * 0.45;
+        best = j;
       }
     }
     if (best) {
@@ -1471,10 +1561,16 @@ function executeSquadAbility(state, squad, abilityId, targetPos = null, fromWayp
       }
 
       squad.arrestTargetId = best.id;
+      squad.arrestTargetIsJournalist = !!best.isJournalist;
       squad.path = [createWaypoint(best.x, best.y)];
       ab.cooldownLeft = ab.cooldown;
       state.audio.playRadioConfirm();
-      state.addFloatingText(best.x, best.y - 16, 'TARGET LOCKED', '#34d399');
+      state.addFloatingText(
+        best.x,
+        best.y - 16,
+        best.isJournalist ? 'PRESS TARGETED' : 'TARGET LOCKED',
+        best.isJournalist ? '#facc15' : '#34d399'
+      );
       return true;
     } else {
       state.addFloatingText(targetPos.x, targetPos.y - 10, 'NO TARGET NEAR CLICK', '#f59e0b');

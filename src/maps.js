@@ -51,7 +51,10 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 45,
     wind: { x: 10, y: -4 },
     briefingTip:
-      'TIP: Shield 1 and 2 begin angled in Echelon on each carriageway to peel crowds towards the green north and south side-street exits, while Snatch 1 waits behind the central median.',
+      'TIP: Shield 1 and 2 begin angled in Echelon on each carriageway to peel crowds towards the green north and south side-street exits. Watch for the Press photographer — force used on peaceful crowds in their line of sight multiplies opinion loss.',
+    journalists: [
+      { x: 545, y: 265 },
+    ],
     crowdConfig: {
       total: 64,
       rioterRatio: 0.24,
@@ -75,7 +78,7 @@ export const MISSION_CATALOG = [
     title: 'University Quadrangle',
     subtitle: 'Grand Courtyard & High Public Scrutiny',
     description:
-      'Students have gathered across the manicured quadrangle lawns south of Senate Building while three instigators attempt to provoke clashes. Keep public opinion high with disciplined funnelling and surgical Snatch arrests around the central cenotaph.',
+      'Students have gathered across the manicured quadrangle lawns south of Senate Building under the watchful cameras of two press photographers. Keep public opinion high with disciplined funnelling and surgical Snatch arrests around the central cenotaph.',
     intelLevel: 84,
     tags: ['Day Ops', 'High PR Sensitivity'],
     mapId: 'campus_quad',
@@ -84,7 +87,11 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 55,
     wind: { x: 7, y: 6 },
     briefingTip:
-      'TIP: The 2×2 quad lawns create tight walkways around the central monument. Use Demonstrate Force (H) to keep peaceful students moving towards the West and East gates while Snatch 1 extracts all three instigators.',
+      'TIP: Two Press journalists are covering the quadrangle! Use Closed Cordon (F) to push press back safely out of sightlines, or keep baton force strictly off peaceful students while Snatch 1 extracts the instigators.',
+    journalists: [
+      { x: 245, y: 515 },
+      { x: 1035, y: 515 },
+    ],
     crowdConfig: {
       total: 72,
       rioterRatio: 0.18,
@@ -144,7 +151,7 @@ export const MISSION_CATALOG = [
     title: 'Monument Square',
     subtitle: 'Diagonal Plaza Split & Snatch Extraction',
     description:
-      'Demonstrators have occupied the open stone square south-east of the Law Courts. Agitators behind the fountain are whipping the crowd into a riot while loose rubble piles feed missiles. Split the square with a Wedge and extract all four instigators.',
+      'Demonstrators have occupied the open stone square south-east of the Law Courts with press crews filming around the fountain. Agitators are whipping the crowd into a riot while loose rubble piles feed missiles — split the square cleanly and extract all four instigators.',
     intelLevel: 54,
     tags: ['Dusk Ops', 'Diagonal Plaza'],
     mapId: 'plaza',
@@ -153,7 +160,11 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 45,
     wind: { x: 12, y: 9 },
     briefingTip:
-      'TIP: Shield 2 starts in Wedge facing South-East to cleave the crowd around the central fountain, while Shield 1 guards the Courts steps. Keep foot units clear of the South-East rubble pile.',
+      'TIP: Shield 2 starts in Wedge facing South-East to cleave the crowd around the fountain. Mind the two Press photographers — avoid Baton Rounds or CS Gas on peaceful crowds in their sightlines.',
+    journalists: [
+      { x: 645, y: 375 },
+      { x: 475, y: 565 },
+    ],
     crowdConfig: {
       total: 84,
       rioterRatio: 0.3,
@@ -214,7 +225,7 @@ export const MISSION_CATALOG = [
     title: 'Matchday Turnstiles',
     subtitle: 'Crush-Barrier Chicanes & Coach Apron',
     description:
-      'Post-match disorder has erupted south of the Main Stand turnstiles as rival groups surge northwards through the steel barrier chicanes around a burning flare bin. Hold the turnstile concourse and use Water Cannon Sweep down the central spine.',
+      'Post-match disorder has erupted south of the Main Stand turnstiles as rival groups surge northwards through the steel barrier chicanes around a burning flare bin, with matchday press on scene. Hold the concourse and use Water Cannon Sweep down the central spine.',
     intelLevel: 60,
     tags: ['Dusk Ops', 'Barrier Chicanes'],
     mapId: 'stadium_approach',
@@ -223,7 +234,10 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 45,
     wind: { x: 9, y: 8 },
     briefingTip:
-      'TIP: Shield 1 and 2 begin angled in Echelon across the flank chicanes to divert fans into the West and East coach exits, while Water Cannon 1 holds a clear firing corridor down the centre.',
+      'TIP: Shield 1 and 2 begin angled in Echelon across the flank chicanes to divert fans into the West and East coach exits. Watch out for the matchday Press photographer near the concourse!',
+    journalists: [
+      { x: 325, y: 595 },
+    ],
     initialFires: [
       { x: 610, y: 635, radius: 34, persistent: false, life: 95 },
     ],
@@ -288,7 +302,7 @@ export const MISSION_CATALOG = [
     title: 'Interface Flashpoint',
     subtitle: 'Horizontal Peace Wall & Three Burning Gates',
     description:
-      'Nocturnal disorder has erupted south of the concrete interface wall, with petrol bombs and improvised barricades choking both main vehicle gates and a leaking fuel slick near the east crossing. Hold the three wall openings and protect the northern residential estate.',
+      'Nocturnal disorder has erupted south of the concrete interface wall, with petrol bombs, improvised barricades, and a leaking fuel slick near the east crossing — all filmed by a press photojournalist. Hold the three wall openings and protect the northern estate.',
     intelLevel: 38,
     tags: ['Night Ops', 'Peace Wall'],
     mapId: 'interface_junction',
@@ -297,7 +311,10 @@ export const MISSION_CATALOG = [
     minPublicOpinion: 42,
     wind: { x: -10, y: -6 },
     briefingTip:
-      'TIP: The horizontal wall divides North from South with three narrow gates. Douse the gateway fires and wash away the eastern fuel slick with Water Cannon 1 while Shields seal the crossings.',
+      'TIP: Douse the gateway fires and wash away the eastern fuel slick with Water Cannon 1 while Shields seal the crossings. A Press photographer is covering the interface — manage sightlines carefully.',
+    journalists: [
+      { x: 750, y: 525 },
+    ],
     initialFires: [
       { x: 390, y: 525, radius: 34, persistent: false, life: 95 },
       { x: 1110, y: 525, radius: 34, persistent: false, life: 95 },
@@ -870,6 +887,7 @@ export function buildSandboxMission(cfg) {
       ? 'SANDBOX: Experiment freely with formations, CS gas drift, snatch extractions, and crowd psychology.'
       : 'SANDBOX: No Snatch Squad assigned — instigators have been omitted so this exercise remains cleanly completable.',
     initialFires: refMission.initialFires || [],
+    journalists: refMission.journalists || [],
     crowdConfig: {
       total: cfg.crowdTotal,
       rioterRatio: cfg.rioterRatio,

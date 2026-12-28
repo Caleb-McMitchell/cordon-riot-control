@@ -6,8 +6,11 @@ import {
   isInExitZone,
   isInProtectedZone,
   hasLineOfSight,
+  isSegmentClear,
+  findNearestValidPoint,
+  findNavPath,
 } from './maps.js';
-import { normalizeAngle } from './squads.js';
+import { normalizeAngle, lerpAngle } from './squads.js';
 
 function getNearestProtectedCenter(map, x, y) {
   const zones = map.protectedZones || [];
@@ -104,12 +107,56 @@ export function createCrowd(map, mission) {
   return list;
 }
 
+export function createJournalists(map, mission) {
+  const specs = mission.journalists || [];
+  if (!Array.isArray(specs) || specs.length === 0) return [];
+  const list = [];
+
+  for (let i = 0; i < specs.length; i++) {
+    const spec = specs[i];
+    const safe = isBlocked(map, spec.x, spec.y, WORLD.CROWD_RADIUS + 4)
+      ? findNearestValidPoint(map, spec.x, spec.y, WORLD.CROWD_RADIUS + 4)
+      : { x: spec.x, y: spec.y };
+    const rally = getNearestProtectedCenter(map, safe.x, safe.y);
+    list.push({
+      id: i,
+      active: true,
+      arrested: false,
+      isJournalist: true,
+      x: safe.x,
+      y: safe.y,
+      vx: 0,
+      vy: 0,
+      angle: spec.angle !== undefined ? spec.angle : Math.atan2(rally.y - safe.y, rally.x - safe.x),
+      walkPhase: Math.random() * Math.PI * 2,
+      stunTimer: 0,
+      wetTimer: 0,
+      gasExposure: 0,
+      beingArrested: false,
+      flashTimer: 0,
+      flashCooldown: 1.4 + Math.random() * 2.2,
+      alertFlashTimer: 0,
+      focusX: rally.x,
+      focusY: rally.y,
+      toolHarmCooldown: 0,
+      batonHitCooldown: 0,
+      navPath: [],
+      repathTimer: 0,
+      preferredSide: i % 2 === 0 ? 1 : -1,
+      seed: Math.random(),
+    });
+  }
+
+  return list;
+}
+
 export function updateCrowdAndHazards(state, dt) {
   updateProjectiles(state, dt);
   updateGasClouds(state, dt);
   updateFires(state, dt);
   updateParticles(state, dt);
   updateCrowdAgents(state, dt);
+  updateJournalists(state, dt);
 }
 
 function updateProjectiles(state, dt) {
@@ -188,8 +235,17 @@ function resolveProjectileImpact(state, pr) {
       });
     }
 
+    const journalists = state.journalists || [];
+    let hitJournalist = null;
+    if (pr.targetJournalistId !== undefined && pr.targetJournalistId !== null) {
+      const cand = journalists.find((j) => j.id === pr.targetJournalistId && j.active);
+      if (cand && Math.hypot(cand.x - pr.targetX, cand.y - pr.targetY) <= 34) {
+        hitJournalist = cand;
+      }
+    }
+
     let hit = null;
-    if (pr.targetCrowdId !== undefined && pr.targetCrowdId !== null) {
+    if (!hitJournalist && pr.targetCrowdId !== undefined && pr.targetCrowdId !== null) {
       const cand = crowd.find(
         (p) =>
           p.id === pr.targetCrowdId &&
@@ -200,7 +256,7 @@ function resolveProjectileImpact(state, pr) {
         hit = cand;
       }
     }
-    if (!hit) {
+    if (!hit && !hitJournalist) {
       let bestD = 18;
       for (const p of crowd) {
         if (!p.active || p.state === CROWD_STATE.ARRESTED) continue;
@@ -210,6 +266,29 @@ function resolveProjectileImpact(state, pr) {
           hit = p;
         }
       }
+      for (const j of journalists) {
+        if (!j.active) continue;
+        const d = Math.hypot(j.x - pr.targetX, j.y - pr.targetY);
+        if (d < bestD) {
+          bestD = d;
+          hit = null;
+          hitJournalist = j;
+        }
+      }
+    }
+
+    if (hitJournalist) {
+      const shotAng = Math.atan2(pr.targetY - pr.startY, pr.targetX - pr.startX);
+      applyToolHitToJournalist(
+        state,
+        hitJournalist,
+        'Baton Rounds',
+        7,
+        6.5,
+        Math.cos(shotAng) * 105,
+        Math.sin(shotAng) * 105
+      );
+      return;
     }
 
     if (hit) {
@@ -238,9 +317,10 @@ function resolveProjectileImpact(state, pr) {
         }
         state.stats.radicalized++;
         state.stats.civilianHarm++;
-        state.publicOpinion = Math.max(0, state.publicOpinion - 4);
-        addFloatingText(hit.x, hit.y - 12, 'RADICALISED! -4% PR', '#f97316');
-        if (state.batonWarnCooldown <= 0) {
+        const obs = checkJournalistObservation(state, hit.x, hit.y, 4, 'Baton Rounds');
+        state.publicOpinion = Math.max(0, state.publicOpinion - obs.penalty);
+        addFloatingText(hit.x, hit.y - 12, `RADICALISED! -${Math.round(obs.penalty)}% PR`, '#f97316');
+        if (!obs.witnessed && state.batonWarnCooldown <= 0) {
           state.batonWarnCooldown = 4.5;
           pushRadio('MEDIA', 'Outrage! Baton round struck a peaceful demonstrator — crowd radicalised!', 'danger');
         }
@@ -276,10 +356,11 @@ function resolveProjectileImpact(state, pr) {
 
     let peacefulHit = 0;
     let riotersHit = 0;
+    const blastR = pr.radius || 68;
     for (const p of crowd) {
       if (!p.active) continue;
       const d = Math.hypot(p.x - pr.targetX, p.y - pr.targetY);
-      if (d < (pr.radius || 68)) {
+      if (d < blastR) {
         p.stunTimer = Math.max(p.stunTimer, 4.8);
         if (p.state === CROWD_STATE.PEACEFUL) {
           p.anger += 48;
@@ -290,6 +371,14 @@ function resolveProjectileImpact(state, pr) {
         } else if (p.state === CROWD_STATE.INSTIGATOR) {
           riotersHit++;
         }
+      }
+    }
+
+    // Check journalists caught in flashbang blast -> stunned + opinion penalty
+    for (const j of state.journalists || []) {
+      if (!j.active) continue;
+      if (Math.hypot(j.x - pr.targetX, j.y - pr.targetY) < blastR) {
+        applyToolHitToJournalist(state, j, 'Flashbang', 5, 6.5);
       }
     }
 
@@ -476,13 +565,37 @@ function updateGasClouds(state, dt) {
       }
     }
 
+    // Journalists caught inside tear gas cloud are stunned & penalised
+    for (const j of state.journalists || []) {
+      if (!j.active) continue;
+      const d = Math.hypot(j.x - g.x, j.y - g.y);
+      if (d < g.radius) {
+        const strength = 1 - d / g.radius;
+        j.gasExposure = Math.min(1, j.gasExposure + dt * 1.15);
+        const awayX = (j.x - g.x) / (d || 1);
+        const awayY = (j.y - g.y) / (d || 1);
+        applyToolHitToJournalist(
+          state,
+          j,
+          'CS Tear Gas',
+          5,
+          5.5,
+          awayX * 42 * strength * dt,
+          awayY * 42 * strength * dt
+        );
+      }
+    }
+
     if (peacefulAffected >= 2 && g.peacefulPenaltyCooldown <= 0) {
       g.peacefulPenaltyCooldown = 3.6;
-      const pen = Math.min(6, 1.5 + peacefulAffected * 0.65);
+      const basePen = Math.min(6, 1.5 + peacefulAffected * 0.65);
+      const obs = checkJournalistObservation(state, g.x, g.y, basePen, 'CS Tear Gas');
       state.stats.civilianHarm += Math.min(3, peacefulAffected);
-      state.publicOpinion = Math.max(0, state.publicOpinion - pen);
-      addFloatingText(g.x, g.y - 16, `GAS ON PEACEFUL -${Math.round(pen)}% PR`, '#ef4444');
-      pushRadio('MEDIA', 'Outrage! Tear gas drifting into peaceful protesters!', 'danger');
+      state.publicOpinion = Math.max(0, state.publicOpinion - obs.penalty);
+      addFloatingText(g.x, g.y - 16, `GAS ON PEACEFUL -${Math.round(obs.penalty)}% PR`, '#ef4444');
+      if (!obs.witnessed) {
+        pushRadio('MEDIA', 'Outrage! Tear gas drifting into peaceful protesters!', 'danger');
+      }
     }
 
     // Gas slows non-grenadier officers slightly without damaging them (gas masks equipped)
@@ -972,11 +1085,12 @@ function updateCrowdAgents(state, dt) {
                 // Blue (peaceful) -> escalates one level to Yellow (agitated)
                 p.anger = 74;
                 state.stats.civilianHarm++;
-                state.publicOpinion = Math.max(0, state.publicOpinion - 1.5);
-                if (Math.random() < 0.55) {
-                  addFloatingText(p.x, p.y - 12, 'AGITATED! -2% PR', '#fbbf24');
+                const obs = checkJournalistObservation(state, p.x, p.y, 1.5, 'Baton Charge');
+                state.publicOpinion = Math.max(0, state.publicOpinion - obs.penalty);
+                if (obs.witnessed || Math.random() < 0.55) {
+                  addFloatingText(p.x, p.y - 12, `AGITATED! -${Math.round(obs.penalty)}% PR`, '#fbbf24');
                 }
-                if (state.batonWarnCooldown <= 0) {
+                if (!obs.witnessed && state.batonWarnCooldown <= 0) {
                   state.batonWarnCooldown = 4.5;
                   pushRadio('MEDIA', 'Batons struck peaceful protesters — crowd escalating!', 'warn');
                 }
@@ -991,9 +1105,10 @@ function updateCrowdAgents(state, dt) {
                 }
                 state.stats.radicalized++;
                 state.stats.civilianHarm++;
-                state.publicOpinion = Math.max(0, state.publicOpinion - 2.5);
-                addFloatingText(p.x, p.y - 12, 'RADICALISED! -3% PR', '#f97316');
-                if (state.batonWarnCooldown <= 0) {
+                const obs = checkJournalistObservation(state, p.x, p.y, 2.5, 'Baton Charge');
+                state.publicOpinion = Math.max(0, state.publicOpinion - obs.penalty);
+                addFloatingText(p.x, p.y - 12, `RADICALISED! -${Math.round(obs.penalty)}% PR`, '#f97316');
+                if (!obs.witnessed && state.batonWarnCooldown <= 0) {
                   state.batonWarnCooldown = 4.5;
                   pushRadio('MEDIA', 'Excessive baton force radicalised demonstrators into rioters!', 'danger');
                 }
@@ -1221,4 +1336,460 @@ function updateCrowdAgents(state, dt) {
   }
   if (state.breachWarnCooldown > 0) state.breachWarnCooldown -= dt;
   if (state.batonWarnCooldown > 0) state.batonWarnCooldown -= dt;
+  if (state.pressWarnCooldown > 0) state.pressWarnCooldown -= dt;
+}
+
+const PRESS_LOS_RANGE = 320;
+
+/**
+ * Checks whether any active, unstunned journalist has clear line of sight to a
+ * use-of-force incident against peaceful/agitated protesters. If witnessed,
+ * multiplies the Public Opinion penalty, flashes their camera, and triggers a
+ * live Silver Control radio warning.
+ */
+export function checkJournalistObservation(state, x, y, basePenalty, toolLabel) {
+  const journalists = state.journalists || [];
+  if (journalists.length === 0) {
+    return { multiplier: 1, penalty: basePenalty, witnessed: false };
+  }
+
+  const observers = [];
+  for (let i = 0; i < journalists.length; i++) {
+    const j = journalists[i];
+    if (!j.active || j.stunTimer > 0 || j.beingArrested) continue;
+    const d = Math.hypot(j.x - x, j.y - y);
+    if (d <= PRESS_LOS_RANGE && hasLineOfSight(state.map, j.x, j.y, x, y)) {
+      observers.push(j);
+    }
+  }
+
+  if (observers.length === 0) {
+    return { multiplier: 1, penalty: basePenalty, witnessed: false };
+  }
+
+  const multiplier = observers.length >= 2 ? 2.5 : 2.25;
+  const penalty = basePenalty * multiplier;
+
+  for (const j of observers) {
+    j.angle = Math.atan2(y - j.y, x - j.x);
+    j.focusX = x;
+    j.focusY = y;
+    j.flashTimer = 0.45;
+    j.alertFlashTimer = 2.0;
+    j.flashCooldown = 2.2;
+  }
+
+  state.audio?.playCameraShutter?.();
+  const leadJ = observers[0];
+  state.addFloatingText?.(
+    leadJ.x,
+    leadJ.y - 16,
+    `CAUGHT ON CAMERA! ×${multiplier} PR`,
+    '#facc15'
+  );
+
+  if ((state.pressWarnCooldown || 0) <= 0) {
+    state.pressWarnCooldown = 5.5;
+    state.pushRadio?.(
+      'SILVER',
+      `PRESS ALERT: Journalist filming ${toolLabel} on non-violent protesters — Public Opinion penalty multiplied (×${multiplier})!`,
+      'danger'
+    );
+  }
+
+  return { multiplier, penalty, witnessed: true };
+}
+
+/**
+ * Applies a tactical tool hit to a journalist: stuns them (taking their camera
+ * out of action temporarily) at the cost of a Public Opinion penalty.
+ */
+export function applyToolHitToJournalist(
+  state,
+  j,
+  toolLabel,
+  opinionPenalty,
+  stunSeconds,
+  knockX = 0,
+  knockY = 0
+) {
+  if (!j || !j.active) return;
+  j.vx += knockX;
+  j.vy += knockY;
+  j.stunTimer = Math.max(j.stunTimer, stunSeconds);
+  j.flashTimer = 0;
+
+  if (j.toolHarmCooldown <= 0) {
+    j.toolHarmCooldown = 5.5;
+    state.publicOpinion = Math.max(0, state.publicOpinion - opinionPenalty);
+    state.stats.civilianHarm++;
+    state.stats.journalistsHarmed = (state.stats.journalistsHarmed || 0) + 1;
+    state.addFloatingText?.(
+      j.x,
+      j.y - 15,
+      `PRESS STUNNED -${opinionPenalty}% PR`,
+      '#facc15'
+    );
+    if ((state.pressWarnCooldown || 0) <= 0) {
+      state.pressWarnCooldown = 4.5;
+      state.pushRadio?.(
+        'SILVER',
+        `PRESS INJURED: ${toolLabel} struck a journalist (-${opinionPenalty}% PR) — camera temporarily downed.`,
+        'warn'
+      );
+    }
+  }
+}
+
+function findBestFlashpoint(state, j) {
+  const { squads, crowd, fires, gasClouds, map } = state;
+  const candidates = [];
+
+  // 1. Active police tactical tool flashpoints (Baton Charge, Demonstrate Force, Water Cannon, Baton Rounds)
+  for (const sq of squads) {
+    if (sq.downed) continue;
+    if (sq.batonCharging) {
+      candidates.push({ x: sq.x, y: sq.y, priority: 135 });
+    } else if (sq.demonstrating) {
+      candidates.push({ x: sq.x, y: sq.y, priority: 105 });
+    }
+    if (sq.waterActive && sq.waterTarget) {
+      candidates.push({ x: sq.waterTarget.x, y: sq.waterTarget.y, priority: 118 });
+    }
+    if (sq.batonArcActive && sq.batonArcTarget) {
+      candidates.push({ x: sq.batonArcTarget.x, y: sq.batonArcTarget.y, priority: 118 });
+    }
+  }
+
+  // 2. Active burning fires
+  for (const f of fires) {
+    candidates.push({ x: f.x, y: f.y, priority: 108, avoidRadius: f.radius + 32 });
+  }
+
+  // 3. Active tear gas clouds (stay outside cloud radius!)
+  for (const g of gasClouds) {
+    candidates.push({ x: g.x, y: g.y, priority: 98, avoidRadius: g.radius + 34 });
+  }
+
+  // 4. Police-crowd contact flashpoints (officers close to active protesters)
+  let clashX = 0;
+  let clashY = 0;
+  let clashCount = 0;
+  let rioterX = 0;
+  let rioterY = 0;
+  let rioterCount = 0;
+  let crowdX = 0;
+  let crowdY = 0;
+  let crowdCount = 0;
+
+  for (let i = 0; i < crowd.length; i++) {
+    const p = crowd[i];
+    if (!p.active || p.state === CROWD_STATE.DISPERSING) continue;
+    crowdX += p.x;
+    crowdY += p.y;
+    crowdCount++;
+
+    if (p.state === CROWD_STATE.RIOTER || p.state === CROWD_STATE.INSTIGATOR) {
+      rioterX += p.x;
+      rioterY += p.y;
+      rioterCount++;
+    }
+
+    // Sample every 2nd active protester for clash proximity to stay O(N) snappy
+    if (i % 2 === 0) {
+      for (const sq of squads) {
+        if (sq.downed) continue;
+        if (Math.hypot(sq.x - p.x, sq.y - p.y) < 105) {
+          clashX += (sq.x + p.x) * 0.5;
+          clashY += (sq.y + p.y) * 0.5;
+          clashCount++;
+          break;
+        }
+      }
+    }
+  }
+
+  if (clashCount > 0) {
+    candidates.push({ x: clashX / clashCount, y: clashY / clashCount, priority: 126 });
+  }
+  if (rioterCount > 0) {
+    candidates.push({ x: rioterX / rioterCount, y: rioterY / rioterCount, priority: 84 });
+  }
+  if (crowdCount > 0) {
+    candidates.push({ x: crowdX / crowdCount, y: crowdY / crowdCount, priority: 52 });
+  }
+
+  if (candidates.length === 0) {
+    const pz = getNearestProtectedCenter(map, j.x, j.y);
+    return { x: pz.x, y: pz.y, avoidRadius: 0 };
+  }
+
+  let best = candidates[0];
+  let bestScore = -Infinity;
+  for (const c of candidates) {
+    const d = Math.hypot(c.x - j.x, c.y - j.y);
+    const losBonus = hasLineOfSight(map, j.x, j.y, c.x, c.y) ? 14 : 0;
+    const score = c.priority + losBonus - d * 0.085;
+    if (score > bestScore) {
+      bestScore = score;
+      best = c;
+    }
+  }
+  return best;
+}
+
+function updateJournalists(state, dt) {
+  const journalists = state.journalists;
+  if (!journalists || journalists.length === 0) return;
+
+  const { squads, map, fires, gasClouds, hazards = [] } = state;
+
+  for (let i = 0; i < journalists.length; i++) {
+    const j = journalists[i];
+    if (!j.active) continue;
+
+    if (j.flashTimer > 0) j.flashTimer = Math.max(0, j.flashTimer - dt);
+    if (j.alertFlashTimer > 0) j.alertFlashTimer = Math.max(0, j.alertFlashTimer - dt);
+    if (j.flashCooldown > 0) j.flashCooldown = Math.max(0, j.flashCooldown - dt);
+    if (j.toolHarmCooldown > 0) j.toolHarmCooldown = Math.max(0, j.toolHarmCooldown - dt);
+    if (j.batonHitCooldown > 0) j.batonHitCooldown = Math.max(0, j.batonHitCooldown - dt);
+    if (j.wetTimer > 0) j.wetTimer = Math.max(0, j.wetTimer - dt);
+    if (j.gasExposure > 0) j.gasExposure = Math.max(0, j.gasExposure - dt * 0.7);
+    if (j.repathTimer > 0) j.repathTimer = Math.max(0, j.repathTimer - dt);
+
+    let ax = 0;
+    let ay = 0;
+    let pushedByClosedCordon = false;
+
+    // Check police interaction:
+    // 1. Baton Charge strikes stun & penalise PR.
+    // 2. ONLY Shield units in Closed Cordon (squad.bracing) can physically push a journalist!
+    for (const sq of squads) {
+      if (sq.downed) continue;
+      const formDef = FORMATIONS[sq.formation] || FORMATIONS.line;
+      const isShield = sq.type === 'shield';
+      const fx = Math.cos(sq.angle);
+      const fy = Math.sin(sq.angle);
+      const rx = -fy;
+      const ry = fx;
+
+      for (const m of sq.members) {
+        if (m.downed) continue;
+        const dx = j.x - m.x;
+        const dy = j.y - m.y;
+        const dist = Math.hypot(dx, dy) || 0.01;
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        // Shield Baton Charge strike on journalist
+        if (
+          isShield &&
+          sq.batonCharging &&
+          dist < 34 &&
+          m.batonStrikeCooldown <= 0 &&
+          j.batonHitCooldown <= 0
+        ) {
+          m.batonAnim = 0.36;
+          m.batonStrikeCooldown = 0.58;
+          j.batonHitCooldown = 2.2;
+          state.audio?.playBatonHit?.();
+          for (let s = 0; s < 4; s++) {
+            state.particles.push({
+              type: 'spark',
+              x: (j.x + m.x) * 0.5,
+              y: (j.y + m.y) * 0.5,
+              vx: (Math.random() - 0.5) * 80,
+              vy: (Math.random() - 0.5) * 80,
+              life: 0.24,
+              maxLife: 0.24,
+              size: 2.3,
+            });
+          }
+          applyToolHitToJournalist(state, j, 'Baton Charge', 6, 6.5, nx * 105, ny * 105);
+        }
+
+        // Pushing: journalists CANNOT be pushed by units UNLESS Closed Cordon (sq.bracing) is active!
+        if (isShield && sq.bracing && dist < 29) {
+          pushedByClosedCordon = true;
+          if (m.pushAnim <= 0.04) m.pushAnim = 0.28;
+          const overlap = (29 - dist) / 29;
+          const pushStrength = 250;
+          ax += (nx * 0.65 + fx * 0.55) * pushStrength * (0.7 + overlap);
+          ay += (ny * 0.65 + fy * 0.55) * pushStrength * (0.7 + overlap);
+
+          if (sq.formation === 'wedge') {
+            const sideDot = (j.x - sq.x) * rx + (j.y - sq.y) * ry;
+            const sideSign = sideDot >= 0 ? 1 : -1;
+            ax += rx * sideSign * 175;
+            ay += ry * sideSign * 175;
+          } else if (formDef.deflectSide !== 0) {
+            ax += rx * formDef.deflectSide * 225;
+            ay += ry * formDef.deflectSide * 225;
+          }
+        }
+      }
+    }
+
+    // Stunned journalists cannot move voluntarily or film (but can still be pushed by Closed Cordon)
+    if (j.stunTimer > 0) {
+      j.stunTimer = Math.max(0, j.stunTimer - dt);
+      j.vx += ax * dt;
+      j.vy += ay * dt;
+      j.vx *= Math.pow(0.14, dt);
+      j.vy *= Math.pow(0.14, dt);
+      j.x += j.vx * dt;
+      j.y += j.vy * dt;
+      resolveMapCollision(map, j, WORLD.CROWD_RADIUS);
+      continue;
+    }
+
+    // Keep clear of active fires & tear gas clouds voluntarily
+    for (const f of fires) {
+      const dx = j.x - f.x;
+      const dy = j.y - f.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const safeR = f.radius + 38;
+      if (d < safeR) {
+        const push = (1 - d / safeR) * 150;
+        ax += (dx / d) * push;
+        ay += (dy / d) * push;
+      }
+    }
+    for (const g of gasClouds) {
+      const dx = j.x - g.x;
+      const dy = j.y - g.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const safeR = g.radius + 32;
+      if (d < safeR) {
+        const push = (1 - d / safeR) * 140;
+        ax += (dx / d) * push;
+        ay += (dy / d) * push;
+      }
+    }
+
+    // Soft separation between multiple journalists so they don't stack
+    for (let k = 0; k < journalists.length; k++) {
+      if (k === i) continue;
+      const other = journalists[k];
+      if (!other.active) continue;
+      const dx = j.x - other.x;
+      const dy = j.y - other.y;
+      const d = Math.hypot(dx, dy) || 0.01;
+      if (d < 36) {
+        const f = (36 - d) * 3.8;
+        ax += (dx / d) * f;
+        ay += (dy / d) * f;
+      }
+    }
+
+    // Gravitate towards active flashpoints at a clear photographic stand-off distance
+    const fp = findBestFlashpoint(state, j);
+    j.focusX = fp.x;
+    j.focusY = fp.y;
+
+    const toFpX = fp.x - j.x;
+    const toFpY = fp.y - j.y;
+    const distToFp = Math.hypot(toFpX, toFpY) || 1;
+    const hasLosToFp = hasLineOfSight(map, j.x, j.y, fp.x, fp.y);
+    const idealDist = Math.max(96, (fp.avoidRadius || 0) + 46);
+
+    if (!pushedByClosedCordon && !j.beingArrested) {
+      if (!hasLosToFp || distToFp > idealDist + 24) {
+        // Compute vantage point offset slightly laterally from flashpoint
+        const angFromFp = Math.atan2(j.y - fp.y, j.x - fp.x) + j.preferredSide * 0.28;
+        let goalX = fp.x + Math.cos(angFromFp) * idealDist;
+        let goalY = fp.y + Math.sin(angFromFp) * idealDist;
+        if (isBlocked(map, goalX, goalY, WORLD.CROWD_RADIUS + 4)) {
+          const safe = findNearestValidPoint(map, goalX, goalY, WORLD.CROWD_RADIUS + 4);
+          goalX = safe.x;
+          goalY = safe.y;
+        }
+
+        if (isSegmentClear(map, j.x, j.y, goalX, goalY, WORLD.CROWD_RADIUS + 2)) {
+          j.navPath = [];
+          const gdx = goalX - j.x;
+          const gdy = goalY - j.y;
+          const gd = Math.hypot(gdx, gdy) || 1;
+          ax += (gdx / gd) * 84;
+          ay += (gdy / gd) * 84;
+        } else {
+          if (j.repathTimer <= 0 || j.navPath.length === 0) {
+            j.repathTimer = 1.1;
+            const routed = findNavPath(map, j.x, j.y, goalX, goalY, WORLD.CROWD_RADIUS + 3);
+            j.navPath = routed && routed.length > 0 ? routed : [{ x: goalX, y: goalY }];
+          }
+          while (
+            j.navPath.length > 1 &&
+            Math.hypot(j.navPath[0].x - j.x, j.navPath[0].y - j.y) < 16
+          ) {
+            j.navPath.shift();
+          }
+          const wp = j.navPath[0];
+          if (wp) {
+            const gdx = wp.x - j.x;
+            const gdy = wp.y - j.y;
+            const gd = Math.hypot(gdx, gdy) || 1;
+            ax += (gdx / gd) * 84;
+            ay += (gdy / gd) * 84;
+          }
+        }
+      } else if (distToFp < idealDist - 24) {
+        // Step back slightly to keep camera framing clean without entering melee
+        ax -= (toFpX / distToFp) * 58;
+        ay -= (toFpY / distToFp) * 58;
+      } else {
+        // Subtle lateral photography orbit while filming the flashpoint
+        const strafe = Math.sin(state.elapsed * 0.55 + j.seed * 12) * 18;
+        const px = -toFpY / distToFp;
+        const py = toFpX / distToFp;
+        ax += px * strafe;
+        ay += py * strafe;
+      }
+    }
+
+    // Ground hazard slowdown
+    let hazardSpeedMult = 1.0;
+    for (let hIdx = 0; hIdx < hazards.length; hIdx++) {
+      const hz = hazards[hIdx];
+      if (Math.hypot(j.x - hz.x, j.y - hz.y) < hz.r) {
+        if (hz.type === 'rubble') hazardSpeedMult = 0.72;
+        else if (hz.type === 'flood_water') hazardSpeedMult = 0.78;
+        else if (hz.type === 'fuel_spill') hazardSpeedMult = 0.82;
+        break;
+      }
+    }
+
+    const maxSpeed = (pushedByClosedCordon ? 72 : 48) * hazardSpeedMult;
+    j.vx += ax * dt;
+    j.vy += ay * dt;
+    j.vx *= Math.pow(0.15, dt);
+    j.vy *= Math.pow(0.15, dt);
+
+    const spd = Math.hypot(j.vx, j.vy);
+    if (spd > maxSpeed) {
+      j.vx = (j.vx / spd) * maxSpeed;
+      j.vy = (j.vy / spd) * maxSpeed;
+    }
+
+    j.x += j.vx * dt;
+    j.y += j.vy * dt;
+    if (spd > 5) {
+      j.walkPhase += spd * dt * 0.22;
+    }
+
+    resolveMapCollision(map, j, WORLD.CROWD_RADIUS);
+
+    // Aim camera directly at the flashpoint when in sight, otherwise face travel direction
+    if (hasLosToFp && distToFp <= PRESS_LOS_RANGE) {
+      const aimAng = Math.atan2(fp.y - j.y, fp.x - j.x);
+      j.angle = lerpAngle(j.angle, aimAng, Math.min(1, dt * 7.0));
+      // Snap ambient flash photos while documenting the flashpoint
+      if (j.flashCooldown <= 0 && !j.beingArrested) {
+        j.flashTimer = 0.28;
+        j.flashCooldown = 2.6 + Math.random() * 2.4;
+      }
+    } else if (spd > 6) {
+      j.angle = lerpAngle(j.angle, Math.atan2(j.vy, j.vx), Math.min(1, dt * 6.0));
+    }
+  }
 }

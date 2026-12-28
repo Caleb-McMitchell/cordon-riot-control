@@ -97,6 +97,7 @@ export class TacticalRenderer {
     this.drawDrumWaves(ctx, state);
     this.drawPathsAndPreviews(ctx, state, interaction);
     this.drawCrowd(ctx, state);
+    this.drawJournalists(ctx, state);
     this.drawSquads(ctx, state);
     this.drawProjectiles(ctx, state);
     this.drawParticles(ctx, state);
@@ -1505,7 +1506,9 @@ export class TacticalRenderer {
       if (sq.type !== 'snatch' || sq.downed) continue;
       const lead = sq.members.find((m) => !m.downed);
       if (!lead || lead.arrestingId === null || lead.arrestProgress <= 0) continue;
-      const target = crowd.find((p) => p.id === lead.arrestingId);
+      const target = lead.arrestingIsJournalist
+        ? (state.journalists || []).find((j) => j.id === lead.arrestingId)
+        : crowd.find((p) => p.id === lead.arrestingId);
       if (!target) continue;
 
       ctx.save();
@@ -1515,7 +1518,7 @@ export class TacticalRenderer {
       ctx.arc(target.x, target.y, 15, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = '#34d399';
+      ctx.strokeStyle = lead.arrestingIsJournalist ? '#facc15' : '#34d399';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(
@@ -1526,6 +1529,200 @@ export class TacticalRenderer {
         -Math.PI * 0.5 + Math.PI * 2 * lead.arrestProgress
       );
       ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  drawJournalists(ctx, state) {
+    const journalists = state.journalists;
+    if (!journalists || journalists.length === 0) return;
+    const { elapsed } = state;
+
+    for (let i = 0; i < journalists.length; i++) {
+      const j = journalists[i];
+      if (!j.active) continue;
+
+      const isStunned = j.stunTimer > 0;
+      const isAlert = j.alertFlashTimer > 0 && !isStunned;
+
+      ctx.save();
+      ctx.translate(j.x, j.y);
+
+      // Subtle camera observation wedge when actively filming
+      if (!isStunned) {
+        ctx.save();
+        ctx.rotate(j.angle);
+        const coneLen = isAlert ? 92 : 66;
+        const halfSpread = 0.38;
+        const coneGrad = ctx.createRadialGradient(8, 0, 4, 8, 0, coneLen);
+        coneGrad.addColorStop(0, isAlert ? 'rgba(250, 204, 21, 0.34)' : 'rgba(217, 249, 157, 0.16)');
+        coneGrad.addColorStop(1, 'rgba(217, 249, 157, 0)');
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.arc(8, 0, coneLen, -halfSpread, halfSpread);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Subtle neutral-observer ground halo
+      ctx.strokeStyle = isAlert
+        ? 'rgba(250, 204, 21, 0.85)'
+        : isStunned
+          ? 'rgba(251, 191, 36, 0.45)'
+          : 'rgba(190, 242, 100, 0.55)';
+      ctx.lineWidth = isAlert ? 2.0 : 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.rotate(j.angle);
+
+      const stride = Math.sin(j.walkPhase || 0);
+      const bobX = stride * 0.85;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(1.5, 2.5, 7.0, 8.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dark slate sleeves reaching forward to hold the point-and-shoot camera (or shielding eyes if stunned)
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -6.2);
+      if (isStunned) {
+        ctx.lineTo(4.2, -3.2);
+      } else {
+        ctx.lineTo(6.2, -2.5);
+      }
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 6.2);
+      if (isStunned) {
+        ctx.lineTo(4.2, 3.2);
+      } else {
+        ctx.lineTo(6.2, 2.5);
+      }
+      ctx.stroke();
+
+      // Distinct High-Vis Press Vest torso (bright lime-yellow with crisp reflective silver strips)
+      ctx.fillStyle = '#bef264';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(bobX, 0, 5.6, 8.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Reflective silver high-vis shoulder bands
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(bobX - 2.6, -5.6);
+      ctx.lineTo(bobX + 2.6, -5.6);
+      ctx.moveTo(bobX - 2.6, 5.6);
+      ctx.lineTo(bobX + 2.6, 5.6);
+      ctx.stroke();
+
+      // Head & dark hair
+      ctx.fillStyle = '#d6b49c';
+      ctx.beginPath();
+      ctx.arc(1.1 + bobX, 0, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0.3 + bobX, 0, 3.5, Math.PI * 0.62, Math.PI * 1.38);
+      ctx.fill();
+
+      // Point-and-shoot camera held forward
+      if (!isStunned) {
+        // Camera body
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.8;
+        ctx.fillRect(5.6, -3.8, 4.2, 7.6);
+        ctx.strokeRect(5.6, -3.8, 4.2, 7.6);
+        // Compact lens barrel + cyan lens glint
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(9.5, -1.8, 2.1, 3.6);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(10.8, -1.1, 0.9, 2.2);
+        // Flash emitter window on top-right of camera body
+        ctx.fillStyle = j.flashTimer > 0 ? '#ffffff' : '#fef08a';
+        ctx.fillRect(8.4, 1.8, 1.5, 1.5);
+      }
+
+      // Active point-and-shoot camera flash burst!
+      if (j.flashTimer > 0 && !isStunned) {
+        const fRatio = Math.min(1, j.flashTimer / 0.35);
+        // Wide directional flash light cone
+        const fCone = ctx.createRadialGradient(11, 1.5, 2, 11, 1.5, 86);
+        fCone.addColorStop(0, `rgba(255, 255, 255, ${0.95 * fRatio})`);
+        fCone.addColorStop(0.28, `rgba(254, 249, 195, ${0.58 * fRatio})`);
+        fCone.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = fCone;
+        ctx.beginPath();
+        ctx.moveTo(10, 1.5);
+        ctx.arc(10, 1.5, 86, -0.68, 0.68);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp starburst glint right at the camera flash emitter
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, fRatio * 1.2)})`;
+        ctx.beginPath();
+        ctx.arc(11.2, 1.5, 4.5 + fRatio * 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * fRatio})`;
+        ctx.lineWidth = 1.6;
+        const ray = 9 + fRatio * 9;
+        ctx.beginPath();
+        ctx.moveTo(11.2 - ray * 0.4, 1.5);
+        ctx.lineTo(11.2 + ray, 1.5);
+        ctx.moveTo(11.2, 1.5 - ray * 0.75);
+        ctx.lineTo(11.2, 1.5 + ray * 0.75);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Stun indicator ring when stunned by tactical tools
+      if (isStunned) {
+        ctx.save();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(j.x, j.y, 12, elapsed * 5, elapsed * 5 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Crisp world-aligned overhead PRESS micro-badge
+      ctx.save();
+      const label = isStunned ? 'STUNNED' : isAlert ? 'FILMING!' : 'PRESS';
+      ctx.font = '700 8px "JetBrains Mono", monospace';
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 8;
+      const bh = 12;
+      const bx = j.x - bw * 0.5;
+      const by = j.y - 23;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      roundRect(ctx, bx, by, bw, bh, 3);
+      ctx.fill();
+      ctx.strokeStyle = isAlert ? '#facc15' : isStunned ? '#f59e0b' : '#bef264';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = isAlert ? '#fde047' : isStunned ? '#fbbf24' : '#d9f99d';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, j.x, by + bh * 0.5 + 0.5);
       ctx.restore();
     }
   }
