@@ -4,8 +4,13 @@ export class TacticalAudio {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.sfxGain = null;
+    this.musicVolumeGain = null;
     this.muted = false;
     this.volume = 0.7;
+    this.musicVolume = 0.75;
+    this.sfxVolume = 0.85;
+    this._lastMenuHoverAt = 0;
     this.noiseBuffer = null;
     this.ambienceReady = false;
     this.ambience = {};
@@ -33,6 +38,15 @@ export class TacticalAudio {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : this.volume;
       this.masterGain.connect(this.ctx.destination);
+
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = this.sfxVolume;
+      this.sfxGain.connect(this.masterGain);
+
+      this.musicVolumeGain = this.ctx.createGain();
+      this.musicVolumeGain.gain.value = this.musicVolume;
+      this.musicVolumeGain.connect(this.masterGain);
+
       this.createNoiseBuffer();
       this.setupAmbience();
       this.setupMusicBus();
@@ -57,6 +71,33 @@ export class TacticalAudio {
       );
     }
     this.updateMusicBus();
+  }
+
+  setMusicVolume(val) {
+    this.musicVolume = Math.max(0, Math.min(1, val));
+    if (this.musicVolume > 0 && this.muted) {
+      this.muted = false;
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
+      }
+    }
+    if (this.musicVolumeGain && this.ctx) {
+      this.musicVolumeGain.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.04);
+    }
+    this.updateMusicBus();
+  }
+
+  setSfxVolume(val) {
+    this.sfxVolume = Math.max(0, Math.min(1, val));
+    if (this.sfxVolume > 0 && this.muted) {
+      this.muted = false;
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
+      }
+    }
+    if (this.sfxGain && this.ctx) {
+      this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.04);
+    }
   }
 
   toggleMute() {
@@ -92,6 +133,7 @@ export class TacticalAudio {
   setupAmbience() {
     if (!this.ctx || !this.noiseBuffer || this.ambienceReady) return;
     this.ambienceReady = true;
+    const sfxOut = this.sfxGain || this.masterGain;
 
     // 1. Crowd murmur & rhythmic chant bed
     const crowdSrc = this.ctx.createBufferSource();
@@ -117,7 +159,7 @@ export class TacticalAudio {
 
     crowdSrc.connect(crowdFilter);
     crowdFilter.connect(crowdGain);
-    crowdGain.connect(this.masterGain);
+    crowdGain.connect(sfxOut);
     crowdSrc.start();
     chantLfo.start();
 
@@ -133,7 +175,7 @@ export class TacticalAudio {
     waterGain.gain.value = 0.0001;
     waterSrc.connect(waterFilter);
     waterFilter.connect(waterGain);
-    waterGain.connect(this.masterGain);
+    waterGain.connect(sfxOut);
     waterSrc.start();
 
     // 3. Fire crackle loop
@@ -147,7 +189,7 @@ export class TacticalAudio {
     fireGain.gain.value = 0.0001;
     fireSrc.connect(fireFilter);
     fireFilter.connect(fireGain);
-    fireGain.connect(this.masterGain);
+    fireGain.connect(sfxOut);
     fireSrc.start();
 
     // 4. Distant police siren (subtle atmospheric wail)
@@ -170,7 +212,7 @@ export class TacticalAudio {
 
     sirenOsc.connect(sirenFilter);
     sirenFilter.connect(sirenGain);
-    sirenGain.connect(this.masterGain);
+    sirenGain.connect(sfxOut);
     sirenOsc.start();
     sirenLfo.start();
 
@@ -227,7 +269,8 @@ export class TacticalAudio {
   }
 
   playTone(freqStart, freqEnd, duration, type = 'sine', gainVal = 0.08) {
-    if (this.muted || !this.ctx || !this.masterGain) return;
+    const out = this.sfxGain || this.masterGain;
+    if (this.muted || !this.ctx || !out) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -237,13 +280,14 @@ export class TacticalAudio {
     gain.gain.setValueAtTime(gainVal, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(out);
     osc.start(now);
     osc.stop(now + duration);
   }
 
   playNoise(duration, filterFreq = 1200, filterType = 'bandpass', gainVal = 0.08, q = 1.0) {
-    if (this.muted || !this.ctx || !this.noiseBuffer || !this.masterGain) return;
+    const out = this.sfxGain || this.masterGain;
+    if (this.muted || !this.ctx || !this.noiseBuffer || !out) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
@@ -259,9 +303,19 @@ export class TacticalAudio {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(out);
     src.start(now);
     src.stop(now + duration);
+  }
+
+  playMenuHover() {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const nowMs = performance.now();
+    if (nowMs - this._lastMenuHoverAt < 55) return;
+    this._lastMenuHoverAt = nowMs;
+    // Crisp tactile command-console hover click
+    this.playNoise(0.016, 3200, 'bandpass', 0.05, 2.6);
+    this.playTone(1120, 620, 0.024, 'triangle', 0.04);
   }
 
   playSelect() {
@@ -512,7 +566,7 @@ export class TacticalAudio {
     delayFilter.connect(delayWet);
     delayWet.connect(this.musicGain);
 
-    this.musicGain.connect(this.masterGain);
+    this.musicGain.connect(this.musicVolumeGain || this.masterGain);
   }
 
   setMusicMode(mode) {
@@ -555,7 +609,7 @@ export class TacticalAudio {
       return;
     }
 
-    // Compute real-time intensity (0.0 -> 1.0) from escalation, rioters, fires, breaches, tools, and press heat
+    // Compute real-time intensity (0.0 -> 1.0) driven strongly by escalation + active riot/fire/breach pressure
     let activeCount = 0;
     let rioterCount = 0;
     for (let i = 0; i < state.crowd.length; i++) {
@@ -567,9 +621,9 @@ export class TacticalAudio {
 
     const esc = Math.max(0, Math.min(1, (state.escalation || 0) / 100));
     const riotRatio = activeCount > 0 ? rioterCount / activeCount : 0;
-    const fireFactor = Math.min(1, (state.fires?.length || 0) / 4);
+    const fireFactor = Math.min(1, (state.fires?.length || 0) / 3);
     const breachFactor =
-      (state.breachCount > 0 ? 0.24 : 0) + (state.breachTimer > 0 ? Math.min(0.18, state.breachTimer * 0.03) : 0);
+      (state.breachCount > 0 ? 0.28 : 0) + (state.breachTimer > 0 ? Math.min(0.22, state.breachTimer * 0.035) : 0);
 
     const anyCombatTool = (state.squads || []).some(
       (s) =>
@@ -579,20 +633,20 @@ export class TacticalAudio {
           (s.waterActive && s.waterValveOpen) ||
           s.arrestTargetId !== null)
     );
-    const gasFactor = (state.gasClouds?.length || 0) > 0 ? 0.1 : 0;
+    const gasFactor = (state.gasClouds?.length || 0) > 0 ? 0.12 : 0;
     const pressAlert = (state.journalists || []).some((j) => j.active && j.alertFlashTimer > 0) ? 0.08 : 0;
     const lowPr = (state.publicOpinion || 88) < 42 ? 0.08 : 0;
-    const nightBonus = state.mission?.timeOfDay === 'night' ? 0.08 : 0;
+    const nightBonus = state.mission?.timeOfDay === 'night' ? 0.06 : 0;
 
     const rawTarget = Math.max(
       0.06,
       Math.min(
         1.0,
-        esc * 0.46 +
-          riotRatio * 0.22 +
-          fireFactor * 0.18 +
+        esc * 0.78 +
+          riotRatio * 0.24 +
+          fireFactor * 0.2 +
           breachFactor +
-          (anyCombatTool ? 0.15 : 0) +
+          (anyCombatTool ? 0.16 : 0) +
           gasFactor +
           pressAlert +
           lowPr +
@@ -601,8 +655,8 @@ export class TacticalAudio {
     );
 
     this.musicTargetIntensity = rawTarget;
-    // Smooth transitions: rise slightly faster than decay so surges feel responsive without whipping back and forth
-    const rate = rawTarget > this.musicIntensity ? 0.035 : 0.015;
+    // Responsive escalation surge with smooth release
+    const rate = rawTarget > this.musicIntensity ? 0.085 : 0.022;
     this.musicIntensity += (rawTarget - this.musicIntensity) * rate;
     this.updateMusicBus();
   }
@@ -616,14 +670,14 @@ export class TacticalAudio {
       return;
     }
 
-    let targetGain = this.musicMode === 'menu' ? 0.25 : 0.2 + this.musicIntensity * 0.12;
+    let targetGain = this.musicMode === 'menu' ? 0.25 : 0.19 + this.musicIntensity * 0.21;
     let targetCutoff =
-      this.musicMode === 'menu' ? 1150 : 950 + this.musicIntensity * 1450;
+      this.musicMode === 'menu' ? 1150 : 780 + this.musicIntensity * 2820;
 
     if (this.musicMode === 'game' && this.musicPaused) {
       // Tactical Pause planning mood: warm muffled concentration filter
-      targetGain *= 0.48;
-      targetCutoff = 440;
+      targetGain *= 0.45;
+      targetCutoff = 420;
     }
     if (this.musicDucked) {
       // Tactical Briefing open: duck music cleanly so briefing input clicks stand out
@@ -631,8 +685,8 @@ export class TacticalAudio {
       targetCutoff = Math.min(targetCutoff, 520);
     }
 
-    this.musicGain.gain.setTargetAtTime(Math.max(0.0001, targetGain), now, 0.24);
-    this.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.28);
+    this.musicGain.gain.setTargetAtTime(Math.max(0.0001, targetGain), now, 0.2);
+    this.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.22);
   }
 
   startMusicScheduler() {
@@ -643,7 +697,14 @@ export class TacticalAudio {
     this.musicTimerId = setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running' || this.musicMode === 'none') return;
       const lookahead = 0.14;
-      const stepDur = this.musicMode === 'menu' ? 60 / 76 / 4 : 60 / 96 / 4; // 16th-note step
+      // Dynamic tempo in-game: scales smoothly from 86 BPM (calm) up to 118 BPM (critical riot escalation!)
+      const bpm =
+        this.musicMode === 'menu'
+          ? 76
+          : this.musicPaused
+            ? 86
+            : 86 + this.musicIntensity * 32;
+      const stepDur = 60 / bpm / 4; // 16th-note step
       // Guard against tab-sleep backlog bursts
       if (this.musicNextNoteTime < this.ctx.currentTime - 0.35) {
         this.musicNextNoteTime = this.ctx.currentTime + 0.04;
@@ -738,8 +799,8 @@ export class TacticalAudio {
   }
 
   /**
-   * Adaptive In-Game Score (96 BPM, D minor, 4 intensity layers)
-   * Scales organically from tense stand-off -> escalating -> riot clash -> critical flashpoint
+   * Adaptive In-Game Score (86->118 BPM, D minor, 4 high-contrast escalation layers)
+   * Scales dramatically from calm stand-off -> escalating -> riot clash -> critical flashpoint
    */
   scheduleGameStep(step, time, stepDur) {
     const bar = Math.floor(step / 16);
@@ -752,17 +813,17 @@ export class TacticalAudio {
       [146.83, 220.0, 293.66], // Dm5/oct
       [116.54, 174.61, 233.08], // Bb
       [130.81, 196.0, 261.63], // C / Gm feel
-      [110.0, 164.81, 220.0], // A5
+      [110.0, 164.81, 233.08], // A / Bb Phrygian tension
     ];
     const root = barRoots[bar];
 
     // ---- LAYER 1 (Always on: Calm / Stand-Off tension bed) ----
     if (beatStep === 0) {
-      this.triggerPadChord(barChords[bar], time, stepDur * 16.2, 0.07 + inten * 0.03, 360 + inten * 380);
-      this.triggerBassPulse(root, time, stepDur * 7.5, 0.15, 200);
+      this.triggerPadChord(barChords[bar], time, stepDur * 16.2, 0.072 + inten * 0.04, 340 + inten * 620);
+      this.triggerBassPulse(root, time, stepDur * 7.5, 0.15, 200 + inten * 180);
     }
     if (beatStep === 8) {
-      this.triggerBassPulse(root * 1.5, time, stepDur * 5.0, 0.09, 220);
+      this.triggerBassPulse(root * 1.5, time, stepDur * 5.0, 0.09, 220 + inten * 160);
     }
     if (beatStep === 0 || beatStep === 8) {
       // Quiet tactical heartbeat pulse even while paused
@@ -772,60 +833,66 @@ export class TacticalAudio {
     // During Tactical Pause, hold on Layer 1 planning mood (calm focus)
     if (paused) return;
 
-    // ---- LAYER 2 (Escalating > 0.24: Driving dark bassline ostinato & steady pulse) ----
-    const l2 = Math.max(0, Math.min(1, (inten - 0.22) / 0.34));
+    // ---- LAYER 2 (Escalating > 0.18: Driving dark bassline ostinato & punchy pulse) ----
+    const l2 = Math.max(0, Math.min(1, (inten - 0.16) / 0.3));
     if (l2 > 0.02) {
-      const ostinatoPattern = [1, 0, 1, 1, 1.189, 0, 1, 0, 1.335, 0, 1.189, 1, 1.122, 0, 1, 0];
+      const ostinatoPattern = [1, 1, 1, 1.189, 1, 0, 1.189, 1, 1.335, 1, 1.189, 1, 1.122, 0, 1.189, 1];
       const mult = ostinatoPattern[beatStep];
       if (mult > 0) {
         this.triggerBassPulse(
           root * mult,
           time,
-          stepDur * 1.35,
-          0.115 * l2,
-          360 + inten * 520
+          stepDur * 1.25,
+          0.145 * l2,
+          420 + inten * 950
         );
       }
       if (beatStep === 0 || beatStep === 8) {
-        this.triggerKick(time, 0.16 * l2, 86);
+        this.triggerKick(time, 0.21 * l2, 92);
       }
       if (beatStep % 2 === 0) {
-        this.triggerHat(time, (beatStep % 4 === 2 ? 0.038 : 0.02) * l2, 4600, 0.026);
+        this.triggerHat(time, (beatStep % 4 === 2 ? 0.048 : 0.024) * l2, 4800, 0.026);
       }
     }
 
-    // ---- LAYER 3 (Riot / Clash > 0.50: War-drums, snare hits, tense staccato chords) ----
-    const l3 = Math.max(0, Math.min(1, (inten - 0.48) / 0.3));
+    // ---- LAYER 3 (Riot / Clash > 0.40: Heavy war-drums, sharp snare backbeats, dramatic brass stabs) ----
+    const l3 = Math.max(0, Math.min(1, (inten - 0.38) / 0.3));
     if (l3 > 0.02) {
       if (beatStep === 4 || beatStep === 12) {
-        this.triggerSnare(time, 0.115 * l3);
+        this.triggerSnare(time, 0.16 * l3);
       }
-      if (beatStep === 3 || beatStep === 6 || beatStep === 10 || beatStep === 14) {
-        this.triggerTom(time, beatStep === 14 ? 115 : 88, 0.13 * l3);
+      if (beatStep === 2 || beatStep === 6 || beatStep === 10 || beatStep === 14 || beatStep === 15) {
+        const tomHz = beatStep === 15 ? 128 : beatStep === 14 ? 110 : 84;
+        this.triggerTom(time, tomHz, (beatStep === 14 || beatStep === 15 ? 0.17 : 0.135) * l3);
       }
       if (beatStep === 0 || beatStep === 6 || beatStep === 12) {
-        this.triggerBrassStab(barChords[bar], time, stepDur * 2.8, 0.068 * l3);
+        this.triggerBrassStab(barChords[bar], time, stepDur * 2.6, 0.098 * l3);
       }
     }
 
-    // ---- LAYER 4 (Critical Flashpoint > 0.74: Urgent minor arpeggio & double-time drive) ----
-    const l4 = Math.max(0, Math.min(1, (inten - 0.72) / 0.25));
+    // ---- LAYER 4 (Critical Flashpoint > 0.65: Relentless 16th-note minor arpeggio, double-kicks & brass fury) ----
+    const l4 = Math.max(0, Math.min(1, (inten - 0.63) / 0.28));
     if (l4 > 0.02) {
       const arpSets = [
         [293.66, 349.23, 440.0, 329.63], // Dm9
         [233.08, 293.66, 349.23, 440.0], // Bbmaj7
         [261.63, 311.13, 392.0, 349.23], // Cm / tension
-        [220.0, 277.18, 329.63, 392.0], // A7
+        [220.0, 277.18, 329.63, 466.16], // A7 / Bb9 urgent climax
       ];
       const arpNote = arpSets[bar][beatStep % 4];
-      if (beatStep % 2 === 0 || beatStep === 15) {
-        this.triggerMotifNote(arpNote, time, stepDur * 1.4, 0.072 * l4);
-      }
+      this.triggerMotifNote(arpNote, time, stepDur * 1.15, (beatStep % 4 === 0 ? 0.105 : 0.075) * l4);
       if (beatStep % 2 === 1) {
-        this.triggerHat(time, 0.032 * l4, 6200, 0.018);
+        this.triggerHat(time, 0.044 * l4, 6500, 0.02);
       }
-      if (beatStep === 10 || beatStep === 14) {
-        this.triggerKick(time, 0.14 * l4, 92);
+      if (beatStep === 3 || beatStep === 10 || beatStep === 11 || beatStep === 14) {
+        this.triggerKick(time, 0.19 * l4, 98);
+      }
+      if (beatStep === 7 || beatStep === 15) {
+        this.triggerSnare(time, 0.115 * l4);
+      }
+      if (beatStep === 0 || beatStep === 8) {
+        const highOct = barChords[bar].map((f) => f * 2);
+        this.triggerBrassStab(highOct, time, stepDur * 2.2, 0.072 * l4);
       }
     }
   }

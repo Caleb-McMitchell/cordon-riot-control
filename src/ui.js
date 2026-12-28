@@ -104,6 +104,10 @@ export class TacticalUI {
       modalOptions: document.getElementById('modal-options'),
       optVolSlider: document.getElementById('opt-vol-slider'),
       optVolVal: document.getElementById('opt-vol-val'),
+      optMusicSlider: document.getElementById('opt-music-slider'),
+      optMusicVal: document.getElementById('opt-music-val'),
+      optSfxSlider: document.getElementById('opt-sfx-slider'),
+      optSfxVal: document.getElementById('opt-sfx-val'),
       optBtnMute: document.getElementById('opt-btn-mute'),
       optBtnTest: document.getElementById('opt-btn-test'),
       btnCloseOptions: document.getElementById('btn-close-options'),
@@ -182,6 +186,12 @@ export class TacticalUI {
       if (typeof saved.volume === 'number' && !Number.isNaN(saved.volume)) {
         this.engine.audio.volume = Math.max(0, Math.min(1, saved.volume));
       }
+      if (typeof saved.musicVolume === 'number' && !Number.isNaN(saved.musicVolume)) {
+        this.engine.audio.musicVolume = Math.max(0, Math.min(1, saved.musicVolume));
+      }
+      if (typeof saved.sfxVolume === 'number' && !Number.isNaN(saved.sfxVolume)) {
+        this.engine.audio.sfxVolume = Math.max(0, Math.min(1, saved.sfxVolume));
+      }
       if (typeof saved.muted === 'boolean') {
         this.engine.audio.muted = saved.muted;
       }
@@ -196,6 +206,8 @@ export class TacticalUI {
         OPTIONS_STORAGE_KEY,
         JSON.stringify({
           volume: this.engine.audio.volume,
+          musicVolume: this.engine.audio.musicVolume,
+          sfxVolume: this.engine.audio.sfxVolume,
           muted: this.engine.audio.muted,
         })
       );
@@ -206,12 +218,18 @@ export class TacticalUI {
 
   syncAudioControls() {
     const pct = Math.round(this.engine.audio.volume * 100);
+    const musicPct = Math.round(this.engine.audio.musicVolume * 100);
+    const sfxPct = Math.round(this.engine.audio.sfxVolume * 100);
     const effectivelyMuted = this.engine.audio.muted || pct <= 0;
 
     if (this.els.volSlider) this.els.volSlider.value = String(pct);
     if (this.els.btnMute) this.els.btnMute.textContent = effectivelyMuted ? '🔇' : '🔊';
     if (this.els.optVolSlider) this.els.optVolSlider.value = String(pct);
     if (this.els.optVolVal) this.els.optVolVal.textContent = `${pct}%`;
+    if (this.els.optMusicSlider) this.els.optMusicSlider.value = String(musicPct);
+    if (this.els.optMusicVal) this.els.optMusicVal.textContent = `${musicPct}%`;
+    if (this.els.optSfxSlider) this.els.optSfxSlider.value = String(sfxPct);
+    if (this.els.optSfxVal) this.els.optSfxVal.textContent = `${sfxPct}%`;
     if (this.els.optBtnMute) {
       this.els.optBtnMute.textContent = effectivelyMuted ? '🔇 Muted' : '🔊 Sound On';
     }
@@ -221,6 +239,22 @@ export class TacticalUI {
     const clamped = Math.max(0, Math.min(100, pct));
     this.engine.audio.unlock();
     this.engine.audio.setVolume(clamped / 100);
+    this.saveAudioPreferences();
+    this.syncAudioControls();
+  }
+
+  applyMusicVolumePercent(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    this.engine.audio.unlock();
+    this.engine.audio.setMusicVolume(clamped / 100);
+    this.saveAudioPreferences();
+    this.syncAudioControls();
+  }
+
+  applySfxVolumePercent(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    this.engine.audio.unlock();
+    this.engine.audio.setSfxVolume(clamped / 100);
     this.saveAudioPreferences();
     this.syncAudioControls();
   }
@@ -263,7 +297,17 @@ export class TacticalUI {
       });
     }
 
-    // Main Menu navigation
+    // Main Menu navigation + tactile hover click
+    if (this.els.mainMenu) {
+      this.els.mainMenu.querySelectorAll('.menu-btn').forEach((btn) => {
+        btn.addEventListener('mouseenter', () => {
+          this.engine.audio.playMenuHover();
+        });
+        btn.addEventListener('focus', () => {
+          this.engine.audio.playMenuHover();
+        });
+      });
+    }
     if (this.els.btnMenuResume) {
       this.els.btnMenuResume.addEventListener('click', () => this.resumeActiveDeployment());
     }
@@ -333,6 +377,16 @@ export class TacticalUI {
     if (this.els.optVolSlider) {
       this.els.optVolSlider.addEventListener('input', () => {
         this.applyVolumePercent(parseInt(this.els.optVolSlider.value, 10));
+      });
+    }
+    if (this.els.optMusicSlider) {
+      this.els.optMusicSlider.addEventListener('input', () => {
+        this.applyMusicVolumePercent(parseInt(this.els.optMusicSlider.value, 10));
+      });
+    }
+    if (this.els.optSfxSlider) {
+      this.els.optSfxSlider.addEventListener('input', () => {
+        this.applySfxVolumePercent(parseInt(this.els.optSfxSlider.value, 10));
       });
     }
     if (this.els.optBtnMute) {

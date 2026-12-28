@@ -2747,27 +2747,39 @@ kbd {
   margin-bottom: 9px;
 }
 
-.options-audio-row {
+.options-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.options-section-head .options-heading {
+  margin-bottom: 0;
+}
+
+.options-sliders-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
 }
 
 .options-vol-group {
-  flex: 1;
-  min-width: 240px;
+  background: rgba(11, 16, 23, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .options-vol-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-secondary);
 }
 
@@ -2785,6 +2797,12 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+@media (max-width: 680px) {
+  .options-sliders-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .shortcuts-grid {

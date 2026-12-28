@@ -256,13 +256,13 @@
                 <span class="menu-btn-label">Options</span>
                 <span class="menu-btn-arrow">⚙</span>
               </div>
-              <span class="menu-btn-desc">Adjust master audio volume and inspect all tactical keyboard shortcuts.</span>
+              <span class="menu-btn-desc">Adjust master, music, and in-game audio levels and inspect all tactical keyboard shortcuts.</span>
             </button>
           </nav>
 
           <div class="menu-footer">
             <span>GOLD → SILVER → BRONZE COMMAND</span>
-            <span class="mono-val">BUILD v1.22</span>
+            <span class="mono-val">BUILD v1.23</span>
           </div>
         </div>
       </div>
@@ -480,8 +480,14 @@
         </div>
 
         <div class="options-section">
-          <h3 class="options-heading">AUDIO SETTINGS</h3>
-          <div class="options-audio-row">
+          <div class="options-section-head">
+            <h3 class="options-heading">AUDIO SETTINGS</h3>
+            <div class="options-audio-btns">
+              <button id="opt-btn-mute" class="secondary-btn small">🔊 Sound On</button>
+              <button id="opt-btn-test" class="secondary-btn small">Test Radio</button>
+            </div>
+          </div>
+          <div class="options-sliders-grid">
             <div class="options-vol-group">
               <label for="opt-vol-slider" class="options-vol-label">
                 <span>Master Volume</span>
@@ -489,9 +495,19 @@
               </label>
               <input id="opt-vol-slider" class="opt-range" type="range" min="0" max="100" step="1" value="70" />
             </div>
-            <div class="options-audio-btns">
-              <button id="opt-btn-mute" class="secondary-btn small">🔊 Sound On</button>
-              <button id="opt-btn-test" class="secondary-btn small">Test Radio</button>
+            <div class="options-vol-group">
+              <label for="opt-music-slider" class="options-vol-label">
+                <span>Music</span>
+                <strong id="opt-music-val" class="mono-val">75%</strong>
+              </label>
+              <input id="opt-music-slider" class="opt-range" type="range" min="0" max="100" step="1" value="75" />
+            </div>
+            <div class="options-vol-group">
+              <label for="opt-sfx-slider" class="options-vol-label">
+                <span>In-Game Sounds</span>
+                <strong id="opt-sfx-val" class="mono-val">85%</strong>
+              </label>
+              <input id="opt-sfx-slider" class="opt-range" type="range" min="0" max="100" step="1" value="85" />
             </div>
           </div>
         </div>
