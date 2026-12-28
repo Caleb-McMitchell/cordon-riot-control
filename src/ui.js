@@ -628,7 +628,7 @@ export class TacticalUI {
     return { label: 'MINIMAL', cls: 'intel-none' };
   }
 
-  formatCrowdIntel(crowdConfig, intelLevel) {
+  formatCrowdIntel(crowdConfig, intelLevel, pressCount = 0) {
     const tier = this.getIntelTier(intelLevel);
     const total = crowdConfig.total;
     const riotPct = Math.round(crowdConfig.rioterRatio * 100);
@@ -640,6 +640,8 @@ export class TacticalUI {
         crowd: '?',
         rioting: '?',
         instigators: '?',
+        press: '?',
+        pressHighlight: false,
         unknown: true,
       };
     }
@@ -650,6 +652,8 @@ export class TacticalUI {
         crowd: `${total}`,
         rioting: `${riotPct}%`,
         instigators: `${inst}`,
+        press: `${pressCount}`,
+        pressHighlight: pressCount > 0,
         unknown: false,
       };
     }
@@ -669,11 +673,27 @@ export class TacticalUI {
     const instMin = Math.max(1, inst - instSpread);
     const instMax = inst + instSpread;
 
+    let pressText;
+    let pressHighlight = false;
+    if (intelLevel >= 45) {
+      if (pressCount === 0) {
+        pressText = intelLevel >= 62 ? '0' : '0–1';
+      } else {
+        pressText = `${Math.max(1, pressCount - 1)}–${pressCount + 1}`;
+        pressHighlight = true;
+      }
+    } else {
+      pressText = `${Math.max(0, pressCount - 1)}–${pressCount + 2}`;
+      pressHighlight = pressCount > 0;
+    }
+
     return {
       tier,
       crowd: `${crowdMin}–${crowdMax}`,
       rioting: `${pctMin}–${pctMax}%`,
       instigators: `${instMin}–${instMax}`,
+      press: pressText,
+      pressHighlight,
       unknown: false,
     };
   }
@@ -712,16 +732,12 @@ export class TacticalUI {
         .join('');
 
       const intelLevel = typeof m.intelLevel === 'number' ? m.intelLevel : 50;
-      const intel = this.formatCrowdIntel(m.crowdConfig, intelLevel);
+      const pressCount = Array.isArray(m.journalists) ? m.journalists.length : 0;
+      const intel = this.formatCrowdIntel(m.crowdConfig, intelLevel, pressCount);
       const psuList = this.summarizePoliceUnits(m.squads);
       const todTag = todLabels[m.timeOfDay] || 'DAY OPS';
       const diffNum = m.difficulty || 1;
       const diffLabel = m.difficultyLabel || 'ROUTINE';
-      const pressCount = Array.isArray(m.journalists) ? m.journalists.length : 0;
-      const pressPill =
-        pressCount > 0
-          ? `<span class="press-pill" title="Neutral press photographers present on scene">PRESS${pressCount > 1 ? ` ×${pressCount}` : ''}</span>`
-          : '';
 
       const card = document.createElement('button');
       card.className = 'mission-card';
@@ -731,7 +747,6 @@ export class TacticalUI {
           <div class="mission-head-left">
             <span class="mission-code">${m.code} // ${todTag}</span>
             <span class="diff-pill diff-${diffNum}">${diffLabel}</span>
-            ${pressPill}
           </div>
           <span class="mission-stars">${starHtml}</span>
         </div>
@@ -757,7 +772,7 @@ export class TacticalUI {
             </div>
           </div>
           <div class="briefing-section">
-            <div class="briefing-label">PROTESTERS</div>
+            <div class="briefing-label">PROTESTERS &amp; PRESS</div>
             <div class="protester-stats-grid">
               <div class="pstat-cell">
                 <span class="pstat-label">Crowd</span>
@@ -770,6 +785,10 @@ export class TacticalUI {
               <div class="pstat-cell">
                 <span class="pstat-label">Instigators</span>
                 <strong class="pstat-val mono-val ${intel.unknown ? 'is-unknown' : ''}">${intel.instigators}</strong>
+              </div>
+              <div class="pstat-cell" title="Neutral press photographers estimated on scene by Gold Intel">
+                <span class="pstat-label">Press</span>
+                <strong class="pstat-val mono-val ${intel.unknown ? 'is-unknown' : intel.pressHighlight ? 'is-press' : ''}">${intel.press}</strong>
               </div>
             </div>
           </div>
@@ -808,7 +827,7 @@ export class TacticalUI {
             </div>
           </div>
           <div class="briefing-section">
-            <div class="briefing-label">PROTESTERS</div>
+            <div class="briefing-label">PROTESTERS &amp; PRESS</div>
             <div class="protester-stats-grid">
               <div class="pstat-cell">
                 <span class="pstat-label">Crowd</span>
@@ -820,7 +839,11 @@ export class TacticalUI {
               </div>
               <div class="pstat-cell">
                 <span class="pstat-label">Instigators</span>
-                <strong class="pstat-val mono-val">1–6</strong>
+                <strong class="pstat-val mono-val">0–6</strong>
+              </div>
+              <div class="pstat-cell">
+                <span class="pstat-label">Press</span>
+                <strong class="pstat-val mono-val">0–2</strong>
               </div>
             </div>
           </div>

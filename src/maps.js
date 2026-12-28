@@ -302,7 +302,7 @@ export const MISSION_CATALOG = [
     title: 'Interface Flashpoint',
     subtitle: 'Horizontal Peace Wall & Three Burning Gates',
     description:
-      'Nocturnal disorder has erupted south of the concrete interface wall, with petrol bombs, improvised barricades, and a leaking fuel slick near the east crossing — all filmed by a press photojournalist. Hold the three wall openings and protect the northern estate.',
+      'Nocturnal disorder has erupted south of the concrete interface wall, with petrol bombs, improvised barricades, and a leaking fuel slick near the east crossing. Hold the three wall openings and protect the northern residential estate.',
     intelLevel: 38,
     tags: ['Night Ops', 'Peace Wall'],
     mapId: 'interface_junction',
