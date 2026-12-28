@@ -1356,7 +1356,6 @@ export class GameEngine {
     const s = this.state;
     s.ended = true;
     s.paused = true;
-    this.audio.setMusicMode('none');
 
     let stars = 0;
     if (victory) {
@@ -1364,8 +1363,10 @@ export class GameEngine {
       if (s.publicOpinion >= 70 && s.stats.officersDowned <= 1) stars = 2;
       if (s.publicOpinion >= 80 && s.stats.officersDowned === 0 && s.stats.civilianHarm <= 3) stars = 3;
       this.audio.playVictory();
+      this.audio.setMusicMode('victory', { fadeInSeconds: 2.2 });
     } else {
       this.audio.playDefeat();
+      this.audio.setMusicMode('defeat', { fadeInSeconds: 2.2 });
     }
 
     s.outcome = { victory, reason, stars };

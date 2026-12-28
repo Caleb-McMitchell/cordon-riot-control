@@ -485,13 +485,18 @@ export class TacticalUI {
       this.launchMission(mission);
     });
 
-    // Debrief buttons
+    // Debrief buttons — debrief music continues until one of these buttons is pressed, then fades out smoothly
     this.els.btnDebriefRetry.addEventListener('click', () => {
       this.els.modalDebrief.classList.add('hidden');
-      if (this.currentMission) this.launchMission(this.currentMission);
+      if (this.currentMission) {
+        this.launchMission(this.currentMission);
+      } else {
+        this.engine.audio.fadeOutDebriefTo('menu', 0.9);
+      }
     });
     this.els.btnDebriefMenu.addEventListener('click', () => {
       this.els.modalDebrief.classList.add('hidden');
+      this.engine.audio.fadeOutDebriefTo('menu', 0.9);
       if (this.currentMission?.operationId) {
         this.openOperationsModal(false);
       } else {
@@ -513,6 +518,7 @@ export class TacticalUI {
           this.launchMission(op.deployments[idx + 1]);
           return;
         }
+        this.engine.audio.fadeOutDebriefTo('menu', 0.9);
         this.openOperationsModal(false);
         return;
       }
@@ -520,6 +526,7 @@ export class TacticalUI {
       if (idx >= 0 && idx + 1 < MISSION_CATALOG.length) {
         this.launchMission(MISSION_CATALOG[idx + 1]);
       } else {
+        this.engine.audio.fadeOutDebriefTo('menu', 0.9);
         this.openMissionMenu(false);
       }
     });

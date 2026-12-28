@@ -15,12 +15,12 @@ export class TacticalAudio {
     this.ambienceReady = false;
     this.ambience = {};
 
-    // Procedural soundtrack engine (Main Menu theme + dynamic adaptive in-game score)
+    // Procedural soundtrack engine (Main Menu, adaptive in-game score, and Debrief themes)
     this.musicReady = false;
     this.musicBus = null;
     this.musicFilter = null;
     this.musicGain = null;
-    this.musicMode = 'none'; // 'none' | 'menu' | 'game'
+    this.musicMode = 'none'; // 'none' | 'menu' | 'game' | 'victory' | 'defeat'
     this.musicIntensity = 0.12; // 0.0 -> 1.0 dynamically driven by live map state
     this.musicTargetIntensity = 0.12;
     this.musicPaused = false;
@@ -28,6 +28,10 @@ export class TacticalAudio {
     this.musicStep = 0;
     this.musicNextNoteTime = 0;
     this.musicTimerId = null;
+    this.musicFadeUntil = 0;
+    this.musicFadingOut = false;
+    this.musicPendingMode = null;
+    this.musicFadeOutTimer = null;
   }
 
   unlock() {
@@ -109,7 +113,10 @@ export class TacticalAudio {
         0.04
       );
     }
-    this.updateMusicBus();
+    if (!this.musicFadingOut) {
+      this.musicFadeUntil = 0;
+    }
+    this.updateMusicBus(true);
     return this.muted;
   }
 
@@ -458,17 +465,19 @@ export class TacticalAudio {
 
   playVictory() {
     this.unlock();
-    const notes = [523, 659, 784, 1046];
+    // Dignified D-major ceremonial opening stinger that flows into the victorious debrief theme
+    const notes = [587.33, 739.99, 880.0, 1174.66]; // D5, F#5, A5, D6
     notes.forEach((n, i) => {
-      setTimeout(() => this.playTone(n, n, 0.24, 'triangle', 0.08), i * 110);
+      setTimeout(() => this.playTone(n, n, 0.28, 'triangle', 0.075), i * 115);
     });
   }
 
   playDefeat() {
     this.unlock();
-    const notes = [330, 293, 246, 196];
+    // Sombre D-minor descending stinger that flows into the defeated debrief theme
+    const notes = [349.23, 329.63, 293.66, 220.0]; // F4, E4, D4, A3
     notes.forEach((n, i) => {
-      setTimeout(() => this.playTone(n, n * 0.96, 0.28, 'sawtooth', 0.065), i * 130);
+      setTimeout(() => this.playTone(n, n * 0.97, 0.32, 'sawtooth', 0.058), i * 145);
     });
   }
 
@@ -569,45 +578,202 @@ export class TacticalAudio {
     this.musicGain.connect(this.musicVolumeGain || this.masterGain);
   }
 
-  setMusicMode(mode) {
-    const valid = mode === 'menu' || mode === 'game' ? mode : 'none';
-    if (this.musicMode === valid) {
+  isDebriefMode(mode = this.musicMode) {
+    return mode === 'victory' || mode === 'defeat';
+  }
+
+  getMusicBusTarget(mode = this.musicMode) {
+    let gain = 0.24;
+    let cutoff = 1150;
+
+    if (mode === 'menu') {
+      gain = 0.25;
+      cutoff = 1150;
+    } else if (mode === 'victory') {
+      gain = 0.27;
+      cutoff = 1620;
+    } else if (mode === 'defeat') {
+      gain = 0.25;
+      cutoff = 940;
+    } else if (mode === 'game') {
+      gain = 0.19 + this.musicIntensity * 0.21;
+      cutoff = 780 + this.musicIntensity * 2820;
+      if (this.musicPaused) {
+        // Tactical Pause planning mood: warm muffled concentration filter
+        gain *= 0.45;
+        cutoff = 420;
+      }
+    }
+
+    if (this.musicDucked) {
+      // Tactical Briefing open: duck music cleanly so briefing input clicks stand out
+      gain *= 0.22;
+      cutoff = Math.min(cutoff, 520);
+    }
+
+    return { gain, cutoff };
+  }
+
+  setMusicMode(mode, options = {}) {
+    const valid =
+      mode === 'menu' || mode === 'game' || mode === 'victory' || mode === 'defeat'
+        ? mode
+        : 'none';
+    const immediate = Boolean(options.immediate);
+
+    // If a debrief fade-out is already underway, seamlessly redirect its handoff target
+    if (this.musicFadingOut && !immediate && !this.isDebriefMode(valid)) {
+      this.musicPendingMode = valid;
+      return;
+    }
+
+    // Leaving a debrief tune fades it out smoothly before transitioning to the next soundtrack
+    if (this.isDebriefMode(this.musicMode) && valid !== this.musicMode && !immediate) {
+      this.fadeOutDebriefTo(valid, options.fadeOutSeconds ?? 0.9);
+      return;
+    }
+
+    if (this.musicFadeOutTimer !== null) {
+      clearTimeout(this.musicFadeOutTimer);
+      this.musicFadeOutTimer = null;
+    }
+    this.musicFadingOut = false;
+    this.musicPendingMode = null;
+
+    if (this.musicMode === valid && !options.fadeInSeconds) {
       this.updateMusicBus();
       return;
     }
+
+    const prevMode = this.musicMode;
     this.musicMode = valid;
     this.musicStep = 0;
 
     if (valid === 'none') {
+      this.musicFadeUntil = 0;
       this.stopMusicScheduler();
-      this.updateMusicBus();
+      this.updateMusicBus(true);
       return;
     }
 
-    if (valid === 'menu') {
+    if (valid === 'menu' || this.isDebriefMode(valid)) {
       this.musicPaused = false;
     }
 
     if (this.ctx && this.musicReady) {
-      this.musicNextNoteTime = this.ctx.currentTime + 0.08;
-      this.startMusicScheduler();
-      this.updateMusicBus();
+      const fadeInSeconds =
+        typeof options.fadeInSeconds === 'number'
+          ? options.fadeInSeconds
+          : this.isDebriefMode(valid)
+            ? 2.2
+            : 0;
+
+      if (fadeInSeconds > 0 && !this.muted && this.musicGain && this.musicFilter) {
+        const now = this.ctx.currentTime;
+        const dipDur = prevMode !== 'none' && prevMode !== valid ? 0.16 : 0.04;
+        const startAt = now + dipDur + 0.04;
+        const { gain: targetGain, cutoff: targetCutoff } = this.getMusicBusTarget(valid);
+
+        const gParam = this.musicGain.gain;
+        const fParam = this.musicFilter.frequency;
+        if (typeof gParam.cancelScheduledValues === 'function') gParam.cancelScheduledValues(now);
+        if (typeof fParam.cancelScheduledValues === 'function') fParam.cancelScheduledValues(now);
+
+        const currentGain = Math.max(0.0001, gParam.value || 0.0001);
+        gParam.setValueAtTime(currentGain, now);
+        gParam.linearRampToValueAtTime(0.0001, now + dipDur);
+        gParam.setValueAtTime(0.0001, startAt);
+        gParam.linearRampToValueAtTime(Math.max(0.0001, targetGain), startAt + fadeInSeconds);
+
+        const startCutoff = Math.min(460, targetCutoff);
+        fParam.setValueAtTime(Math.max(240, fParam.value || startCutoff), now);
+        fParam.linearRampToValueAtTime(startCutoff, startAt);
+        fParam.linearRampToValueAtTime(targetCutoff, startAt + fadeInSeconds);
+
+        this.musicFadeUntil = startAt + fadeInSeconds;
+        this.musicNextNoteTime = startAt;
+        this.startMusicScheduler();
+      } else {
+        this.musicFadeUntil = 0;
+        this.musicNextNoteTime = this.ctx.currentTime + 0.08;
+        this.startMusicScheduler();
+        this.updateMusicBus(true);
+      }
     }
+  }
+
+  fadeOutDebriefTo(nextMode = 'none', fadeOutSeconds = 0.9) {
+    const validNext =
+      nextMode === 'menu' || nextMode === 'game' || nextMode === 'victory' || nextMode === 'defeat'
+        ? nextMode
+        : 'none';
+
+    if (!this.isDebriefMode(this.musicMode)) {
+      this.setMusicMode(validNext);
+      return;
+    }
+
+    if (!this.ctx || !this.musicReady || this.muted || !this.musicGain || !this.musicFilter) {
+      this.setMusicMode(validNext, {
+        immediate: true,
+        fadeInSeconds: validNext === 'none' ? 0 : 0.7,
+      });
+      return;
+    }
+
+    if (this.musicFadeOutTimer !== null) {
+      clearTimeout(this.musicFadeOutTimer);
+      this.musicFadeOutTimer = null;
+    }
+
+    this.musicFadingOut = true;
+    this.musicPendingMode = validNext;
+
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0.25, fadeOutSeconds);
+    const gParam = this.musicGain.gain;
+    const fParam = this.musicFilter.frequency;
+
+    if (typeof gParam.cancelScheduledValues === 'function') gParam.cancelScheduledValues(now);
+    if (typeof fParam.cancelScheduledValues === 'function') fParam.cancelScheduledValues(now);
+
+    const currentGain = Math.max(0.0001, gParam.value || 0.25);
+    gParam.setValueAtTime(currentGain, now);
+    gParam.linearRampToValueAtTime(0.0001, now + dur);
+
+    fParam.setValueAtTime(Math.max(320, fParam.value || 1000), now);
+    fParam.linearRampToValueAtTime(320, now + dur);
+
+    this.musicFadeUntil = now + dur + 0.08;
+
+    this.musicFadeOutTimer = setTimeout(() => {
+      this.musicFadeOutTimer = null;
+      const target = this.musicPendingMode ?? 'none';
+      this.musicFadingOut = false;
+      this.musicPendingMode = null;
+      this.musicFadeUntil = 0;
+      this.setMusicMode(target, {
+        immediate: true,
+        fadeInSeconds: target === 'none' ? 0 : 0.75,
+      });
+    }, Math.round(dur * 1000));
   }
 
   setMusicDucked(ducked) {
     this.musicDucked = Boolean(ducked);
-    this.updateMusicBus();
+    this.updateMusicBus(true);
   }
 
   updateGameMusicIntensity(state) {
     if (!state) return;
-    this.musicPaused = Boolean(state.paused);
 
+    // While a deployment has ended, keep the victorious/defeated debrief theme playing undisturbed
     if (state.ended) {
       if (this.musicMode === 'game') this.setMusicMode('none');
       return;
     }
+
+    this.musicPaused = Boolean(state.paused);
 
     // Compute real-time intensity (0.0 -> 1.0) driven strongly by escalation + active riot/fire/breach pressure
     let activeCount = 0;
@@ -661,7 +827,7 @@ export class TacticalAudio {
     this.updateMusicBus();
   }
 
-  updateMusicBus() {
+  updateMusicBus(force = false) {
     if (!this.musicReady || !this.ctx || !this.musicGain || !this.musicFilter) return;
     const now = this.ctx.currentTime;
 
@@ -670,23 +836,22 @@ export class TacticalAudio {
       return;
     }
 
-    let targetGain = this.musicMode === 'menu' ? 0.25 : 0.19 + this.musicIntensity * 0.21;
-    let targetCutoff =
-      this.musicMode === 'menu' ? 1150 : 780 + this.musicIntensity * 2820;
+    // Do not interrupt an active debrief fade-in or fade-out envelope
+    if (!force && (this.musicFadingOut || now < this.musicFadeUntil)) {
+      return;
+    }
 
-    if (this.musicMode === 'game' && this.musicPaused) {
-      // Tactical Pause planning mood: warm muffled concentration filter
-      targetGain *= 0.45;
-      targetCutoff = 420;
-    }
-    if (this.musicDucked) {
-      // Tactical Briefing open: duck music cleanly so briefing input clicks stand out
-      targetGain *= 0.22;
-      targetCutoff = Math.min(targetCutoff, 520);
-    }
+    const { gain: targetGain, cutoff: targetCutoff } = this.getMusicBusTarget(this.musicMode);
 
     this.musicGain.gain.setTargetAtTime(Math.max(0.0001, targetGain), now, 0.2);
     this.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.22);
+  }
+
+  getCurrentMusicBpm() {
+    if (this.musicMode === 'menu') return 76;
+    if (this.musicMode === 'victory') return 82;
+    if (this.musicMode === 'defeat') return 64;
+    return this.musicPaused ? 86 : 86 + this.musicIntensity * 32;
   }
 
   startMusicScheduler() {
@@ -697,13 +862,7 @@ export class TacticalAudio {
     this.musicTimerId = setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running' || this.musicMode === 'none') return;
       const lookahead = 0.14;
-      // Dynamic tempo in-game: scales smoothly from 86 BPM (calm) up to 118 BPM (critical riot escalation!)
-      const bpm =
-        this.musicMode === 'menu'
-          ? 76
-          : this.musicPaused
-            ? 86
-            : 86 + this.musicIntensity * 32;
+      const bpm = this.getCurrentMusicBpm();
       const stepDur = 60 / bpm / 4; // 16th-note step
       // Guard against tab-sleep backlog bursts
       if (this.musicNextNoteTime < this.ctx.currentTime - 0.35) {
@@ -730,6 +889,10 @@ export class TacticalAudio {
       this.scheduleMenuStep(step, time, stepDur);
     } else if (this.musicMode === 'game') {
       this.scheduleGameStep(step, time, stepDur);
+    } else if (this.musicMode === 'victory') {
+      this.scheduleVictoryStep(step, time, stepDur);
+    } else if (this.musicMode === 'defeat') {
+      this.scheduleDefeatStep(step, time, stepDur);
     }
   }
 
@@ -894,6 +1057,138 @@ export class TacticalAudio {
         const highOct = barChords[bar].map((f) => f * 2);
         this.triggerBrassStab(highOct, time, stepDur * 2.2, 0.072 * l4);
       }
+    }
+  }
+
+  /**
+   * Victorious Debrief Theme (82 BPM, D major, 4-bar dignified ceremonial progression)
+   * D -> Bm7 -> Gmaj7 -> A (Order Restored / Validation Passed)
+   */
+  scheduleVictoryStep(step, time, stepDur) {
+    const bar = Math.floor(step / 16); // 0..3
+    const beatStep = step % 16;
+
+    const barRoots = [73.42, 61.74, 49.0, 55.0]; // D2, B1, G1, A1
+    const barPads = [
+      [146.83, 220.0, 293.66, 369.99], // D major (D3, A3, D4, F#4)
+      [123.47, 185.0, 246.94, 293.66], // Bm7 (B2, F#3, B3, D4)
+      [98.0, 146.83, 246.94, 369.99], // Gmaj7 (G2, D3, B3, F#4)
+      [110.0, 164.81, 220.0, 277.18], // A major (A2, E3, A3, C#4)
+    ];
+    const barBrass = [
+      [293.66, 369.99, 440.0], // D4, F#4, A4
+      [246.94, 293.66, 369.99], // B3, D4, F#4
+      [196.0, 246.94, 293.66], // G3, B3, D4
+      [220.0, 277.18, 329.63], // A3, C#4, E4
+    ];
+    const root = barRoots[bar];
+
+    // Warm resonant harmonic bed + dignified brass swell on key bars
+    if (beatStep === 0) {
+      this.triggerPadChord(barPads[bar], time, stepDur * 16.6, 0.095, 760);
+      this.triggerBassPulse(root, time, stepDur * 10, 0.16, 260);
+      this.triggerKick(time, 0.13, 78);
+      if (bar === 0 || bar === 2) {
+        this.triggerBrassStab(barBrass[bar], time, stepDur * 6.5, 0.055);
+      }
+    }
+
+    // Stately bass & timpani cadence
+    if (beatStep === 8) {
+      this.triggerBassPulse(root * 1.5, time, stepDur * 6, 0.105, 300);
+      this.triggerTom(time, 96, 0.075);
+    } else if (beatStep === 14 && (bar === 1 || bar === 3)) {
+      // Ceremonial timpani pickup into next bar
+      this.triggerTom(time, 112, 0.068);
+    }
+
+    // Restrained crisp snare brush & shimmer hat
+    if (beatStep === 4 || beatStep === 12) {
+      this.triggerHat(time, 0.022, 4200, 0.036);
+    }
+    if (beatStep === 12 && (bar === 1 || bar === 3)) {
+      this.triggerSnare(time, 0.048);
+    }
+
+    // Noble, resolving heroic lead melody (D major)
+    const melody = {
+      0: 293.66, // D4
+      4: 369.99, // F#4
+      8: 440.0, // A4
+      12: 493.88, // B4
+      16: 440.0, // A4
+      22: 369.99, // F#4
+      26: 293.66, // D4
+      30: 329.63, // E4
+      32: 392.0, // G4
+      36: 493.88, // B4
+      40: 440.0, // A4
+      44: 369.99, // F#4
+      48: 329.63, // E4
+      54: 369.99, // F#4
+      58: 329.63, // E4
+      62: 277.18, // C#4 -> resolves cleanly to D4
+    };
+    if (melody[step]) {
+      this.triggerMotifNote(melody[step], time, stepDur * 5.2, 0.105);
+    }
+  }
+
+  /**
+   * Defeated Debrief Theme (64 BPM, D minor, 4-bar sombre elegiac progression)
+   * Dm -> Bbmaj7 -> Gm7 -> Asus4 (Cordon Broken / Operation Failed)
+   */
+  scheduleDefeatStep(step, time, stepDur) {
+    const bar = Math.floor(step / 16); // 0..3
+    const beatStep = step % 16;
+
+    const barRoots = [73.42, 58.27, 49.0, 55.0]; // D2, Bb1, G1, A1
+    const barPads = [
+      [146.83, 174.61, 220.0], // Dm (D3, F3, A3)
+      [116.54, 174.61, 220.0], // Bbmaj7 (Bb2, F3, A3)
+      [98.0, 146.83, 174.61], // Gm7 (G2, D3, F3)
+      [110.0, 146.83, 164.81], // Asus4 (A2, D3, E3)
+    ];
+    const root = barRoots[bar];
+
+    // Heavy mournful sustained minor pad & deep sub-bass drone
+    if (beatStep === 0) {
+      this.triggerPadChord(barPads[bar], time, stepDur * 17.0, 0.095, 390);
+      this.triggerBassPulse(root, time, stepDur * 14.5, 0.175, 165);
+      this.triggerKick(time, 0.125, 62);
+    }
+
+    // Slow distant muffled heartbeat tom
+    if (beatStep === 10) {
+      this.triggerTom(time, 74, 0.062);
+    } else if (beatStep === 8 && (bar === 1 || bar === 3)) {
+      this.triggerBassPulse(root * 1.5, time, stepDur * 6.0, 0.07, 170);
+    }
+
+    // Faint sombre rain/radio air pulse
+    if (beatStep === 4 || beatStep === 12) {
+      this.triggerHat(time, 0.014, 2400, 0.04);
+    }
+
+    // Haunting, sparse descending lament motif (D minor)
+    const lament = {
+      0: 349.23, // F4
+      6: 329.63, // E4
+      10: 293.66, // D4
+      16: 293.66, // D4
+      22: 261.63, // C4
+      26: 233.08, // Bb3
+      32: 233.08, // Bb3
+      38: 220.0, // A3
+      42: 196.0, // G3
+      46: 174.61, // F3
+      48: 329.63, // E4
+      54: 293.66, // D4
+      58: 277.18, // C#4
+      62: 220.0, // A3
+    };
+    if (lament[step]) {
+      this.triggerMotifNote(lament[step], time, stepDur * 6.0, 0.092);
     }
   }
 
@@ -1093,13 +1388,27 @@ export class TacticalAudio {
 
   getMusicDebugState() {
     const i = this.musicIntensity;
-    const tier = i >= 0.74 ? 'CRITICAL' : i >= 0.5 ? 'RIOT' : i >= 0.24 ? 'ESCALATING' : 'STANDOFF';
+    const tier =
+      this.musicMode === 'victory'
+        ? 'DEBRIEF_VICTORY'
+        : this.musicMode === 'defeat'
+          ? 'DEBRIEF_DEFEAT'
+          : i >= 0.74
+            ? 'CRITICAL'
+            : i >= 0.5
+              ? 'RIOT'
+              : i >= 0.24
+                ? 'ESCALATING'
+                : 'STANDOFF';
     return {
       mode: this.musicMode,
       intensity: Number(i.toFixed(3)),
       tier,
+      bpm: Math.round(this.getCurrentMusicBpm()),
       paused: this.musicPaused,
       ducked: this.musicDucked,
+      fadingOut: this.musicFadingOut,
+      pendingMode: this.musicPendingMode,
       step: this.musicStep,
       running: this.musicTimerId !== null,
     };
