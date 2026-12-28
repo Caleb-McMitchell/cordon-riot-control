@@ -91,28 +91,28 @@ export const BRIEFING_MODULES = [
         label: 'Shield Tools',
         keysHtml: '<kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd>',
         actionText: 'F Closed Cordon · G Baton Charge · H Demonstrate Force (shield drum).',
-        duration: 9.4,
+        duration: 12.6,
       },
       {
         id: 'tool_snatch',
         label: 'Snatch Arrest',
         keysHtml: '<kbd>F</kbd> + <kbd>L-Click</kbd>',
-        actionText: 'Press F and click a highlighted Instigator or Rioter to sprint in and detain.',
-        duration: 8.4,
+        actionText: 'Press F and click a highlighted Instigator or Rioter to sprint in, detain, and return.',
+        duration: 8.8,
       },
       {
         id: 'tool_gunner',
         label: 'Gunner Tools',
         keysHtml: '<kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> + <kbd>L-Click</kbd>',
-        actionText: 'F Baton Rounds arc · G CS Tear Gas cloud · H Flashbang stun.',
-        duration: 9.6,
+        actionText: 'F Baton Rounds arc · G CS Tear Gas cloud · H Flashbang 4.8s stun.',
+        duration: 13.2,
       },
       {
         id: 'tool_water',
         label: 'Water Cannon',
         keysHtml: '<kbd>F</kbd> <kbd>G</kbd> + <kbd>L-Click</kbd> · <kbd>H</kbd>',
-        actionText: 'F Pulse jet · G Sweep arc (smooth slew) · H Stop Spray when active.',
-        duration: 9.4,
+        actionText: 'F Pulse jet (fires & pushes) · G Sweep arc · H Stop Spray when active.',
+        duration: 12.8,
       },
     ],
   },
@@ -202,12 +202,67 @@ export const BRIEFING_MODULES = [
       },
     ],
   },
+  {
+    id: 'crowd_types',
+    num: '07',
+    shortTitle: 'Crowd & Rioters',
+    shortSub: 'Types & dispersal',
+    title: '07 // Crowd Types & Dispersal',
+    summary: 'Read crowd moods by colour and match proportional force to disperse each group cleanly.',
+    clips: [
+      {
+        id: 'crowd_peaceful',
+        label: 'Peaceful & Agitated',
+        keysHtml: '<kbd>BLUE</kbd> · <kbd>YELLOW</kbd>',
+        actionText: 'Steer towards exits with Shield Line/Echelon, Closed Cordon, or Demonstrate Force — heavy force escalates them.',
+        duration: 9.4,
+      },
+      {
+        id: 'crowd_rioters',
+        label: 'Radicalised Rioters',
+        keysHtml: '<kbd>ORANGE</kbd>',
+        actionText: 'Throw bricks & petrol bombs — break them with Baton Charge, Baton Rounds, CS Gas, or Water Cannon.',
+        duration: 9.6,
+      },
+      {
+        id: 'crowd_instigators',
+        label: 'Instigators',
+        keysHtml: '<kbd>RED RING</kbd>',
+        actionText: 'Radicalise nearby crowds via megaphones — stun with Flashbang/Baton Rounds and detain with Snatch.',
+        duration: 9.8,
+      },
+    ],
+  },
+  {
+    id: 'press_units',
+    num: '08',
+    shortTitle: 'Press Units',
+    shortSub: 'Scrutiny & PR rules',
+    title: '08 // Press & Public Scrutiny',
+    summary: 'Neutral journalists gravitate to clashes — avoid heavy force on non-rioters inside their camera view.',
+    clips: [
+      {
+        id: 'press_scrutiny',
+        label: 'Camera Scrutiny',
+        keysHtml: '<kbd>HIGH-VIS</kbd> · <kbd>2× PR</kbd>',
+        actionText: 'Using Baton Charge, Baton Rounds, or Tear Gas on blue/yellow crowds in Press view multiplies PR penalties.',
+        duration: 9.6,
+      },
+      {
+        id: 'press_handling',
+        label: 'Managing Press',
+        keysHtml: '<kbd>F</kbd> Cordon · <kbd>Snatch</kbd>',
+        actionText: 'Normal pushes cannot move Press — use Closed Cordon (F) to clear them safely, or weigh the PR cost of stunning/detaining.',
+        duration: 10.4,
+      },
+    ],
+  },
 ];
 
 const BOOT_SEQUENCE_LINES = [
   { at: 0.05, status: 'OK', text: 'INITIALISING SILVER CONTROL BRIEFING TERMINAL v4.2...' },
   { at: 0.24, status: 'OK', text: 'VERIFYING PUBLIC ORDER COMMAND CLEARANCE...' },
-  { at: 0.45, status: 'OK', text: 'LOADING PSU TACTICAL DRILL REELS (6 MODULES / 20 CLIPS)...' },
+  { at: 0.45, status: 'OK', text: 'LOADING PSU TACTICAL DRILL REELS (8 MODULES / 25 CLIPS)...' },
   { at: 0.68, status: 'OK', text: 'CALIBRATING MOUSE & KEYBOARD INPUT OVERLAYS...' },
   { at: 0.88, status: 'READY', text: 'TACTICAL BRIEFING ONLINE — ENTERING MODULE 01' },
 ];
@@ -683,6 +738,21 @@ export class TacticalBriefingPlayer {
       case 'timed_pause':
         ({ hudCaption, activeInput } = this.sceneTimedPause(ctx, p));
         break;
+      case 'crowd_peaceful':
+        ({ hudCaption, activeInput } = this.sceneCrowdPeaceful(ctx, p));
+        break;
+      case 'crowd_rioters':
+        ({ hudCaption, activeInput } = this.sceneCrowdRioters(ctx, p));
+        break;
+      case 'crowd_instigators':
+        ({ hudCaption, activeInput } = this.sceneCrowdInstigators(ctx, p));
+        break;
+      case 'press_scrutiny':
+        ({ hudCaption, activeInput } = this.scenePressScrutiny(ctx, p));
+        break;
+      case 'press_handling':
+        ({ hudCaption, activeInput } = this.scenePressHandling(ctx, p));
+        break;
       default:
         break;
     }
@@ -811,6 +881,7 @@ export class TacticalBriefingPlayer {
       callsign = 'SHIELD 1',
       selected = true,
       stowed = false,
+      batonSwing = false,
       aura = null,
       scale = null,
     } = opts;
@@ -888,7 +959,8 @@ export class TacticalBriefingPlayer {
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    for (const o of officers) {
+    for (let idx = 0; idx < officers.length; idx++) {
+      const o = officers[idx];
       ctx.save();
       ctx.translate(o.x, o.y);
       ctx.rotate(o.angle);
@@ -901,22 +973,38 @@ export class TacticalBriefingPlayer {
 
       // Helmet / clean circle
       ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = batonSwing ? '#f59e0b' : color;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Polycarbonate shield
+      // Polycarbonate shield & baton
       if (hasShield) {
         if (stowed) {
+          // Shield stowed along side (lower defence)
           ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
           ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.moveTo(-4, 8);
-          ctx.lineTo(5, 8);
+          ctx.moveTo(-4, -8);
+          ctx.lineTo(5, -8);
           ctx.stroke();
+          // Swinging tactical baton on right side during Baton Charge
+          if (batonSwing) {
+            const sw = Math.sin(performance.now() * 0.018 + idx * 1.1) * 0.72;
+            ctx.save();
+            ctx.translate(3, 5.5);
+            ctx.rotate(sw);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(10, 1.5);
+            ctx.stroke();
+            ctx.restore();
+          }
         } else {
           ctx.strokeStyle = '#7dd3fc';
           ctx.lineWidth = 2.8;
@@ -1078,10 +1166,131 @@ export class TacticalBriefingPlayer {
     if (extra.stunned) {
       ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.arc(x, y, 9.5, 0, Math.PI * 2);
+      ctx.arc(x, y, 9.8, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
     }
+    ctx.restore();
+  }
+
+  drawFire(ctx, x, y, intensity = 1) {
+    if (intensity <= 0.02) return;
+    const t = performance.now() * 0.012;
+    const r = (10 + Math.sin(t) * 2.2) * intensity;
+    ctx.save();
+    const grad = ctx.createRadialGradient(x, y, 1, x, y, r * 2.1);
+    grad.addColorStop(0, `rgba(254, 240, 138, ${0.9 * intensity})`);
+    grad.addColorStop(0.45, `rgba(249, 115, 22, ${0.72 * intensity})`);
+    grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(251, 146, 60, ${0.85 * intensity})`;
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(t * 1.4) * 2, y + Math.sin(t * 1.2) * 2, r * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(254, 249, 195, ${0.92 * intensity})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawJournalist(ctx, x, y, angle = 0, opts = {}) {
+    const { flash = 0, showSight = false, sightRange = 175, stunned = false, alert = false } = opts;
+    ctx.save();
+
+    // Optional camera line-of-sight cone
+    if (showSight) {
+      ctx.save();
+      ctx.fillStyle = alert ? 'rgba(239, 68, 68, 0.14)' : 'rgba(217, 249, 157, 0.1)';
+      ctx.strokeStyle = alert ? 'rgba(248, 113, 113, 0.65)' : 'rgba(217, 249, 157, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, sightRange, angle - 0.48, angle + 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Camera flash burst
+    if (flash > 0.05) {
+      ctx.save();
+      const fx = x + Math.cos(angle) * 14;
+      const fy = y + Math.sin(angle) * 14;
+      const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 36 * flash + 8);
+      fg.addColorStop(0, `rgba(255, 255, 255, ${0.95 * flash})`);
+      fg.addColorStop(0.5, `rgba(254, 249, 195, ${0.45 * flash})`);
+      fg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 36 * flash + 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    // High-vis press vest shoulders
+    ctx.fillStyle = alert ? '#fde047' : stunned ? '#fbbf24' : '#d9f99d';
+    ctx.strokeStyle = '#0c1015';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5.8, 7.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0.5, 0, 4.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Point-and-shoot camera held forward
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.fillRect(5.2, -3.2, 4.8, 6.4);
+    ctx.strokeRect(5.2, -3.2, 4.8, 6.4);
+
+    ctx.restore();
+
+    if (stunned) {
+      ctx.save();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(x, y, 11.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Compact PRESS badge below unit
+    ctx.save();
+    ctx.font = '700 8.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    const label = 'PRESS';
+    const tw = ctx.measureText(label).width + 8;
+    ctx.fillStyle = 'rgba(10, 15, 22, 0.9)';
+    ctx.strokeStyle = alert ? '#ef4444' : '#d9f99d';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x - tw / 2, y + 12, tw, 13, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = alert ? '#fca5a5' : '#d9f99d';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y + 18.5);
     ctx.restore();
   }
 
@@ -1347,20 +1556,22 @@ export class TacticalBriefingPlayer {
   /* ==================== MODULE 01 SCENES ==================== */
 
   sceneMoveUnit(ctx, p) {
-    this.drawBuilding(ctx, 308, 126, 94, 58, 'BARRIER');
+    // Compact roadblock barrier in the southern lane leaving wide clearance along the north lane
+    this.drawBuilding(ctx, 314, 184, 70, 32, 'BARRIER');
 
     const route = [
-      { x: 145, y: 155 },
-      { x: 255, y: 155 },
-      { x: 300, y: 84 },
-      { x: 425, y: 84 },
-      { x: 545, y: 155 },
+      { x: 126, y: 196 },
+      { x: 214, y: 196 },
+      { x: 266, y: 102 },
+      { x: 438, y: 102 },
+      { x: 492, y: 196 },
+      { x: 582, y: 196 },
     ];
 
     const clickPhase = tbSeg(p, 0.16, 0.34);
-    const moveT = tbSmooth(tbSeg(p, 0.3, 0.86));
-    const curX = tbLerp(435, 545, tbSmooth(tbSeg(p, 0.02, 0.16)));
-    const curY = tbLerp(215, 155, tbSmooth(tbSeg(p, 0.02, 0.16)));
+    const moveT = tbSmooth(tbSeg(p, 0.3, 0.88));
+    const curX = tbLerp(460, 582, tbSmooth(tbSeg(p, 0.02, 0.16)));
+    const curY = tbLerp(240, 196, tbSmooth(tbSeg(p, 0.02, 0.16)));
 
     if (p >= 0.2) {
       this.drawPathLine(ctx, route, { color: '#38bdf8' });
@@ -1523,55 +1734,121 @@ export class TacticalBriefingPlayer {
   /* ==================== MODULE 03 SCENES (TACTICAL TOOLS) ==================== */
 
   sceneToolShield(ctx, p) {
-    const phaseTwo = p >= 0.5;
-    const drumWave = phaseTwo ? tbSeg(p, 0.58, 0.94) : 0;
-    const surgeT = !phaseTwo ? tbSmooth(tbSeg(p, 0.16, 0.44)) : 0;
-    const sqX = phaseTwo ? 280 : tbLerp(210, 280, surgeT);
+    // 3 clear phases: 0..0.33 Closed Cordon (F) -> 0.33..0.67 Baton Charge (G) -> 0.67..1.00 Demonstrate Force (H)
+    const phase = p < 0.33 ? 0 : p < 0.67 ? 1 : 2;
 
-    const crowd = [
-      [370, 115, 'peaceful'], [395, 138, 'agitated'], [375, 162, 'peaceful'],
-      [400, 188, 'agitated'], [425, 128, 'radicalised'], [430, 174, 'radicalised'],
-    ];
-    for (const [cx, cy, mood] of crowd) {
-      const push = phaseTwo ? drumWave * (mood === 'radicalised' ? 34 : 92) : surgeT * 55;
-      this.drawProtester(ctx, cx + push, cy, mood);
-    }
+    if (phase === 0) {
+      const surgeT = tbSmooth(tbSeg(p, 0.08, 0.28));
+      const sqX = tbLerp(215, 295, surgeT);
+      const crowd = [
+        [372, 118, 'peaceful'], [396, 142, 'agitated'], [376, 166, 'peaceful'],
+        [402, 190, 'agitated'], [426, 130, 'radicalised'], [432, 178, 'radicalised'],
+      ];
+      for (const [cx, cy, mood] of crowd) {
+        this.drawProtester(ctx, cx + surgeT * 68, cy, mood);
+      }
+      this.drawSquad(ctx, sqX, 155, 0, {
+        squadType: 'shield',
+        callsign: 'SHIELD 1',
+        aura: p > 0.06 ? 'rgba(56, 189, 248, 0.24)' : null,
+      });
+    } else if (phase === 1) {
+      const chargeT = tbSmooth(tbSeg(p, 0.4, 0.62));
+      const hit = p >= 0.49;
+      const sqX = tbLerp(225, 315, chargeT);
 
-    if (phaseTwo && drumWave > 0) {
-      for (let k = 0; k < 2; k++) {
-        const r = ((drumWave * 1.25 + k * 0.5) % 1) * 125;
+      // Orange rioters scatter & disperse on baton impact
+      const rioters = [
+        [378, 126], [392, 154], [380, 184],
+      ];
+      for (const [rx, ry] of rioters) {
+        const scatter = hit ? tbSmooth(tbSeg(p, 0.49, 0.66)) * 125 : 0;
+        const alpha = hit ? Math.max(0.18, 1 - tbSeg(p, 0.56, 0.66)) : 1;
         ctx.save();
-        ctx.strokeStyle = `rgba(56, 189, 248, ${1 - r / 125})`;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(sqX, 155, 34 + r, -1.1, 1.1);
-        ctx.stroke();
+        ctx.globalAlpha = alpha;
+        this.drawProtester(ctx, rx + scatter, ry + (ry < 154 ? -scatter * 0.2 : scatter * 0.2), 'radicalised');
         ctx.restore();
       }
+      if (hit) {
+        this.drawWaypointBadge(ctx, 468, 128, 'RIOTERS DISPERSED', '#10b981', '#06130e');
+      }
+
+      // A peaceful/agitated protester caught in Baton Charge escalates up one tier!
+      const nonRiotMood = hit ? 'agitated' : 'peaceful';
+      const agitMood = hit ? 'radicalised' : 'agitated';
+      this.drawProtester(ctx, 396 + (hit ? 24 : 0), 212, nonRiotMood);
+      this.drawProtester(ctx, 418 + (hit ? 24 : 0), 224, agitMood);
+      if (hit) {
+        this.drawWaypointBadge(ctx, 430, 210, 'ESCALATED ↑', '#f59e0b', '#140c02');
+      }
+
+      this.drawSquad(ctx, sqX, 155, 0, {
+        squadType: 'shield',
+        callsign: 'SHIELD 1',
+        stowed: true,
+        batonSwing: p >= 0.36,
+        aura: p >= 0.36 ? 'rgba(245, 158, 11, 0.2)' : null,
+      });
+    } else {
+      const drumWave = tbSeg(p, 0.72, 0.98);
+      const sqX = 275;
+      const crowd = [
+        [368, 114, 'peaceful'], [394, 138, 'agitated'], [372, 164, 'peaceful'],
+        [398, 190, 'agitated'], [424, 128, 'radicalised'], [428, 174, 'radicalised'],
+      ];
+      for (const [cx, cy, mood] of crowd) {
+        const push = drumWave * (mood === 'radicalised' ? 32 : 95);
+        this.drawProtester(ctx, cx + push, cy, mood);
+      }
+      if (drumWave > 0) {
+        for (let k = 0; k < 2; k++) {
+          const r = ((drumWave * 1.35 + k * 0.5) % 1) * 125;
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${1 - r / 125})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(sqX, 155, 34 + r, -1.1, 1.1);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      this.drawSquad(ctx, sqX, 155, 0, {
+        squadType: 'shield',
+        callsign: 'SHIELD 1',
+        aura: 'rgba(56, 189, 248, 0.14)',
+      });
     }
 
-    this.drawSquad(ctx, sqX, 155, 0, {
-      squadType: 'shield',
-      callsign: 'SHIELD 1',
-      aura: !phaseTwo && p > 0.14 ? 'rgba(245, 158, 11, 0.2)' : null,
-    });
+    this.drawKeyCap(ctx, 76, 66, 'F', p >= 0.03 && p <= 0.14, '#38bdf8');
+    this.drawKeyCap(ctx, 116, 66, 'G', p >= 0.34 && p <= 0.45, '#f59e0b');
+    this.drawKeyCap(ctx, 156, 66, 'H', p >= 0.68 && p <= 0.79, '#38bdf8');
 
-    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.08 && p <= 0.24, '#f59e0b');
-    this.drawKeyCap(ctx, 130, 66, 'H', p >= 0.5 && p <= 0.66, '#38bdf8');
-
+    if (phase === 0) {
+      return {
+        activeInput: 'PRESS F · CLOSED CORDON',
+        hudCaption: 'F: Interlock shields tightly for +130% push force & heavy impact defence',
+      };
+    }
+    if (phase === 1) {
+      return {
+        activeInput: 'PRESS G · BATON CHARGE',
+        hudCaption: 'G: Stow shields & strike — disperses orange rioters, escalates blue/yellow',
+      };
+    }
     return {
-      activeInput: phaseTwo ? 'PRESS H · DEMONSTRATE' : 'PRESS F · CLOSED CORDON',
-      hudCaption: phaseTwo
-        ? 'H: Drum shields to deter peaceful/agitated protesters & halt melee'
-        : 'F: Boost shield push force (G engages Baton Charge)',
+      activeInput: 'PRESS H · DEMONSTRATE FORCE',
+      hudCaption: 'H: Hold ground & drum shields — scares peaceful/agitated & halts rioter melee',
     };
   }
 
   sceneToolSnatch(ctx, p) {
+    const postX = 195;
+    const postY = 160;
     const instX = 485;
     const instY = 148;
-    const dashT = tbSmooth(tbSeg(p, 0.38, 0.78));
-    const detained = p >= 0.78;
+    const dashT = tbSmooth(tbSeg(p, 0.32, 0.64));
+    const detained = p >= 0.64;
+    const returnT = tbSmooth(tbSeg(p, 0.7, 0.96));
 
     const crowd = [[448, 104], [520, 110], [452, 196], [522, 190]];
     for (const [cx, cy] of crowd) this.drawProtester(ctx, cx, cy, 'agitated');
@@ -1582,7 +1859,7 @@ export class TacticalBriefingPlayer {
       this.drawWaypointBadge(ctx, instX, instY + 8, 'DETAINED', '#10b981', '#06130e');
     }
 
-    if (p >= 0.14 && p < 0.44) {
+    if (p >= 0.12 && p < 0.38) {
       ctx.save();
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 1.8;
@@ -1591,81 +1868,164 @@ export class TacticalBriefingPlayer {
       ctx.arc(instX, instY, 20, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      this.drawMouseCursor(ctx, instX, instY, p >= 0.28 && p <= 0.4 ? 'left' : 'none', tbSeg(p, 0.28, 0.44));
+      this.drawMouseCursor(ctx, instX, instY, p >= 0.22 && p <= 0.34 ? 'left' : 'none', tbSeg(p, 0.22, 0.36));
     }
 
-    const sqX = tbLerp(195, instX - 24, dashT);
-    const sqY = tbLerp(160, instY, dashT);
-    this.drawSquad(ctx, sqX, sqY, 0, {
+    const sqX = detained ? tbLerp(instX - 24, postX, returnT) : tbLerp(postX, instX - 24, dashT);
+    const sqY = detained ? tbLerp(instY, postY, returnT) : tbLerp(postY, instY, dashT);
+    const sqAng = detained && returnT > 0.02 && returnT < 0.96 ? Math.PI : 0;
+
+    if (detained && returnT > 0.02) {
+      this.drawPathLine(ctx, [{ x: instX - 24, y: instY }, { x: postX, y: postY }], {
+        color: '#34d399',
+        dashed: true,
+        alpha: 0.65,
+      });
+    }
+
+    this.drawSquad(ctx, sqX, sqY, sqAng, {
       squadType: 'snatch',
       color: '#34d399',
       callsign: 'SNATCH 1',
     });
 
-    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.06 && p <= 0.24, '#34d399');
+    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.04 && p <= 0.2, '#34d399');
 
     return {
       activeInput: 'F + L-CLICK INSTIGATOR',
-      hudCaption: detained ? 'Instigator extracted & detained' : 'Press F, then Left-Click red Instigator to sprint & arrest',
+      hudCaption: detained
+        ? 'Instigator detained — Snatch Squad returns cleanly to its post or route'
+        : 'Press F, then Left-Click red Instigator to sprint in and detain',
     };
   }
 
   sceneToolGunner(ctx, p) {
-    const sqX = 180;
+    // 3 clear phases: 0..0.33 Baton Rounds (F) -> 0.33..0.66 CS Tear Gas (G) -> 0.66..1.00 Flashbang (H)
+    const sqX = 175;
     const sqY = 160;
-    const phaseGas = p >= 0.54;
-    const fireT = tbSeg(p, 0.2, 0.5);
-    const gasT = tbSeg(p, 0.66, 0.96);
+    const phase = p < 0.33 ? 0 : p < 0.66 ? 1 : 2;
 
-    const rioters = [[440, 125], [462, 152], [446, 178], [488, 138], [492, 172]];
-    for (const [rx, ry] of rioters) {
-      const flee = fireT > 0.32 ? tbSmooth(tbSeg(p, 0.32, 0.66)) * 75 : 0;
-      this.drawProtester(ctx, rx + flee, ry, 'radicalised');
-    }
-
-    if (!phaseGas && p >= 0.16) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(sqX, sqY);
-      ctx.arc(sqX, sqY, 270, -0.24, 0.2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      if (fireT > 0.1 && fireT < 0.85) {
-        const bx = tbLerp(sqX + 20, 460, fireT);
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(bx - 22, sqY - 4);
-        ctx.lineTo(bx, sqY - 6);
-        ctx.stroke();
+    if (phase === 0) {
+      const fireT = tbSeg(p, 0.12, 0.31);
+      const rioters = [[442, 126], [464, 152], [448, 180], [490, 138]];
+      for (const [rx, ry] of rioters) {
+        const flee = fireT > 0.28 ? tbSmooth(tbSeg(p, 0.18, 0.33)) * 88 : 0;
+        this.drawProtester(ctx, rx + flee, ry, 'radicalised');
       }
-      ctx.restore();
-    }
+      this.drawProtester(ctx, 488, 174, 'instigator', { stunned: fireT > 0.42 });
 
-    if (phaseGas && gasT > 0) {
-      const gx = 455 + gasT * 38;
-      const gy = 152 - gasT * 10;
-      const gr = 18 + tbSmooth(gasT) * 44;
-      ctx.save();
-      ctx.fillStyle = 'rgba(132, 204, 22, 0.32)';
-      ctx.strokeStyle = 'rgba(163, 230, 53, 0.65)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
+      if (p >= 0.08) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sqX, sqY);
+        ctx.arc(sqX, sqY, 275, -0.24, 0.22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
 
-    if (p >= 0.14 && p <= 0.32) {
-      this.drawMouseCursor(ctx, 455, 152, 'left', tbSeg(p, 0.18, 0.32));
-    } else if (p >= 0.58 && p <= 0.74) {
-      this.drawMouseCursor(ctx, 455, 152, 'left', tbSeg(p, 0.62, 0.74));
+        if (fireT > 0.06 && fireT < 0.85) {
+          const bx = tbLerp(sqX + 20, 470, fireT);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(bx - 22, sqY - 4);
+          ctx.lineTo(bx, sqY - 6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (p >= 0.06 && p <= 0.2) {
+        this.drawMouseCursor(ctx, 458, 154, 'left', tbSeg(p, 0.1, 0.2));
+      }
+    } else if (phase === 1) {
+      const flyT = tbSeg(p, 0.42, 0.5);
+      const gasT = tbSeg(p, 0.49, 0.65);
+      const rioters = [[438, 126], [462, 154], [444, 182], [486, 138], [490, 172]];
+      for (const [rx, ry] of rioters) {
+        const flee = gasT > 0.1 ? tbSmooth(gasT) * 78 : 0;
+        this.drawProtester(ctx, rx + flee, ry, 'radicalised');
+      }
+      if (flyT > 0 && flyT < 1) {
+        const cx = tbLerp(sqX + 16, 455, flyT);
+        const cy = tbLerp(sqY, 154, flyT) - Math.sin(flyT * Math.PI) * 38;
+        ctx.save();
+        ctx.fillStyle = '#a3e635';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (gasT > 0) {
+        const gx = 455 + gasT * 42;
+        const gy = 154 - gasT * 10;
+        const gr = 18 + tbSmooth(gasT) * 46;
+        ctx.save();
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.34)';
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.68)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (p >= 0.37 && p <= 0.48) {
+        this.drawMouseCursor(ctx, 455, 154, 'left', tbSeg(p, 0.4, 0.48));
+      }
+    } else {
+      const flyT = tbSeg(p, 0.74, 0.82);
+      const boomT = tbSeg(p, 0.82, 0.99);
+      const stunned = boomT > 0.04;
+      const targets = [
+        [436, 130, 'radicalised'], [460, 156, 'instigator'], [442, 182, 'radicalised'],
+        [486, 140, 'radicalised'], [484, 174, 'agitated'],
+      ];
+      for (const [tx, ty, mood] of targets) {
+        this.drawProtester(ctx, tx, ty, mood, { stunned });
+      }
+
+      if (flyT > 0 && flyT < 1) {
+        const fx = tbLerp(sqX + 16, 460, flyT);
+        const fy = tbLerp(sqY, 156, flyT) - Math.sin(flyT * Math.PI) * 40;
+        ctx.save();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (boomT > 0) {
+        const flashAlpha = Math.max(0, 1 - boomT * 2.1);
+        const shockR = 14 + tbSmooth(Math.min(1, boomT * 1.5)) * 62;
+        ctx.save();
+        if (flashAlpha > 0.02) {
+          const grad = ctx.createRadialGradient(460, 156, 2, 460, 156, 56);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${0.95 * flashAlpha})`);
+          grad.addColorStop(0.5, `rgba(254, 240, 138, ${0.55 * flashAlpha})`);
+          grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(460, 156, 56, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = `rgba(254, 240, 138, ${Math.max(0, 1 - boomT * 1.3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(460, 156, shockR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        if (boomT > 0.16) {
+          this.drawWaypointBadge(ctx, 460, 118, 'STUNNED 4.8s', '#fef08a', '#171104');
+        }
+      }
+
+      if (p >= 0.7 && p <= 0.8) {
+        this.drawMouseCursor(ctx, 460, 156, 'left', tbSeg(p, 0.72, 0.8));
+      }
     }
 
     this.drawSquad(ctx, sqX, sqY, 0, {
@@ -1674,69 +2034,123 @@ export class TacticalBriefingPlayer {
       callsign: 'GUNNER 1',
     });
 
-    this.drawKeyCap(ctx, 84, 66, 'F', p >= 0.06 && p <= 0.22, '#fbbf24');
-    this.drawKeyCap(ctx, 128, 66, 'G', p >= 0.54 && p <= 0.68, '#84cc16');
+    this.drawKeyCap(ctx, 76, 66, 'F', p >= 0.02 && p <= 0.12, '#fbbf24');
+    this.drawKeyCap(ctx, 116, 66, 'G', p >= 0.34 && p <= 0.44, '#84cc16');
+    this.drawKeyCap(ctx, 156, 66, 'H', p >= 0.67 && p <= 0.77, '#fef08a');
 
+    if (phase === 0) {
+      return {
+        activeInput: 'F + L-CLICK · BATON ROUNDS',
+        hudCaption: 'F: Select arc of fire — routs orange rioters & stuns instigators',
+      };
+    }
+    if (phase === 1) {
+      return {
+        activeInput: 'G + L-CLICK · CS TEAR GAS',
+        hudCaption: 'G: Launch drifting CS Tear Gas cloud — clears rioters (avoid peaceful crowds)',
+      };
+    }
     return {
-      activeInput: phaseGas ? 'G + L-CLICK · CS GAS' : 'F + L-CLICK · BATON ROUNDS',
-      hudCaption: phaseGas ? 'G: Deploy drifting CS Tear Gas (H throws Flashbang)' : 'F: Aim Baton Rounds arc to rout radicalised rioters',
+      activeInput: 'H + L-CLICK · FLASHBANG',
+      hudCaption: 'H: Detonate Flashbang — stuns crowd & instigators for 4.8s for Snatch arrest',
     };
   }
 
   sceneToolWater(ctx, p) {
-    const wcX = 215;
+    // 3 clear phases: 0..0.38 Pulse (F) -> 0.38..0.78 Sweep (G) -> 0.78..1.00 Stop Spray (H)
+    const wcX = 205;
     const wcY = 155;
-    const active = p >= 0.18 && p <= 0.8;
+    const phasePulse = p < 0.38;
+    const phaseSweep = p >= 0.38 && p < 0.78;
     const stopPressed = p >= 0.78 && p <= 0.94;
-    const sweepAng = active ? Math.sin((p - 0.18) * 7.6) * 0.44 : 0;
 
-    if (active) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(wcX, wcY);
-      ctx.arc(wcX, wcY, 215, -0.46, 0.46);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+    if (phasePulse) {
+      const pulseActive = p >= 0.1;
+      const douseT = tbSmooth(tbSeg(p, 0.16, 0.34));
+      const fireIntensity = Math.max(0, 1 - douseT);
+
+      // Petrol bomb fire extinguished by long-range concentrated Pulse jet
+      if (fireIntensity > 0.02) {
+        this.drawFire(ctx, 415, 155, fireIntensity);
+      } else {
+        this.drawWaypointBadge(ctx, 415, 146, 'FIRE OUT', '#38bdf8', '#081018');
+      }
+
+      const crowd = [[465, 128], [482, 155], [468, 182], [505, 145]];
+      for (const [cx, cy] of crowd) {
+        this.drawProtester(ctx, cx + douseT * 62, cy, 'radicalised');
+      }
+
+      this.drawWaterCannon(ctx, wcX, wcY, 0, 0, pulseActive, 270);
+
+      if (p >= 0.06 && p <= 0.18) {
+        this.drawMouseCursor(ctx, 425, 155, 'left', tbSeg(p, 0.08, 0.18));
+      }
+    } else {
+      const sweepActive = phaseSweep;
+      const sweepAng = sweepActive ? Math.sin((p - 0.38) * 11.5) * 0.44 : 0;
+
+      if (sweepActive) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(wcX, wcY);
+        ctx.arc(wcX, wcY, 215, -0.46, 0.46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const crowd = [[435, 105], [452, 134], [442, 162], [455, 194], [478, 148]];
+      for (const [cx, cy] of crowd) {
+        const push = tbSmooth(tbSeg(p, 0.44, 0.76)) * 68;
+        this.drawProtester(ctx, cx + push, cy, 'radicalised');
+      }
+
+      this.drawWaterCannon(ctx, wcX, wcY, 0, sweepAng, sweepActive, 200);
+
+      if (p >= 0.39 && p <= 0.5) {
+        this.drawMouseCursor(ctx, 430, 155, 'left', tbSeg(p, 0.41, 0.5));
+      }
     }
 
-    const crowd = [[435, 105], [452, 134], [442, 162], [455, 194], [478, 148]];
-    for (const [cx, cy] of crowd) {
-      const push = active ? tbSmooth(tbSeg(p, 0.24, 0.74)) * 68 : 0;
-      this.drawProtester(ctx, cx + push, cy, 'radicalised');
+    this.drawKeyCap(ctx, 76, 66, 'F', p >= 0.02 && p <= 0.12, '#38bdf8');
+    this.drawKeyCap(ctx, 116, 66, 'G', p >= 0.38 && p <= 0.48, '#38bdf8');
+    this.drawKeyCap(ctx, 156, 66, 'H', stopPressed, '#ef4444');
+
+    if (phasePulse) {
+      return {
+        activeInput: 'F + L-CLICK · PULSE JET',
+        hudCaption: 'F: Long-range concentrated Pulse jet — pushes surges & puts out petrol fires',
+      };
     }
-
-    this.drawWaterCannon(ctx, wcX, wcY, 0, sweepAng, active, 200);
-
-    if (p >= 0.1 && p <= 0.28) {
-      this.drawMouseCursor(ctx, 430, 155, 'left', tbSeg(p, 0.14, 0.28));
+    if (phaseSweep) {
+      return {
+        activeInput: 'G + L-CLICK · SWEEP ARC',
+        hudCaption: 'G: Smoothly slews water jet across an arc to deter crowds from crossing',
+      };
     }
-
-    this.drawKeyCap(ctx, 84, 66, 'G', p >= 0.04 && p <= 0.2, '#38bdf8');
-    this.drawKeyCap(ctx, 134, 66, 'H', stopPressed, '#ef4444');
-
     return {
-      activeInput: stopPressed ? 'PRESS H · STOP SPRAY' : 'G + L-CLICK · SWEEP',
-      hudCaption: stopPressed ? 'H: Shut off water spray cleanly' : 'G: Sweeps jet back and forth smoothly (F fires Pulse jet)',
+      activeInput: 'PRESS H · STOP SPRAY',
+      hudCaption: 'H: Shut off the water cannon immediately when active',
     };
   }
 
   /* ==================== MODULE 04 SCENES (PATH ORDERS) ==================== */
 
   scenePathDraw(ctx, p) {
-    this.drawBuilding(ctx, 290, 118, 128, 76, 'BUILDING');
+    this.drawBuilding(ctx, 304, 180, 96, 38, 'BUILDING');
 
     const fullPath = [
-      { x: 140, y: 165 },
-      { x: 248, y: 165 },
-      { x: 268, y: 86 },
-      { x: 446, y: 86 },
-      { x: 472, y: 155 },
-      { x: 565, y: 155 },
+      { x: 126, y: 196 },
+      { x: 214, y: 196 },
+      { x: 264, y: 102 },
+      { x: 444, y: 102 },
+      { x: 496, y: 196 },
+      { x: 582, y: 196 },
     ];
 
     const drawT = tbSmooth(tbSeg(p, 0.08, 0.56));
@@ -2199,6 +2613,346 @@ export class TacticalBriefingPlayer {
         p >= 0.72
           ? 'Pause complete — squad automatically resumes advance'
           : 'Right-Click node → pick 2s–10s to hold automatically',
+    };
+  }
+
+  /* ==================== MODULE 07 SCENES (CROWD TYPES & DISPERSAL) ==================== */
+
+  sceneCrowdPeaceful(ctx, p) {
+    // Dispersal exit zone along top-right street
+    this.drawExitZone(ctx, 565, 42, 132, 86, 'DISPERSAL EXIT');
+
+    const pushT = tbSmooth(tbSeg(p, 0.14, 0.88));
+    const drumWave = tbSeg(p, 0.2, 0.85);
+    const sqX = tbLerp(205, 310, pushT);
+
+    // Blue (Peaceful) & Yellow (Agitated) protesters guided smoothly towards the exit
+    const crowd = [
+      [352, 138, 'peaceful'], [378, 162, 'agitated'], [358, 186, 'peaceful'],
+      [396, 132, 'agitated'], [404, 174, 'peaceful'], [422, 152, 'agitated'],
+    ];
+    for (const [cx, cy, mood] of crowd) {
+      const px = cx + pushT * 215;
+      const py = cy - pushT * 68;
+      const alpha = px > 585 ? Math.max(0.15, 1 - (px - 585) / 70) : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      this.drawProtester(ctx, px, py, mood);
+      ctx.restore();
+    }
+
+    // Subtle acoustic deterrence waves from Demonstrate Force
+    if (drumWave > 0 && drumWave < 0.92) {
+      for (let k = 0; k < 2; k++) {
+        const r = ((drumWave * 1.4 + k * 0.5) % 1) * 110;
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.85 * (1 - r / 110)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sqX, 168, 34 + r, -1.1, 0.9);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    this.drawSquad(ctx, sqX, 168, -0.25, {
+      squadType: 'shield',
+      formation: 'echelon_left',
+      callsign: 'SHIELD 1',
+      aura: p >= 0.14 ? 'rgba(56, 189, 248, 0.18)' : null,
+    });
+
+    if (p >= 0.62) {
+      this.drawWaypointBadge(ctx, 512, 148, 'DISPERSED · PR SAFE', '#10b981', '#06130e');
+    }
+
+    this.drawKeyCap(ctx, 76, 66, 'E', p >= 0.04 && p <= 0.16, '#38bdf8');
+    this.drawKeyCap(ctx, 118, 66, 'H', p >= 0.18 && p <= 0.3, '#38bdf8');
+
+    return {
+      activeInput: 'BLUE & YELLOW · NON-LETHAL',
+      hudCaption: 'Steer Blue/Yellow crowds with Echelon, Closed Cordon & Demonstrate Force — avoid batons/gas',
+    };
+  }
+
+  sceneCrowdRioters(ctx, p) {
+    this.drawExitZone(ctx, 595, 76, 105, 158, 'EXIT');
+
+    const throwT = tbSeg(p, 0.06, 0.3);
+    const fireOn = p >= 0.28 && p < 0.72;
+    const responseT = tbSmooth(tbSeg(p, 0.36, 0.92));
+
+    // Orange rioters hurling petrol bomb, then routed by Water Cannon Pulse + Gunner Baton Rounds
+    const rioters = [
+      [430, 118], [452, 146], [436, 174], [472, 132], [476, 166], [456, 198],
+    ];
+    for (const [rx, ry] of rioters) {
+      const rout = responseT * 170;
+      const alpha = rx + rout > 610 ? Math.max(0.15, 1 - (rx + rout - 610) / 60) : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      this.drawProtester(ctx, rx + rout, ry, 'radicalised');
+      ctx.restore();
+    }
+
+    // Petrol bomb arc thrown by orange rioter
+    if (throwT > 0.04 && throwT < 0.96) {
+      const bx = tbLerp(430, 326, throwT);
+      const by = tbLerp(146, 156, throwT) - Math.sin(throwT * Math.PI) * 34;
+      ctx.save();
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath();
+      ctx.arc(bx, by, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (fireOn) {
+      const fade = p >= 0.52 ? Math.max(0, 1 - tbSeg(p, 0.52, 0.72)) : 1;
+      this.drawFire(ctx, 326, 156, fade);
+    }
+
+    // Water Cannon Pulse puts out fire & drives rioters back
+    const sprayOn = p >= 0.44 && p <= 0.86;
+    this.drawWaterCannon(ctx, 182, 130, 0.14, 0.14, sprayOn, 255);
+
+    // Gunner fires Baton Rounds arc from southern flank
+    const gunX = 190;
+    const gunY = 212;
+    if (p >= 0.42 && p <= 0.82) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(gunX, gunY);
+      ctx.arc(gunX, gunY, 275, -0.42, -0.05);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    this.drawSquad(ctx, gunX, gunY, -0.22, {
+      squadType: 'grenadier',
+      color: '#fbbf24',
+      callsign: 'GUNNER 1',
+    });
+
+    if (p >= 0.68) {
+      this.drawWaypointBadge(ctx, 510, 114, 'RIOTERS ROUTED', '#10b981', '#06130e');
+    }
+
+    this.drawKeyCap(ctx, 76, 66, 'F', p >= 0.38 && p <= 0.5, '#fbbf24');
+
+    return {
+      activeInput: 'ORANGE · RIOTERS',
+      hudCaption: 'Orange Rioters throw bricks & petrol bombs — rout with Baton Charge, Baton Rounds, CS Gas or Water Cannon',
+    };
+  }
+
+  sceneCrowdInstigators(ctx, p) {
+    const instX = 468;
+    const instY = 152;
+    const rallyPhase = p < 0.42;
+    const flashT = tbSeg(p, 0.42, 0.56);
+    const stunned = p >= 0.48 && p < 0.84;
+    const snatchT = tbSmooth(tbSeg(p, 0.56, 0.84));
+    const detained = p >= 0.84;
+
+    // Nearby crowd gets radicalised by Instigator's megaphone waves
+    const followers = [
+      [428, 114], [504, 116], [432, 192], [506, 188],
+    ];
+    for (const [fx, fy] of followers) {
+      const mood = p < 0.18 ? 'peaceful' : p < 0.34 ? 'agitated' : 'radicalised';
+      this.drawProtester(ctx, fx, fy, mood, { stunned });
+    }
+
+    // Megaphone agitation pulse waves before Flashbang
+    if (rallyPhase) {
+      for (let k = 0; k < 2; k++) {
+        const r = ((p * 3.2 + k * 0.5) % 1) * 76;
+        ctx.save();
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.85 * (1 - r / 76)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(instX, instY, 12 + r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      this.drawWaypointBadge(ctx, instX, instY - 12, 'RADICALISING ↑', '#ef4444', '#ffffff');
+    }
+
+    if (!detained) {
+      this.drawProtester(ctx, instX, instY, 'instigator', { stunned });
+    } else {
+      this.drawWaypointBadge(ctx, instX, instY + 8, 'INSTIGATOR DETAINED', '#10b981', '#06130e');
+    }
+
+    // Flashbang detonation stuns Instigator & crowd
+    if (flashT > 0.25 && flashT < 1) {
+      const alpha = Math.max(0, 1 - (flashT - 0.25) * 1.4);
+      const r = 16 + (flashT - 0.25) * 78;
+      ctx.save();
+      ctx.strokeStyle = `rgba(254, 240, 138, ${alpha})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(instX, instY, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Gunner stuns from west, Snatch sprints in to arrest
+    this.drawSquad(ctx, 165, 206, -0.18, {
+      squadType: 'grenadier',
+      color: '#fbbf24',
+      callsign: 'GUNNER 1',
+      selected: p < 0.52,
+    });
+
+    const snX = tbLerp(192, instX - 24, snatchT);
+    const snY = tbLerp(118, instY, snatchT);
+    this.drawSquad(ctx, snX, snY, 0.12, {
+      squadType: 'snatch',
+      color: '#34d399',
+      callsign: 'SNATCH 1',
+      selected: p >= 0.52,
+    });
+
+    this.drawKeyCap(ctx, 76, 66, 'H', p >= 0.36 && p <= 0.46, '#fef08a');
+    this.drawKeyCap(ctx, 118, 66, 'F', p >= 0.52 && p <= 0.62, '#34d399');
+
+    return {
+      activeInput: detained ? 'INSTIGATOR NEUTRALISED' : p >= 0.52 ? 'SNATCH ARREST (F)' : 'FLASHBANG STUN (H)',
+      hudCaption: 'Red-ringed Instigators radicalise crowds — stun with Flashbang/Baton Rounds, then detain with Snatch',
+    };
+  }
+
+  /* ==================== MODULE 08 SCENES (PRESS & PUBLIC SCRUTINY) ==================== */
+
+  scenePressScrutiny(ctx, p) {
+    // Press photographer moves in towards flashpoint from south-west
+    const moveT = tbSmooth(tbSeg(p, 0.04, 0.36));
+    const jx = tbLerp(245, 368, moveT);
+    const jy = tbLerp(232, 206, moveT);
+    const jAng = Math.atan2(138 - jy, 446 - jx);
+
+    const gasOn = p >= 0.46;
+    const gasT = tbSeg(p, 0.46, 0.94);
+    const flash = gasOn ? Math.max(0, Math.sin((p - 0.46) * 28)) : p >= 0.3 && p <= 0.38 ? 0.7 : 0;
+
+    // Peaceful blue & agitated yellow protesters near the flashpoint
+    const crowd = [
+      [426, 116, 'peaceful'], [452, 134, 'peaceful'], [434, 154, 'agitated'],
+      [468, 122, 'agitated'], [476, 152, 'peaceful'],
+    ];
+    for (const [cx, cy, mood] of crowd) {
+      this.drawProtester(ctx, cx, cy, mood);
+    }
+
+    // CS Tear Gas wrongly deployed onto peaceful protesters inside Press sightline
+    if (gasOn) {
+      const gr = 16 + tbSmooth(Math.min(1, gasT * 1.4)) * 42;
+      ctx.save();
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.34)';
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(448, 136, gr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    this.drawJournalist(ctx, jx, jy, jAng, {
+      flash,
+      showSight: true,
+      sightRange: 165,
+      alert: gasOn,
+    });
+
+    this.drawSquad(ctx, 178, 138, 0, {
+      squadType: 'grenadier',
+      color: '#fbbf24',
+      callsign: 'GUNNER 1',
+    });
+
+    if (gasOn) {
+      this.drawWaypointBadge(ctx, 448, 96, '⚠ PRESS SCRUTINY · 2× PR LOSS', '#ef4444', '#ffffff');
+    }
+
+    return {
+      activeInput: gasOn ? 'SILVER CONTROL · PRESS ALERT' : 'NEUTRAL PRESS OBSERVER',
+      hudCaption: gasOn
+        ? 'Heavy force on peaceful/agitated crowds inside Press view multiplies Public Opinion loss!'
+        : 'Press wear high-vis vests and move towards flashpoints — check Gold Intel for Press presence',
+    };
+  }
+
+  scenePressHandling(ctx, p) {
+    // Phase 1 (0..0.60): Normal push fails -> Closed Cordon (F) safely escorts Press clear
+    // Phase 2 (0.60..1.00): Alternative — Snatch Arrest removes Press from operation at a PR hit
+    const phaseTwo = p >= 0.6;
+
+    if (!phaseTwo) {
+      const cordonOn = p >= 0.28;
+      const normalPushT = tbSmooth(tbSeg(p, 0.04, 0.22));
+      const cordonPushT = tbSmooth(tbSeg(p, 0.32, 0.56));
+      const sqX = cordonOn ? tbLerp(276, 368, cordonPushT) : tbLerp(218, 276, normalPushT);
+      const jx = cordonOn ? tbLerp(334, 448, cordonPushT) : 334;
+
+      this.drawJournalist(ctx, jx, 155, Math.PI, {
+        showSight: true,
+        sightRange: 130,
+        flash: !cordonOn && p > 0.16 ? 0.55 : 0,
+      });
+
+      this.drawSquad(ctx, sqX, 155, 0, {
+        squadType: 'shield',
+        callsign: 'SHIELD 1',
+        aura: cordonOn ? 'rgba(56, 189, 248, 0.25)' : null,
+      });
+
+      if (!cordonOn && p >= 0.16) {
+        this.drawWaypointBadge(ctx, 334, 126, 'WON’T BUDGE', '#fbbf24', '#171104');
+      } else if (cordonOn && p >= 0.42) {
+        this.drawWaypointBadge(ctx, jx, 126, 'CLEARED SAFELY', '#10b981', '#06130e');
+      }
+
+      this.drawKeyCap(ctx, 78, 66, 'F', p >= 0.26 && p <= 0.38, '#38bdf8');
+
+      return {
+        activeInput: cordonOn ? 'PRESS F · CLOSED CORDON' : 'NORMAL PUSH BLOCKED',
+        hudCaption: cordonOn
+          ? 'F: Closed Cordon safely pushes Press out of flashpoints with zero Public Opinion loss'
+          : 'Standard movement cannot push Press aside — activate Closed Cordon (F) to move them',
+      };
+    }
+
+    // Phase 2: Arresting Press with Snatch removes them from the operation at a Public Opinion penalty
+    const dashT = tbSmooth(tbSeg(p, 0.68, 0.88));
+    const detained = p >= 0.88;
+    const jx = 460;
+    const jy = 155;
+
+    if (!detained) {
+      this.drawJournalist(ctx, jx, jy, Math.PI, { showSight: true, sightRange: 130, alert: true });
+    } else {
+      this.drawWaypointBadge(ctx, jx, jy + 6, 'PRESS DETAINED · PR HIT', '#f59e0b', '#140c02');
+    }
+
+    const snX = tbLerp(215, jx - 26, dashT);
+    this.drawSquad(ctx, snX, jy, 0, {
+      squadType: 'snatch',
+      color: '#34d399',
+      callsign: 'SNATCH 1',
+    });
+
+    this.drawKeyCap(ctx, 78, 66, 'F', p >= 0.61 && p <= 0.71, '#34d399');
+
+    return {
+      activeInput: 'F + L-CLICK · DETAIN PRESS',
+      hudCaption: 'Stunning or arresting Press costs Public Opinion, but removes their scrutiny for the operation',
     };
   }
 }
