@@ -493,11 +493,14 @@ export class TacticalUI {
     if (this.engine.state && !this.engine.state.paused) {
       this.engine.togglePause();
     }
+    this.engine.audio.setMusicMode('menu');
   }
 
   resumeActiveDeployment() {
     if (!this.hasLaunchedDeployment || !this.engine.state || this.engine.state.outcome) return;
     this.els.mainMenu.classList.add('hidden');
+    this.engine.audio.unlock();
+    this.engine.audio.setMusicMode('game');
   }
 
   openSandboxConfig() {
@@ -539,6 +542,7 @@ export class TacticalUI {
   openBriefingModal(moduleIndex = 0, playBoot = true) {
     this.closeWaypointMenu(false);
     this.els.modalBriefing.classList.remove('hidden');
+    this.engine.audio.setMusicDucked(true);
     this.briefing.open(moduleIndex, playBoot);
     if (this.engine.state && !this.engine.state.paused) {
       this.engine.togglePause();
@@ -548,6 +552,7 @@ export class TacticalUI {
   closeBriefingModal() {
     if (this.briefing) this.briefing.close();
     if (this.els.modalBriefing) this.els.modalBriefing.classList.add('hidden');
+    this.engine.audio.setMusicDucked(false);
   }
 
   openOptionsModal() {
@@ -979,6 +984,8 @@ export class TacticalUI {
     this.els.modalDebrief.classList.add('hidden');
     this.els.radioFeed.innerHTML = '';
     this.engine.startMission(mission);
+    this.engine.audio.unlock();
+    this.engine.audio.setMusicMode('game');
   }
 
   onMissionLoaded(state) {

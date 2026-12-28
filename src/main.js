@@ -26,6 +26,16 @@ function bootCordon() {
   // Pre-load Mission 1 on the canvas behind the Main Menu so the simulation is ready immediately
   engine.startMission(MISSION_CATALOG[0]);
   ui.currentMission = MISSION_CATALOG[0];
+  engine.audio.setMusicMode('menu');
+
+  // Unlock Web Audio cleanly on the very first user gesture so the Main Menu theme swells in immediately
+  const unlockOnGesture = () => {
+    engine.audio.unlock();
+    window.removeEventListener('pointerdown', unlockOnGesture, true);
+    window.removeEventListener('keydown', unlockOnGesture, true);
+  };
+  window.addEventListener('pointerdown', unlockOnGesture, true);
+  window.addEventListener('keydown', unlockOnGesture, true);
 }
 
 if (document.readyState === 'loading') {

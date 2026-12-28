@@ -9,6 +9,20 @@ export class TacticalAudio {
     this.noiseBuffer = null;
     this.ambienceReady = false;
     this.ambience = {};
+
+    // Procedural soundtrack engine (Main Menu theme + dynamic adaptive in-game score)
+    this.musicReady = false;
+    this.musicBus = null;
+    this.musicFilter = null;
+    this.musicGain = null;
+    this.musicMode = 'none'; // 'none' | 'menu' | 'game'
+    this.musicIntensity = 0.12; // 0.0 -> 1.0 dynamically driven by live map state
+    this.musicTargetIntensity = 0.12;
+    this.musicPaused = false;
+    this.musicDucked = false; // ducked during Tactical Briefing so input cues stay crisp
+    this.musicStep = 0;
+    this.musicNextNoteTime = 0;
+    this.musicTimerId = null;
   }
 
   unlock() {
@@ -21,9 +35,14 @@ export class TacticalAudio {
       this.masterGain.connect(this.ctx.destination);
       this.createNoiseBuffer();
       this.setupAmbience();
+      this.setupMusicBus();
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
+    }
+    if (this.musicReady && this.musicMode !== 'none') {
+      this.startMusicScheduler();
+      this.updateMusicBus();
     }
   }
 
@@ -37,6 +56,7 @@ export class TacticalAudio {
         0.04
       );
     }
+    this.updateMusicBus();
   }
 
   toggleMute() {
@@ -48,6 +68,7 @@ export class TacticalAudio {
         0.04
       );
     }
+    this.updateMusicBus();
     return this.muted;
   }
 
@@ -163,7 +184,9 @@ export class TacticalAudio {
   }
 
   updateAmbience(state) {
-    if (!this.ambienceReady || !this.ctx || !state) return;
+    if (!state) return;
+    this.updateGameMusicIntensity(state);
+    if (!this.ambienceReady || !this.ctx) return;
     const now = this.ctx.currentTime;
     const active = !state.paused && !state.ended && !this.muted;
 
@@ -393,5 +416,625 @@ export class TacticalAudio {
     notes.forEach((n, i) => {
       setTimeout(() => this.playTone(n, n * 0.96, 0.28, 'sawtooth', 0.065), i * 130);
     });
+  }
+
+  /* ==================== TACTICAL BRIEFING INPUT & TERMINAL SFX ==================== */
+
+  playBriefingBootLine(isReady = false) {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    if (isReady) {
+      this.playTone(740, 988, 0.09, 'triangle', 0.055);
+      setTimeout(() => this.playTone(988, 1318, 0.14, 'triangle', 0.06), 70);
+    } else {
+      this.playTone(960, 1180, 0.036, 'sine', 0.035);
+      this.playNoise(0.02, 3400, 'highpass', 0.02);
+    }
+  }
+
+  playBriefingKey(label = '') {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const key = String(label || '').toUpperCase();
+    if (key === 'SPACE') {
+      // Deeper solid mechanical spacebar thock + switch snap
+      this.playTone(155, 72, 0.055, 'triangle', 0.085);
+      this.playNoise(0.026, 1750, 'bandpass', 0.06, 1.8);
+      return;
+    }
+    // Crisp tactile mechanical keyboard switch press with subtle per-key pitch nuance
+    const hash = key.length > 0 ? (key.charCodeAt(0) % 7) * 35 : 0;
+    this.playTone(320 + hash * 0.5, 135, 0.036, 'triangle', 0.06);
+    this.playNoise(0.022, 2650 + hash * 12, 'bandpass', 0.058, 2.4);
+  }
+
+  playBriefingClick(button = 'left') {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    if (button === 'right') {
+      // Distinct slightly deeper microswitch click for Right-Click
+      this.playNoise(0.022, 2050, 'bandpass', 0.07, 2.2);
+      this.playTone(860, 440, 0.038, 'triangle', 0.065);
+    } else {
+      // Bright crisp microswitch snap for Left-Click
+      this.playNoise(0.018, 3300, 'bandpass', 0.068, 2.5);
+      this.playTone(1380, 690, 0.032, 'triangle', 0.058);
+    }
+  }
+
+  playBriefingRelease() {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    // Soft subtle mouse-up switch release
+    this.playNoise(0.014, 2900, 'highpass', 0.022);
+  }
+
+  playBriefingMenu(isSelect = false) {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    if (isSelect) {
+      this.playTone(880, 1140, 0.05, 'triangle', 0.05);
+    } else {
+      this.playTone(540, 760, 0.055, 'sine', 0.045);
+    }
+  }
+
+  /* ==================== PROCEDURAL SOUNDTRACK ENGINE ==================== */
+
+  setupMusicBus() {
+    if (!this.ctx || !this.masterGain || this.musicReady) return;
+    this.musicReady = true;
+
+    this.musicBus = this.ctx.createGain();
+    this.musicBus.gain.value = 1.0;
+
+    this.musicFilter = this.ctx.createBiquadFilter();
+    this.musicFilter.type = 'lowpass';
+    this.musicFilter.frequency.value = 1350;
+    this.musicFilter.Q.value = 0.7;
+
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.value = 0.0001;
+
+    // Subtle dark command-room delay send for cinematic depth
+    const delay = this.ctx.createDelay(0.6);
+    delay.delayTime.value = 0.315;
+    const delayFilter = this.ctx.createBiquadFilter();
+    delayFilter.type = 'lowpass';
+    delayFilter.frequency.value = 1050;
+    const delayFeedback = this.ctx.createGain();
+    delayFeedback.gain.value = 0.28;
+    const delayWet = this.ctx.createGain();
+    delayWet.gain.value = 0.24;
+
+    this.musicBus.connect(this.musicFilter);
+    this.musicFilter.connect(this.musicGain);
+
+    this.musicFilter.connect(delay);
+    delay.connect(delayFilter);
+    delayFilter.connect(delayFeedback);
+    delayFeedback.connect(delay);
+    delayFilter.connect(delayWet);
+    delayWet.connect(this.musicGain);
+
+    this.musicGain.connect(this.masterGain);
+  }
+
+  setMusicMode(mode) {
+    const valid = mode === 'menu' || mode === 'game' ? mode : 'none';
+    if (this.musicMode === valid) {
+      this.updateMusicBus();
+      return;
+    }
+    this.musicMode = valid;
+    this.musicStep = 0;
+
+    if (valid === 'none') {
+      this.stopMusicScheduler();
+      this.updateMusicBus();
+      return;
+    }
+
+    if (valid === 'menu') {
+      this.musicPaused = false;
+    }
+
+    if (this.ctx && this.musicReady) {
+      this.musicNextNoteTime = this.ctx.currentTime + 0.08;
+      this.startMusicScheduler();
+      this.updateMusicBus();
+    }
+  }
+
+  setMusicDucked(ducked) {
+    this.musicDucked = Boolean(ducked);
+    this.updateMusicBus();
+  }
+
+  updateGameMusicIntensity(state) {
+    if (!state) return;
+    this.musicPaused = Boolean(state.paused);
+
+    if (state.ended) {
+      if (this.musicMode === 'game') this.setMusicMode('none');
+      return;
+    }
+
+    // Compute real-time intensity (0.0 -> 1.0) from escalation, rioters, fires, breaches, tools, and press heat
+    let activeCount = 0;
+    let rioterCount = 0;
+    for (let i = 0; i < state.crowd.length; i++) {
+      const p = state.crowd[i];
+      if (!p.active) continue;
+      activeCount++;
+      if (p.state === 'rioter' || p.state === 'instigator') rioterCount++;
+    }
+
+    const esc = Math.max(0, Math.min(1, (state.escalation || 0) / 100));
+    const riotRatio = activeCount > 0 ? rioterCount / activeCount : 0;
+    const fireFactor = Math.min(1, (state.fires?.length || 0) / 4);
+    const breachFactor =
+      (state.breachCount > 0 ? 0.24 : 0) + (state.breachTimer > 0 ? Math.min(0.18, state.breachTimer * 0.03) : 0);
+
+    const anyCombatTool = (state.squads || []).some(
+      (s) =>
+        !s.downed &&
+        (s.batonCharging ||
+          s.batonArcActive ||
+          (s.waterActive && s.waterValveOpen) ||
+          s.arrestTargetId !== null)
+    );
+    const gasFactor = (state.gasClouds?.length || 0) > 0 ? 0.1 : 0;
+    const pressAlert = (state.journalists || []).some((j) => j.active && j.alertFlashTimer > 0) ? 0.08 : 0;
+    const lowPr = (state.publicOpinion || 88) < 42 ? 0.08 : 0;
+    const nightBonus = state.mission?.timeOfDay === 'night' ? 0.08 : 0;
+
+    const rawTarget = Math.max(
+      0.06,
+      Math.min(
+        1.0,
+        esc * 0.46 +
+          riotRatio * 0.22 +
+          fireFactor * 0.18 +
+          breachFactor +
+          (anyCombatTool ? 0.15 : 0) +
+          gasFactor +
+          pressAlert +
+          lowPr +
+          nightBonus
+      )
+    );
+
+    this.musicTargetIntensity = rawTarget;
+    // Smooth transitions: rise slightly faster than decay so surges feel responsive without whipping back and forth
+    const rate = rawTarget > this.musicIntensity ? 0.035 : 0.015;
+    this.musicIntensity += (rawTarget - this.musicIntensity) * rate;
+    this.updateMusicBus();
+  }
+
+  updateMusicBus() {
+    if (!this.musicReady || !this.ctx || !this.musicGain || !this.musicFilter) return;
+    const now = this.ctx.currentTime;
+
+    if (this.muted || this.musicMode === 'none') {
+      this.musicGain.gain.setTargetAtTime(0.0001, now, 0.28);
+      return;
+    }
+
+    let targetGain = this.musicMode === 'menu' ? 0.25 : 0.2 + this.musicIntensity * 0.12;
+    let targetCutoff =
+      this.musicMode === 'menu' ? 1150 : 950 + this.musicIntensity * 1450;
+
+    if (this.musicMode === 'game' && this.musicPaused) {
+      // Tactical Pause planning mood: warm muffled concentration filter
+      targetGain *= 0.48;
+      targetCutoff = 440;
+    }
+    if (this.musicDucked) {
+      // Tactical Briefing open: duck music cleanly so briefing input clicks stand out
+      targetGain *= 0.22;
+      targetCutoff = Math.min(targetCutoff, 520);
+    }
+
+    this.musicGain.gain.setTargetAtTime(Math.max(0.0001, targetGain), now, 0.24);
+    this.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.28);
+  }
+
+  startMusicScheduler() {
+    if (!this.ctx || !this.musicReady || this.musicTimerId !== null) return;
+    if (this.musicNextNoteTime < this.ctx.currentTime) {
+      this.musicNextNoteTime = this.ctx.currentTime + 0.06;
+    }
+    this.musicTimerId = setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running' || this.musicMode === 'none') return;
+      const lookahead = 0.14;
+      const stepDur = this.musicMode === 'menu' ? 60 / 76 / 4 : 60 / 96 / 4; // 16th-note step
+      // Guard against tab-sleep backlog bursts
+      if (this.musicNextNoteTime < this.ctx.currentTime - 0.35) {
+        this.musicNextNoteTime = this.ctx.currentTime + 0.04;
+      }
+      while (this.musicNextNoteTime < this.ctx.currentTime + lookahead) {
+        this.scheduleMusicStep(this.musicStep, this.musicNextNoteTime, stepDur);
+        this.musicNextNoteTime += stepDur;
+        this.musicStep = (this.musicStep + 1) % 64;
+      }
+    }, 45);
+  }
+
+  stopMusicScheduler() {
+    if (this.musicTimerId !== null) {
+      clearInterval(this.musicTimerId);
+      this.musicTimerId = null;
+    }
+  }
+
+  scheduleMusicStep(step, time, stepDur) {
+    if (this.muted || !this.musicBus) return;
+    if (this.musicMode === 'menu') {
+      this.scheduleMenuStep(step, time, stepDur);
+    } else if (this.musicMode === 'game') {
+      this.scheduleGameStep(step, time, stepDur);
+    }
+  }
+
+  /**
+   * Strategic & serious Main Menu Theme (76 BPM, D minor, 4-bar evolving progression)
+   * Dm -> Bbmaj7 -> Gm7 -> A7sus4 / A
+   */
+  scheduleMenuStep(step, time, stepDur) {
+    const bar = Math.floor(step / 16); // 0..3
+    const beatStep = step % 16;
+
+    // 4-bar serious minor harmonic bed
+    const barRoots = [73.42, 58.27, 49.0, 55.0]; // D2, Bb1, G1, A1
+    const barPads = [
+      [146.83, 220.0, 349.23], // Dm (D3, A3, F4)
+      [116.54, 174.61, 293.66], // Bb (Bb2, F3, D4)
+      [98.0, 146.83, 233.08], // Gm (G2, D3, Bb3)
+      [110.0, 164.81, 277.18], // A (A2, E3, C#4)
+    ];
+
+    // Bar-start dark command pad + sub bass swell
+    if (beatStep === 0) {
+      this.triggerPadChord(barPads[bar], time, stepDur * 16.5, 0.085, 420);
+      this.triggerBassPulse(barRoots[bar], time, stepDur * 14, 0.18, 190);
+      // Deep muffled cinematic sub-kick on downbeat
+      this.triggerKick(time, 0.14, 72);
+    }
+
+    // Restrained strategic 8th-note low pulse on root & fifth
+    if (beatStep % 2 === 0) {
+      const root = barRoots[bar];
+      const freq = beatStep === 6 || beatStep === 14 ? root * 1.5 : root;
+      const accent = beatStep % 4 === 0 ? 0.095 : 0.055;
+      this.triggerBassPulse(freq, time, stepDur * 1.7, accent, 280);
+    }
+
+    // Subtle command-room metallic clock ticks
+    if (beatStep === 4 || beatStep === 12) {
+      this.triggerHat(time, 0.028, 3200, 0.032);
+    } else if (beatStep === 10) {
+      this.triggerTom(time, 92, 0.065);
+    }
+
+    // Serious solemn lead motif (sparse, brooding, memorable)
+    // step -> frequency in Hz
+    const motif = {
+      0: 293.66, // D4
+      4: 349.23, // F4
+      8: 329.63, // E4
+      12: 220.0, // A3
+      16: 293.66, // D4
+      22: 261.63, // C4
+      26: 233.08, // Bb3
+      30: 220.0, // A3
+      32: 233.08, // Bb3
+      38: 220.0, // A3
+      42: 196.0, // G3
+      46: 174.61, // F3
+      48: 329.63, // E4
+      54: 293.66, // D4
+      58: 277.18, // C#4
+      62: 220.0, // A3
+    };
+    if (motif[step]) {
+      this.triggerMotifNote(motif[step], time, stepDur * 4.4, 0.095);
+    }
+  }
+
+  /**
+   * Adaptive In-Game Score (96 BPM, D minor, 4 intensity layers)
+   * Scales organically from tense stand-off -> escalating -> riot clash -> critical flashpoint
+   */
+  scheduleGameStep(step, time, stepDur) {
+    const bar = Math.floor(step / 16);
+    const beatStep = step % 16;
+    const inten = this.musicIntensity;
+    const paused = this.musicPaused;
+
+    const barRoots = [73.42, 58.27, 65.41, 55.0]; // D2, Bb1, C2, A1
+    const barChords = [
+      [146.83, 220.0, 293.66], // Dm5/oct
+      [116.54, 174.61, 233.08], // Bb
+      [130.81, 196.0, 261.63], // C / Gm feel
+      [110.0, 164.81, 220.0], // A5
+    ];
+    const root = barRoots[bar];
+
+    // ---- LAYER 1 (Always on: Calm / Stand-Off tension bed) ----
+    if (beatStep === 0) {
+      this.triggerPadChord(barChords[bar], time, stepDur * 16.2, 0.07 + inten * 0.03, 360 + inten * 380);
+      this.triggerBassPulse(root, time, stepDur * 7.5, 0.15, 200);
+    }
+    if (beatStep === 8) {
+      this.triggerBassPulse(root * 1.5, time, stepDur * 5.0, 0.09, 220);
+    }
+    if (beatStep === 0 || beatStep === 8) {
+      // Quiet tactical heartbeat pulse even while paused
+      this.triggerHat(time, paused ? 0.014 : 0.022, 2400, 0.022);
+    }
+
+    // During Tactical Pause, hold on Layer 1 planning mood (calm focus)
+    if (paused) return;
+
+    // ---- LAYER 2 (Escalating > 0.24: Driving dark bassline ostinato & steady pulse) ----
+    const l2 = Math.max(0, Math.min(1, (inten - 0.22) / 0.34));
+    if (l2 > 0.02) {
+      const ostinatoPattern = [1, 0, 1, 1, 1.189, 0, 1, 0, 1.335, 0, 1.189, 1, 1.122, 0, 1, 0];
+      const mult = ostinatoPattern[beatStep];
+      if (mult > 0) {
+        this.triggerBassPulse(
+          root * mult,
+          time,
+          stepDur * 1.35,
+          0.115 * l2,
+          360 + inten * 520
+        );
+      }
+      if (beatStep === 0 || beatStep === 8) {
+        this.triggerKick(time, 0.16 * l2, 86);
+      }
+      if (beatStep % 2 === 0) {
+        this.triggerHat(time, (beatStep % 4 === 2 ? 0.038 : 0.02) * l2, 4600, 0.026);
+      }
+    }
+
+    // ---- LAYER 3 (Riot / Clash > 0.50: War-drums, snare hits, tense staccato chords) ----
+    const l3 = Math.max(0, Math.min(1, (inten - 0.48) / 0.3));
+    if (l3 > 0.02) {
+      if (beatStep === 4 || beatStep === 12) {
+        this.triggerSnare(time, 0.115 * l3);
+      }
+      if (beatStep === 3 || beatStep === 6 || beatStep === 10 || beatStep === 14) {
+        this.triggerTom(time, beatStep === 14 ? 115 : 88, 0.13 * l3);
+      }
+      if (beatStep === 0 || beatStep === 6 || beatStep === 12) {
+        this.triggerBrassStab(barChords[bar], time, stepDur * 2.8, 0.068 * l3);
+      }
+    }
+
+    // ---- LAYER 4 (Critical Flashpoint > 0.74: Urgent minor arpeggio & double-time drive) ----
+    const l4 = Math.max(0, Math.min(1, (inten - 0.72) / 0.25));
+    if (l4 > 0.02) {
+      const arpSets = [
+        [293.66, 349.23, 440.0, 329.63], // Dm9
+        [233.08, 293.66, 349.23, 440.0], // Bbmaj7
+        [261.63, 311.13, 392.0, 349.23], // Cm / tension
+        [220.0, 277.18, 329.63, 392.0], // A7
+      ];
+      const arpNote = arpSets[bar][beatStep % 4];
+      if (beatStep % 2 === 0 || beatStep === 15) {
+        this.triggerMotifNote(arpNote, time, stepDur * 1.4, 0.072 * l4);
+      }
+      if (beatStep % 2 === 1) {
+        this.triggerHat(time, 0.032 * l4, 6200, 0.018);
+      }
+      if (beatStep === 10 || beatStep === 14) {
+        this.triggerKick(time, 0.14 * l4, 92);
+      }
+    }
+  }
+
+  triggerPadChord(freqs, time, duration, gainVal, cutoff = 420) {
+    if (!this.ctx || !this.musicBus) return;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff * 0.7, time);
+    filter.frequency.linearRampToValueAtTime(cutoff, time + duration * 0.45);
+    filter.frequency.linearRampToValueAtTime(cutoff * 0.65, time + duration);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(gainVal, time + Math.min(0.45, duration * 0.25));
+    g.gain.setValueAtTime(gainVal * 0.88, time + duration * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    filter.connect(g);
+    g.connect(this.musicBus);
+
+    for (let i = 0; i < freqs.length; i++) {
+      const osc = this.ctx.createOscillator();
+      osc.type = i === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freqs[i], time);
+      osc.detune.setValueAtTime((i - 1) * 5, time);
+      osc.connect(filter);
+      osc.start(time);
+      osc.stop(time + duration + 0.04);
+    }
+  }
+
+  triggerBassPulse(freq, time, duration, gainVal, cutoff = 300) {
+    if (!this.ctx || !this.musicBus) return;
+    const osc = this.ctx.createOscillator();
+    const sub = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff * 1.6, time);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(80, cutoff * 0.6), time + duration);
+
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(gainVal, time + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    osc.connect(filter);
+    sub.connect(filter);
+    filter.connect(g);
+    g.connect(this.musicBus);
+
+    osc.start(time);
+    sub.start(time);
+    osc.stop(time + duration + 0.03);
+    sub.stop(time + duration + 0.03);
+  }
+
+  triggerMotifNote(freq, time, duration, gainVal) {
+    if (!this.ctx || !this.musicBus) return;
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, time);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 0.5, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, time);
+    filter.frequency.exponentialRampToValueAtTime(420, time + duration);
+
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(gainVal, time + 0.028);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(g);
+    g.connect(this.musicBus);
+
+    osc1.start(time);
+    osc2.start(time);
+    osc1.stop(time + duration + 0.04);
+    osc2.stop(time + duration + 0.04);
+  }
+
+  triggerBrassStab(freqs, time, duration, gainVal) {
+    if (!this.ctx || !this.musicBus) return;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(320, time);
+    filter.frequency.linearRampToValueAtTime(1250, time + 0.06);
+    filter.frequency.exponentialRampToValueAtTime(340, time + duration);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(gainVal, time + 0.035);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    filter.connect(g);
+    g.connect(this.musicBus);
+
+    for (let i = 0; i < freqs.length; i++) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freqs[i], time);
+      osc.detune.setValueAtTime((i - 1) * 7, time);
+      osc.connect(filter);
+      osc.start(time);
+      osc.stop(time + duration + 0.03);
+    }
+  }
+
+  triggerKick(time, gainVal = 0.16, startHz = 84) {
+    if (!this.ctx || !this.musicBus) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(startHz, time);
+    osc.frequency.exponentialRampToValueAtTime(36, time + 0.16);
+    g.gain.setValueAtTime(gainVal, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+    osc.connect(g);
+    g.connect(this.musicBus);
+    osc.start(time);
+    osc.stop(time + 0.24);
+  }
+
+  triggerTom(time, startHz = 95, gainVal = 0.12) {
+    if (!this.ctx || !this.musicBus) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(startHz, time);
+    osc.frequency.exponentialRampToValueAtTime(startHz * 0.52, time + 0.18);
+    g.gain.setValueAtTime(gainVal, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.21);
+    osc.connect(g);
+    g.connect(this.musicBus);
+    osc.start(time);
+    osc.stop(time + 0.23);
+  }
+
+  triggerSnare(time, gainVal = 0.11) {
+    if (!this.ctx || !this.musicBus || !this.noiseBuffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1450, time);
+    filter.Q.value = 1.1;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gainVal, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(this.musicBus);
+    src.start(time);
+    src.stop(time + 0.13);
+
+    const body = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(190, time);
+    body.frequency.exponentialRampToValueAtTime(95, time + 0.08);
+    bg.gain.setValueAtTime(gainVal * 0.65, time);
+    bg.gain.exponentialRampToValueAtTime(0.0001, time + 0.09);
+    body.connect(bg);
+    bg.connect(this.musicBus);
+    body.start(time);
+    body.stop(time + 0.1);
+  }
+
+  triggerHat(time, gainVal = 0.03, freq = 4800, dur = 0.028) {
+    if (!this.ctx || !this.musicBus || !this.noiseBuffer) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(freq, time);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gainVal, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(this.musicBus);
+    src.start(time);
+    src.stop(time + dur + 0.01);
+  }
+
+  getMusicDebugState() {
+    const i = this.musicIntensity;
+    const tier = i >= 0.74 ? 'CRITICAL' : i >= 0.5 ? 'RIOT' : i >= 0.24 ? 'ESCALATING' : 'STANDOFF';
+    return {
+      mode: this.musicMode,
+      intensity: Number(i.toFixed(3)),
+      tier,
+      paused: this.musicPaused,
+      ducked: this.musicDucked,
+      step: this.musicStep,
+      running: this.musicTimerId !== null,
+    };
   }
 }

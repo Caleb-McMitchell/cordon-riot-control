@@ -283,6 +283,88 @@ export class TacticalBriefingPlayer {
 
     this.W = 720;
     this.H = 310;
+
+    // Frame-edge audio trackers so animated drill reels emit crisp key, click & menu sounds
+    this._prevKeysPressed = new Set();
+    this._frameKeysPressed = new Set();
+    this._prevMouseButton = 'none';
+    this._frameMouseButton = 'none';
+    this._prevClickRipple = 0;
+    this._frameClickRipple = 0;
+    this._prevMenuOpen = false;
+    this._frameMenuOpen = false;
+    this._prevMenuActiveIdx = -1;
+    this._frameMenuActiveIdx = -1;
+    this._soundLogCount = 0;
+  }
+
+  resetInputSoundState() {
+    this._prevKeysPressed.clear();
+    this._frameKeysPressed.clear();
+    this._prevMouseButton = 'none';
+    this._frameMouseButton = 'none';
+    this._prevClickRipple = 0;
+    this._frameClickRipple = 0;
+    this._prevMenuOpen = false;
+    this._frameMenuOpen = false;
+    this._prevMenuActiveIdx = -1;
+    this._frameMenuActiveIdx = -1;
+  }
+
+  emitInputSounds() {
+    if (!this.audio || !this.isOpen || this.isBooting) return;
+
+    // 1. Newly pressed keyboard keys
+    for (const label of this._frameKeysPressed) {
+      if (!this._prevKeysPressed.has(label)) {
+        this.audio.playBriefingKey?.(label);
+        this._soundLogCount++;
+      }
+    }
+
+    // 2. Mouse left/right button press, ripple trigger, or release
+    let clickedThisFrame = false;
+    if (
+      (this._frameMouseButton === 'left' || this._frameMouseButton === 'right') &&
+      this._frameMouseButton !== this._prevMouseButton
+    ) {
+      this.audio.playBriefingClick?.(this._frameMouseButton);
+      this._soundLogCount++;
+      clickedThisFrame = true;
+    } else if (
+      !clickedThisFrame &&
+      this._frameClickRipple > 0 &&
+      this._frameClickRipple < 0.25 &&
+      (this._prevClickRipple === 0 || this._prevClickRipple > 0.65)
+    ) {
+      this.audio.playBriefingClick?.(this._frameMouseButton === 'right' ? 'right' : 'left');
+      this._soundLogCount++;
+    } else if (
+      (this._prevMouseButton === 'left' || this._prevMouseButton === 'right') &&
+      this._frameMouseButton === 'none'
+    ) {
+      this.audio.playBriefingRelease?.();
+    }
+
+    // 3. Context menu open & menu option selection
+    if (!this._prevMenuOpen && this._frameMenuOpen) {
+      this.audio.playBriefingMenu?.(false);
+      this._soundLogCount++;
+    } else if (
+      this._frameMenuOpen &&
+      this._frameMenuActiveIdx >= 0 &&
+      this._frameMenuActiveIdx !== this._prevMenuActiveIdx
+    ) {
+      this.audio.playBriefingMenu?.(true);
+      this._soundLogCount++;
+    }
+
+    // Commit current frame state as previous
+    this._prevKeysPressed = new Set(this._frameKeysPressed);
+    this._prevMouseButton = this._frameMouseButton;
+    this._prevClickRipple = this._frameClickRipple;
+    this._prevMenuOpen = this._frameMenuOpen;
+    this._prevMenuActiveIdx = this._frameMenuActiveIdx;
   }
 
   open(moduleIndex = 0, playBoot = true) {
@@ -291,6 +373,7 @@ export class TacticalBriefingPlayer {
     this.clipIndex = 0;
     this.clipElapsed = 0;
     this.autoCycle = true;
+    this.resetInputSoundState();
 
     this.renderSidebar();
     this.renderModuleShell();
@@ -307,6 +390,7 @@ export class TacticalBriefingPlayer {
   close() {
     this.isOpen = false;
     this.isBooting = false;
+    this.resetInputSoundState();
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -330,6 +414,7 @@ export class TacticalBriefingPlayer {
 
   finishBootImmediately() {
     this.isBooting = false;
+    this.resetInputSoundState();
     if (this.els.bootScreen) this.els.bootScreen.classList.add('hidden');
     if (this.els.bodyContent) this.els.bodyContent.classList.remove('boot-hidden');
     if (this.audio && this.isOpen) {
@@ -343,6 +428,8 @@ export class TacticalBriefingPlayer {
     this.clipIndex = 0;
     this.clipElapsed = 0;
     this.autoCycle = true;
+    this.resetInputSoundState();
+    this.audio?.playSelect();
     this.renderSidebar();
     this.renderModuleShell();
   }
@@ -353,11 +440,14 @@ export class TacticalBriefingPlayer {
     this.clipIndex = Math.max(0, Math.min(mod.clips.length - 1, clipIndex));
     this.clipElapsed = 0;
     if (lockToClip) this.autoCycle = false;
+    this.resetInputSoundState();
+    this.audio?.playSelect();
     this.updateActiveClipUI();
   }
 
   toggleAutoCycle() {
     this.autoCycle = !this.autoCycle;
+    this.audio?.playSelect();
     this.updateActiveClipUI();
   }
 
@@ -467,6 +557,7 @@ export class TacticalBriefingPlayer {
     ) {
       const entry = BOOT_SEQUENCE_LINES[this.bootLinesShown];
       this.bootLinesShown++;
+      this.audio?.playBriefingBootLine?.(entry.status === 'READY');
       if (this.els.bootLog) {
         const line = document.createElement('div');
         line.className = `boot-line ${entry.status === 'READY' ? 'is-ready' : ''}`.trim();
@@ -488,6 +579,7 @@ export class TacticalBriefingPlayer {
 
     if (this.clipElapsed >= clip.duration) {
       this.clipElapsed %= clip.duration;
+      this.resetInputSoundState();
       if (this.autoCycle && mod.clips.length > 1) {
         this.clipIndex = (this.clipIndex + 1) % mod.clips.length;
         this.updateActiveClipUI();
@@ -513,6 +605,13 @@ export class TacticalBriefingPlayer {
       canvas.width = targetW;
       canvas.height = targetH;
     }
+
+    // Reset per-frame input capture buffers before drawing the scene
+    this._frameKeysPressed.clear();
+    this._frameMouseButton = 'none';
+    this._frameClickRipple = 0;
+    this._frameMenuOpen = false;
+    this._frameMenuActiveIdx = -1;
 
     const ctx = canvas.getContext('2d');
     ctx.save();
@@ -590,6 +689,9 @@ export class TacticalBriefingPlayer {
 
     this.drawMonitorChrome(ctx, activeInput, hudCaption);
     ctx.restore();
+
+    // Emit synchronised audio for any key presses, mouse clicks, or menus triggered on this frame
+    this.emitInputSounds();
   }
 
   /* ==================== SHARED DRAWING HELPERS ==================== */
@@ -1026,6 +1128,12 @@ export class TacticalBriefingPlayer {
   }
 
   drawMouseCursor(ctx, x, y, button = 'none', clickRipple = 0) {
+    if (button === 'left' || button === 'right') {
+      this._frameMouseButton = button;
+    }
+    if (clickRipple > 0 && clickRipple < 1) {
+      this._frameClickRipple = Math.max(this._frameClickRipple, clickRipple);
+    }
     ctx.save();
     if (clickRipple > 0 && clickRipple < 1) {
       const col = button === 'right' ? '245, 158, 11' : '56, 189, 248';
@@ -1077,6 +1185,9 @@ export class TacticalBriefingPlayer {
   }
 
   drawKeyCap(ctx, x, y, label, pressed = false, accent = '#38bdf8') {
+    if (pressed) {
+      this._frameKeysPressed.add(label);
+    }
     ctx.save();
     ctx.font = '700 12px "JetBrains Mono", monospace';
     const w = Math.max(30, ctx.measureText(label).width + 18);
@@ -1106,6 +1217,8 @@ export class TacticalBriefingPlayer {
   }
 
   drawMiniMenu(ctx, x, y, title, items, activeIdx = -1) {
+    this._frameMenuOpen = true;
+    this._frameMenuActiveIdx = activeIdx;
     ctx.save();
     const w = 158;
     const rowH = 22;

@@ -1356,6 +1356,7 @@ export class GameEngine {
     const s = this.state;
     s.ended = true;
     s.paused = true;
+    this.audio.setMusicMode('none');
 
     let stars = 0;
     if (victory) {
