@@ -458,10 +458,11 @@ export class TacticalUI {
             b.classList.toggle('active', b === btn);
           });
           this.renderMissionCatalog();
-          if (this.els.missionCards) this.els.missionCards.scrollTop = 0;
+          this.resetMissionScroll();
         });
       });
     }
+    this.setupMissionScroll();
 
     this.els.btnSandboxBack.addEventListener('click', () => {
       this.els.sandboxConfig.classList.add('hidden');
@@ -573,6 +574,7 @@ export class TacticalUI {
   openMissionMenu(canReturn) {
     this.closeWaypointMenu(false);
     this.renderMissionCatalog();
+    this.resetMissionScroll();
     this.els.sandboxConfig.classList.add('hidden');
     if (this.els.missionToolbar) this.els.missionToolbar.classList.remove('hidden');
     this.els.missionCards.classList.remove('hidden');
@@ -581,6 +583,140 @@ export class TacticalUI {
     this.els.modalMissions.classList.remove('hidden');
     if (this.engine.state && !this.engine.state.paused) {
       this.engine.togglePause();
+    }
+  }
+
+  isFullOverlayOpen() {
+    const isVisible = (el) => Boolean(el && !el.classList.contains('hidden'));
+    return (
+      isVisible(this.els.mainMenu) ||
+      isVisible(this.els.modalMissions) ||
+      isVisible(this.els.modalOperations) ||
+      isVisible(this.els.modalBriefing) ||
+      isVisible(this.els.modalOptions)
+    );
+  }
+
+  setupMissionScroll() {
+    this.missionScrollState = {
+      rafId: null,
+      target: 0,
+      lastTs: 0,
+      scrollingTimer: null,
+    };
+
+    const modal = this.els.modalMissions;
+    const grid = this.els.missionCards;
+    if (!modal || !grid) return;
+
+    const markScrolling = () => {
+      grid.classList.add('is-scrolling');
+      if (this.missionScrollState.scrollingTimer !== null) {
+        clearTimeout(this.missionScrollState.scrollingTimer);
+      }
+      this.missionScrollState.scrollingTimer = setTimeout(() => {
+        this.missionScrollState.scrollingTimer = null;
+        grid.classList.remove('is-scrolling');
+      }, 115);
+    };
+
+    const stopEase = () => {
+      if (this.missionScrollState.rafId !== null) {
+        cancelAnimationFrame(this.missionScrollState.rafId);
+        this.missionScrollState.rafId = null;
+      }
+      this.missionScrollState.target = grid.scrollTop;
+    };
+
+    // Never fight direct scrollbar thumb drags or touch gestures
+    grid.addEventListener('pointerdown', stopEase, { passive: true });
+    grid.addEventListener('touchstart', stopEase, { passive: true });
+
+    modal.addEventListener(
+      'wheel',
+      (e) => {
+        if (modal.classList.contains('hidden') || grid.classList.contains('hidden')) return;
+        const maxScroll = Math.max(0, grid.scrollHeight - grid.clientHeight);
+        if (maxScroll <= 1) return;
+
+        // Ignore horizontal-only gestures
+        if (Math.abs(e.deltaY) < 0.01) return;
+        e.preventDefault();
+
+        let deltaPx = e.deltaY;
+        if (e.deltaMode === 1) {
+          deltaPx *= 38;
+        } else if (e.deltaMode === 2) {
+          deltaPx *= grid.clientHeight * 0.85;
+        }
+
+        const isPrecisionTrackpad = e.deltaMode === 0 && Math.abs(e.deltaY) < 42;
+        markScrolling();
+
+        if (isPrecisionTrackpad) {
+          // 1:1 immediate response for high-frequency precision trackpads
+          stopEase();
+          const next = Math.max(0, Math.min(maxScroll, grid.scrollTop + deltaPx));
+          grid.scrollTop = next;
+          this.missionScrollState.target = next;
+          return;
+        }
+
+        // Snappy smooth momentum ease for stepped mouse wheels (works anywhere over the modal)
+        this.smoothScrollMissionsBy(deltaPx * 1.15);
+      },
+      { passive: false }
+    );
+  }
+
+  smoothScrollMissionsBy(deltaPx) {
+    const grid = this.els.missionCards;
+    if (!grid || !this.missionScrollState) return;
+    const maxScroll = Math.max(0, grid.scrollHeight - grid.clientHeight);
+    if (maxScroll <= 1) return;
+
+    const st = this.missionScrollState;
+    const base = st.rafId !== null ? st.target : grid.scrollTop;
+    st.target = Math.max(0, Math.min(maxScroll, base + deltaPx));
+
+    grid.classList.add('is-scrolling');
+    if (st.scrollingTimer !== null) clearTimeout(st.scrollingTimer);
+    st.scrollingTimer = setTimeout(() => {
+      st.scrollingTimer = null;
+      grid.classList.remove('is-scrolling');
+    }, 140);
+
+    if (st.rafId === null) {
+      st.lastTs = performance.now();
+      const step = (ts) => {
+        const dt = Math.min(0.05, Math.max(0.001, (ts - st.lastTs) / 1000));
+        st.lastTs = ts;
+        const diff = st.target - grid.scrollTop;
+        if (Math.abs(diff) <= 0.6) {
+          grid.scrollTop = st.target;
+          st.rafId = null;
+          return;
+        }
+        const factor = 1 - Math.exp(-18 * dt);
+        grid.scrollTop += diff * factor;
+        st.rafId = requestAnimationFrame(step);
+      };
+      st.rafId = requestAnimationFrame(step);
+    }
+  }
+
+  resetMissionScroll() {
+    const grid = this.els.missionCards;
+    if (this.missionScrollState) {
+      if (this.missionScrollState.rafId !== null) {
+        cancelAnimationFrame(this.missionScrollState.rafId);
+        this.missionScrollState.rafId = null;
+      }
+      this.missionScrollState.target = 0;
+    }
+    if (grid) {
+      grid.scrollTop = 0;
+      grid.classList.remove('is-scrolling');
     }
   }
 
@@ -668,6 +804,21 @@ export class TacticalUI {
           !this.els.btnCloseMissions.classList.contains('hidden')
         ) {
           this.els.modalMissions.classList.add('hidden');
+        }
+      } else if (this.els.missionCards && !this.els.missionCards.classList.contains('hidden')) {
+        const vh = this.els.missionCards.clientHeight || 480;
+        if (code === 'ArrowDown') {
+          this.smoothScrollMissionsBy(190);
+        } else if (code === 'ArrowUp') {
+          this.smoothScrollMissionsBy(-190);
+        } else if (code === 'PageDown') {
+          this.smoothScrollMissionsBy(vh * 0.82);
+        } else if (code === 'PageUp') {
+          this.smoothScrollMissionsBy(-vh * 0.82);
+        } else if (code === 'Home') {
+          this.smoothScrollMissionsBy(-this.els.missionCards.scrollHeight);
+        } else if (code === 'End') {
+          this.smoothScrollMissionsBy(this.els.missionCards.scrollHeight);
         }
       }
       return true;

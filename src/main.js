@@ -19,6 +19,7 @@ function bootCordon() {
     onCloseWaypointMenu: (keepEditing = false) => ui?.closeWaypointMenu(keepEditing),
     onWaypointMenuKey: (code) => ui?.handleWaypointMenuKey(code) || false,
     onOverlayKey: (code) => ui?.handleOverlayKey(code) || false,
+    isOverlayOpen: () => ui?.isFullOverlayOpen() || false,
   });
 
   ui = new TacticalUI(engine);

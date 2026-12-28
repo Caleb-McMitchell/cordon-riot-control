@@ -1378,23 +1378,34 @@ export class GameEngine {
     this.lastTime = now;
 
     if (this.state) {
-      this.updateCameraPan(rawDt);
+      const overlayOpen = Boolean(this.callbacks.isOverlayOpen?.());
 
-      if (!this.state.paused && !this.state.ended) {
-        const dt = rawDt * this.state.speed;
-        this.state.elapsed += dt;
-        updateSquads(this.state, dt);
-        updateCrowdAndHazards(this.state, dt);
-        this.checkWinLoss();
-      }
+      if (overlayOpen) {
+        // Avoid 60fps background canvas redraws & HUD churn while browsing menus/modals
+        if (!this._overlayAmbienceSilenced) {
+          this.audio.updateAmbience(this.state);
+          this._overlayAmbienceSilenced = true;
+        }
+      } else {
+        this._overlayAmbienceSilenced = false;
+        this.updateCameraPan(rawDt);
 
-      this.audio.updateAmbience(this.state);
-      this.renderer.render(this.state, this.camera, this.interaction);
+        if (!this.state.paused && !this.state.ended) {
+          const dt = rawDt * this.state.speed;
+          this.state.elapsed += dt;
+          updateSquads(this.state, dt);
+          updateCrowdAndHazards(this.state, dt);
+          this.checkWinLoss();
+        }
 
-      this.hudTimer += rawDt;
-      if (this.hudTimer >= 0.14) {
-        this.hudTimer = 0;
-        this.callbacks.onHudUpdate?.(this.state, this.interaction);
+        this.audio.updateAmbience(this.state);
+        this.renderer.render(this.state, this.camera, this.interaction);
+
+        this.hudTimer += rawDt;
+        if (this.hudTimer >= 0.14) {
+          this.hudTimer = 0;
+          this.callbacks.onHudUpdate?.(this.state, this.interaction);
+        }
       }
     }
 
