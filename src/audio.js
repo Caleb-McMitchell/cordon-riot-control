@@ -474,11 +474,10 @@ export class TacticalAudio {
 
   playDefeat() {
     this.unlock();
-    // Sombre D-minor descending stinger that flows into the defeated debrief theme
-    const notes = [349.23, 329.63, 293.66, 220.0]; // F4, E4, D4, A3
-    notes.forEach((n, i) => {
-      setTimeout(() => this.playTone(n, n * 0.97, 0.32, 'sawtooth', 0.058), i * 145);
-    });
+    // Subdued, sombre D-minor command-room sign-off (soft sine/triangle + low sub-thud) that melts into the defeat theme
+    this.playTone(146.83, 110.0, 0.72, 'sine', 0.055); // D3 -> A2 soft low drop
+    this.playTone(73.42, 55.0, 0.85, 'sine', 0.065); // D2 -> A1 deep weight
+    setTimeout(() => this.playTone(220.0, 174.61, 0.65, 'triangle', 0.036), 240); // A3 -> F3 quiet sigh
   }
 
   /* ==================== TACTICAL BRIEFING INPUT & TERMINAL SFX ==================== */
@@ -593,8 +592,8 @@ export class TacticalAudio {
       gain = 0.27;
       cutoff = 1620;
     } else if (mode === 'defeat') {
-      gain = 0.25;
-      cutoff = 940;
+      gain = 0.24;
+      cutoff = 720;
     } else if (mode === 'game') {
       gain = 0.19 + this.musicIntensity * 0.21;
       cutoff = 780 + this.musicIntensity * 2820;
@@ -664,15 +663,20 @@ export class TacticalAudio {
       const fadeInSeconds =
         typeof options.fadeInSeconds === 'number'
           ? options.fadeInSeconds
-          : this.isDebriefMode(valid)
-            ? 2.2
-            : 0;
+          : valid === 'defeat'
+            ? 3.4
+            : valid === 'victory'
+              ? 2.4
+              : 0;
 
       if (fadeInSeconds > 0 && !this.muted && this.musicGain && this.musicFilter) {
         const now = this.ctx.currentTime;
-        const dipDur = prevMode !== 'none' && prevMode !== valid ? 0.16 : 0.04;
-        const startAt = now + dipDur + 0.04;
+        const isDefeat = valid === 'defeat';
+        const dipDur = prevMode !== 'none' && prevMode !== valid ? (isDefeat ? 0.28 : 0.18) : 0.04;
+        const breathDur = isDefeat ? 0.24 : 0.06;
+        const startAt = now + dipDur + breathDur;
         const { gain: targetGain, cutoff: targetCutoff } = this.getMusicBusTarget(valid);
+        const safeTarget = Math.max(0.001, targetGain);
 
         const gParam = this.musicGain.gain;
         const fParam = this.musicFilter.frequency;
@@ -681,14 +685,18 @@ export class TacticalAudio {
 
         const currentGain = Math.max(0.0001, gParam.value || 0.0001);
         gParam.setValueAtTime(currentGain, now);
-        gParam.linearRampToValueAtTime(0.0001, now + dipDur);
+        gParam.exponentialRampToValueAtTime(0.0001, now + dipDur);
         gParam.setValueAtTime(0.0001, startAt);
-        gParam.linearRampToValueAtTime(Math.max(0.0001, targetGain), startAt + fadeInSeconds);
+        // Perceptual exponential bloom so the tune rises gradually out of silence instead of jumping in
+        const midGain = Math.max(0.0005, safeTarget * (isDefeat ? 0.16 : 0.24));
+        const midTime = startAt + fadeInSeconds * (isDefeat ? 0.48 : 0.4);
+        gParam.exponentialRampToValueAtTime(midGain, midTime);
+        gParam.exponentialRampToValueAtTime(safeTarget, startAt + fadeInSeconds);
 
-        const startCutoff = Math.min(460, targetCutoff);
-        fParam.setValueAtTime(Math.max(240, fParam.value || startCutoff), now);
+        const startCutoff = isDefeat ? 240 : Math.min(420, targetCutoff);
+        fParam.setValueAtTime(Math.max(200, fParam.value || startCutoff), now);
         fParam.linearRampToValueAtTime(startCutoff, startAt);
-        fParam.linearRampToValueAtTime(targetCutoff, startAt + fadeInSeconds);
+        fParam.exponentialRampToValueAtTime(Math.max(220, targetCutoff), startAt + fadeInSeconds);
 
         this.musicFadeUntil = startAt + fadeInSeconds;
         this.musicNextNoteTime = startAt;
@@ -739,10 +747,10 @@ export class TacticalAudio {
 
     const currentGain = Math.max(0.0001, gParam.value || 0.25);
     gParam.setValueAtTime(currentGain, now);
-    gParam.linearRampToValueAtTime(0.0001, now + dur);
+    gParam.exponentialRampToValueAtTime(0.0001, now + dur);
 
-    fParam.setValueAtTime(Math.max(320, fParam.value || 1000), now);
-    fParam.linearRampToValueAtTime(320, now + dur);
+    fParam.setValueAtTime(Math.max(240, fParam.value || 1000), now);
+    fParam.exponentialRampToValueAtTime(240, now + dur);
 
     this.musicFadeUntil = now + dur + 0.08;
 
@@ -850,7 +858,7 @@ export class TacticalAudio {
   getCurrentMusicBpm() {
     if (this.musicMode === 'menu') return 76;
     if (this.musicMode === 'victory') return 82;
-    if (this.musicMode === 'defeat') return 64;
+    if (this.musicMode === 'defeat') return 56;
     return this.musicPaused ? 86 : 86 + this.musicIntensity * 32;
   }
 
@@ -1135,61 +1143,101 @@ export class TacticalAudio {
   }
 
   /**
-   * Defeated Debrief Theme (64 BPM, D minor, 4-bar sombre elegiac progression)
-   * Dm -> Bbmaj7 -> Gm7 -> Asus4 (Cordon Broken / Operation Failed)
+   * Defeated Debrief Theme (56 BPM, D natural minor, 4-bar sombre aftermath)
+   * Dm(add9) -> Gm9 -> Gm/Bb -> Am7sus4 — echoes CORDON's Main Menu motif in dark quiet reflection
    */
   scheduleDefeatStep(step, time, stepDur) {
     const bar = Math.floor(step / 16); // 0..3
     const beatStep = step % 16;
 
-    const barRoots = [73.42, 58.27, 49.0, 55.0]; // D2, Bb1, G1, A1
+    const barRoots = [73.42, 49.0, 58.27, 55.0]; // D2, G1, Bb1, A1
     const barPads = [
-      [146.83, 174.61, 220.0], // Dm (D3, F3, A3)
-      [116.54, 174.61, 220.0], // Bbmaj7 (Bb2, F3, A3)
-      [98.0, 146.83, 174.61], // Gm7 (G2, D3, F3)
-      [110.0, 146.83, 164.81], // Asus4 (A2, D3, E3)
+      [146.83, 174.61, 220.0, 329.63], // Dm(add9) — D3, F3, A3, E4 (aching minor tension)
+      [98.0, 146.83, 174.61, 220.0], // Gm9 — G2, D3, F3, A3
+      [116.54, 146.83, 196.0, 233.08], // Gm/Bb — Bb2, D3, G3, Bb3 (sombre first-inversion minor)
+      [110.0, 146.83, 196.0, 220.0], // Am7sus4 — A2, D3, G3, A3 (unresolved hollow weight)
+    ];
+    const barLowBrass = [
+      [146.83, 174.61, 220.0], // Dm dark low horn swell
+      [98.0, 146.83, 174.61],
+      [116.54, 146.83, 196.0], // Gm/Bb dark horn swell
+      [110.0, 130.81, 164.81], // Am natural minor
     ];
     const root = barRoots[bar];
 
-    // Heavy mournful sustained minor pad & deep sub-bass drone
+    // Deep atmospheric minor pad & slow sub-bass drone (matches CORDON's dark command-room palette)
     if (beatStep === 0) {
-      this.triggerPadChord(barPads[bar], time, stepDur * 17.0, 0.095, 390);
-      this.triggerBassPulse(root, time, stepDur * 14.5, 0.175, 165);
-      this.triggerKick(time, 0.125, 62);
+      this.triggerPadChord(barPads[bar], time, stepDur * 17.5, 0.095, 340);
+      this.triggerBassPulse(root, time, stepDur * 15.5, 0.165, 135);
+      // Distant dark low horn swell on bars 0 and 2 tying directly to the in-game & victory brass palette
+      if (bar === 0 || bar === 2) {
+        this.triggerBrassStab(barLowBrass[bar], time, stepDur * 9.5, 0.032);
+      }
+      // Very quiet deep muffled weight on alternate bar downbeats (no busy drum beat)
+      if (bar === 0 || bar === 2) {
+        this.triggerKick(time, 0.082, 54);
+      }
     }
 
-    // Slow distant muffled heartbeat tom
-    if (beatStep === 10) {
-      this.triggerTom(time, 74, 0.062);
-    } else if (beatStep === 8 && (bar === 1 || bar === 3)) {
-      this.triggerBassPulse(root * 1.5, time, stepDur * 6.0, 0.07, 170);
+    // Subtle secondary dark pedal tone & distant hollow pulse
+    if (beatStep === 8) {
+      this.triggerBassPulse(root * 1.5, time, stepDur * 7.5, 0.058, 140);
+    }
+    if (beatStep === 12 && (bar === 1 || bar === 3)) {
+      this.triggerTom(time, 64, 0.036);
     }
 
-    // Faint sombre rain/radio air pulse
-    if (beatStep === 4 || beatStep === 12) {
-      this.triggerHat(time, 0.014, 2400, 0.04);
-    }
-
-    // Haunting, sparse descending lament motif (D minor)
+    // Sparse, slow bowed echo of CORDON's Main Menu motif (D-F-E-A) collapsing into natural minor
     const lament = {
       0: 349.23, // F4
-      6: 329.63, // E4
-      10: 293.66, // D4
-      16: 293.66, // D4
+      8: 329.63, // E4
+      12: 293.66, // D4
       22: 261.63, // C4
-      26: 233.08, // Bb3
+      28: 220.0, // A3
       32: 233.08, // Bb3
-      38: 220.0, // A3
-      42: 196.0, // G3
-      46: 174.61, // F3
-      48: 329.63, // E4
-      54: 293.66, // D4
-      58: 277.18, // C#4
-      62: 220.0, // A3
+      40: 220.0, // A3
+      44: 196.0, // G3
+      48: 261.63, // C4 (soft natural-minor sigh)
+      56: 220.0, // A3 -> leaves quiet breath before returning to Dm
     };
     if (lament[step]) {
-      this.triggerMotifNote(lament[step], time, stepDur * 6.0, 0.092);
+      this.triggerSombreLead(lament[step], time, stepDur * 8.2, 0.088);
     }
+  }
+
+  triggerSombreLead(freq, time, duration, gainVal) {
+    if (!this.ctx || !this.musicBus) return;
+    // Bowed low cello / muted horn voice: slow attack, warm low-pass roll-off, rich sub-octave warmth
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+
+    osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(freq, time);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 0.5, time);
+    osc2.detune.setValueAtTime(-4, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(260, time);
+    filter.frequency.linearRampToValueAtTime(620, time + Math.min(0.45, duration * 0.35));
+    filter.frequency.exponentialRampToValueAtTime(240, time + duration);
+
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(gainVal, time + Math.min(0.24, duration * 0.2));
+    g.gain.setValueAtTime(gainVal * 0.82, time + duration * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(g);
+    g.connect(this.musicBus);
+
+    osc1.start(time);
+    osc2.start(time);
+    osc1.stop(time + duration + 0.05);
+    osc2.stop(time + duration + 0.05);
   }
 
   triggerPadChord(freqs, time, duration, gainVal, cutoff = 420) {
