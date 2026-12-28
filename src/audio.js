@@ -664,16 +664,16 @@ export class TacticalAudio {
         typeof options.fadeInSeconds === 'number'
           ? options.fadeInSeconds
           : valid === 'defeat'
-            ? 3.4
+            ? 1.6
             : valid === 'victory'
-              ? 2.4
+              ? 2.0
               : 0;
 
       if (fadeInSeconds > 0 && !this.muted && this.musicGain && this.musicFilter) {
         const now = this.ctx.currentTime;
         const isDefeat = valid === 'defeat';
-        const dipDur = prevMode !== 'none' && prevMode !== valid ? (isDefeat ? 0.28 : 0.18) : 0.04;
-        const breathDur = isDefeat ? 0.24 : 0.06;
+        const dipDur = prevMode !== 'none' && prevMode !== valid ? 0.16 : 0.04;
+        const breathDur = isDefeat ? 0.08 : 0.05;
         const startAt = now + dipDur + breathDur;
         const { gain: targetGain, cutoff: targetCutoff } = this.getMusicBusTarget(valid);
         const safeTarget = Math.max(0.001, targetGain);
@@ -687,13 +687,13 @@ export class TacticalAudio {
         gParam.setValueAtTime(currentGain, now);
         gParam.exponentialRampToValueAtTime(0.0001, now + dipDur);
         gParam.setValueAtTime(0.0001, startAt);
-        // Perceptual exponential bloom so the tune rises gradually out of silence instead of jumping in
-        const midGain = Math.max(0.0005, safeTarget * (isDefeat ? 0.16 : 0.24));
-        const midTime = startAt + fadeInSeconds * (isDefeat ? 0.48 : 0.4);
+        // Perceptual exponential bloom so the tune rises smoothly out of silence
+        const midGain = Math.max(0.0005, safeTarget * (isDefeat ? 0.22 : 0.26));
+        const midTime = startAt + fadeInSeconds * 0.42;
         gParam.exponentialRampToValueAtTime(midGain, midTime);
         gParam.exponentialRampToValueAtTime(safeTarget, startAt + fadeInSeconds);
 
-        const startCutoff = isDefeat ? 240 : Math.min(420, targetCutoff);
+        const startCutoff = isDefeat ? 260 : Math.min(420, targetCutoff);
         fParam.setValueAtTime(Math.max(200, fParam.value || startCutoff), now);
         fParam.linearRampToValueAtTime(startCutoff, startAt);
         fParam.exponentialRampToValueAtTime(Math.max(220, targetCutoff), startAt + fadeInSeconds);

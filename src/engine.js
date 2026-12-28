@@ -1363,10 +1363,10 @@ export class GameEngine {
       if (s.publicOpinion >= 70 && s.stats.officersDowned <= 1) stars = 2;
       if (s.publicOpinion >= 80 && s.stats.officersDowned === 0 && s.stats.civilianHarm <= 3) stars = 3;
       this.audio.playVictory();
-      this.audio.setMusicMode('victory', { fadeInSeconds: 2.4 });
+      this.audio.setMusicMode('victory', { fadeInSeconds: 2.0 });
     } else {
       this.audio.playDefeat();
-      this.audio.setMusicMode('defeat', { fadeInSeconds: 3.4 });
+      this.audio.setMusicMode('defeat', { fadeInSeconds: 1.6 });
     }
 
     s.outcome = { victory, reason, stars };
