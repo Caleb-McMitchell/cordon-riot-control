@@ -2086,18 +2086,18 @@ export class TacticalRenderer {
     ctx.fillRect(-20, -16, 11, 32);
     ctx.fillRect(8, -16, 11, 32);
 
-    // Armored chassis
-    ctx.fillStyle = '#1e3a5f';
+    // Armored chassis (darker navy livery)
+    ctx.fillStyle = '#172554';
     roundRect(ctx, -26, -14, 52, 28, 5);
     ctx.fill();
-    ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = isSel ? '#3b82f6' : sq.color;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
     // White tactical roof stripe & water tank hatches
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(-20, -11, 26, 22);
-    ctx.fillStyle = '#1e3a5f';
+    ctx.fillStyle = '#172554';
     ctx.fillRect(-17, -8, 20, 16);
     ctx.fillStyle = '#334155';
     ctx.beginPath();

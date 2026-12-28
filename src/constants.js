@@ -8,12 +8,18 @@ export const WORLD = {
   VEHICLE_HALF_WID: 14,
 };
 
+export const UNIT_TYPE_COLORS = {
+  shield: '#38bdf8', // Blue — Shield PSU
+  snatch: '#34d399', // Green — Snatch Squad
+  grenadier: '#fbbf24', // Yellow — Gunner Team
+  water_cannon: '#1d4ed8', // Darker Navy — Water Cannon
+};
+
 export const SQUAD_COLORS = [
-  '#38bdf8', // Alpha - Tactical Cyan
-  '#60a5fa', // Bravo - Steel Blue
-  '#34d399', // Charlie - Snatch Emerald
-  '#fbbf24', // Delta - Grenadier Amber
-  '#a78bfa', // Echo - Heavy Support Slate-Violet (vehicle callsign swatch)
+  UNIT_TYPE_COLORS.shield,
+  UNIT_TYPE_COLORS.snatch,
+  UNIT_TYPE_COLORS.grenadier,
+  UNIT_TYPE_COLORS.water_cannon,
 ];
 
 export const GO_CODES = {
@@ -85,6 +91,7 @@ export const SQUAD_TYPES = {
   shield: {
     id: 'shield',
     roleLabel: 'SHIELD',
+    color: UNIT_TYPE_COLORS.shield,
     memberCount: 6,
     baseSpeed: 45,
     maxHp: 120,
@@ -127,6 +134,7 @@ export const SQUAD_TYPES = {
   snatch: {
     id: 'snatch',
     roleLabel: 'SNATCH',
+    color: UNIT_TYPE_COLORS.snatch,
     memberCount: 4,
     baseSpeed: 68,
     maxHp: 85,
@@ -148,6 +156,7 @@ export const SQUAD_TYPES = {
   grenadier: {
     id: 'grenadier',
     roleLabel: 'GUNNER',
+    color: UNIT_TYPE_COLORS.grenadier,
     memberCount: 3,
     baseSpeed: 53,
     maxHp: 80,
@@ -195,6 +204,7 @@ export const SQUAD_TYPES = {
   water_cannon: {
     id: 'water_cannon',
     roleLabel: 'WATER CANNON',
+    color: UNIT_TYPE_COLORS.water_cannon,
     memberCount: 1,
     baseSpeed: 50,
     maxHp: 320,

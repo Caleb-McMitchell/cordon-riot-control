@@ -957,10 +957,10 @@ export class TacticalBriefingPlayer {
     ctx.roundRect(-24, -12, 52, 28, 4);
     ctx.fill();
 
-    // Clean schematic armoured hull
-    ctx.fillStyle = '#162030';
-    ctx.strokeStyle = '#a78bfa';
-    ctx.lineWidth = 1.9;
+    // Clean schematic armoured hull (darker navy)
+    ctx.fillStyle = '#172554';
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.roundRect(-26, -14, 52, 28, 4);
     ctx.fill();
@@ -1041,8 +1041,8 @@ export class TacticalBriefingPlayer {
     ctx.beginPath();
     ctx.roundRect(x - tw / 2, badgeY - 7.5, tw, 15, 3);
     ctx.fill();
-    ctx.strokeStyle = '#a78bfa';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.fillStyle = '#e2e8f0';
     ctx.textBaseline = 'middle';

@@ -1,6 +1,6 @@
 import {
   WORLD,
-  SQUAD_COLORS,
+  UNIT_TYPE_COLORS,
   SQUAD_TYPES,
   FORMATIONS,
   CROWD_STATE,
@@ -60,7 +60,7 @@ export function hasWaypointOrders(wp) {
 export function createSquads(mission) {
   return mission.squads.map((spec, index) => {
     const def = SQUAD_TYPES[spec.type];
-    const color = SQUAD_COLORS[index % SQUAD_COLORS.length];
+    const color = def.color || UNIT_TYPE_COLORS[spec.type] || '#38bdf8';
     const formation = spec.formation || def.defaultFormation;
     const slots = getFormationSlots(formation, def.memberCount, def.isVehicle);
 

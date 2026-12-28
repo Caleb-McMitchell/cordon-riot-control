@@ -1,4 +1,4 @@
-import { FORMATIONS, CROWD_STATE, GO_CODES } from './constants.js';
+import { FORMATIONS, CROWD_STATE, GO_CODES, UNIT_TYPE_COLORS } from './constants.js';
 import { MISSION_CATALOG, OPERATIONS_CATALOG, buildSandboxMission } from './maps.js';
 import {
   canUseAbility,
@@ -917,10 +917,10 @@ export class TacticalUI {
 
   summarizePoliceUnits(squads) {
     const order = [
-      { type: 'shield', label: 'Shield', color: '#38bdf8' },
-      { type: 'snatch', label: 'Snatch', color: '#34d399' },
-      { type: 'grenadier', label: 'Gunner', color: '#fbbf24' },
-      { type: 'water_cannon', label: 'Water Cannon', color: '#a78bfa' },
+      { type: 'shield', label: 'Shield', color: UNIT_TYPE_COLORS.shield },
+      { type: 'snatch', label: 'Snatch', color: UNIT_TYPE_COLORS.snatch },
+      { type: 'grenadier', label: 'Gunner', color: UNIT_TYPE_COLORS.grenadier },
+      { type: 'water_cannon', label: 'Water Cannon', color: UNIT_TYPE_COLORS.water_cannon },
     ];
     const counts = {};
     for (const sq of squads) {
