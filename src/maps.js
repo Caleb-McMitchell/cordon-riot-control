@@ -1338,7 +1338,17 @@ function createBallykinlerSquareMap() {
   ];
 
   const protectedZones = [
-    { x: 72, y: 245, w: 84, h: 230, label: 'COMMAND GATE' },
+    {
+      shape: 'circle',
+      cx: 590,
+      cy: 360,
+      r: 64,
+      x: 526,
+      y: 296,
+      w: 128,
+      h: 128,
+      label: 'INTERSECTION',
+    },
   ];
 
   const exits = [
@@ -2497,8 +2507,9 @@ function finalizeMap(map) {
     .filter((p) => p.r || p.type === 'fountain' || p.type === 'roundabout')
     .map((p) => ({ x: p.x, y: p.y, r: p.r, kind: p.type }));
 
-  // Precompute BFS exit flow field for dispersing crowds
+  // Precompute corner-safe BFS flow fields for dispersing crowds (exits) and advancing crowds (protected zones)
   map.flowField = computeExitFlowField(map);
+  map.goalFlowField = computeGoalFlowField(map);
   return map;
 }
 
@@ -2938,10 +2949,10 @@ export function findNavPath(map, startX, startY, goalX, goalY, radius = 12) {
 }
 
 /**
- * Computes a multi-source BFS flow field leading from any open street tile
- * toward the nearest Escape Exit.
+ * Computes a corner-safe multi-source flow field leading from any open street tile
+ * toward a set of target zones (either Escape Exits or Protected Zones).
  */
-function computeExitFlowField(map) {
+function computeZoneFlowField(map, zones, isExit = true) {
   const cell = WORLD.CELL_SIZE;
   const cols = Math.ceil(map.width / cell);
   const rows = Math.ceil(map.height / cell);
@@ -2952,94 +2963,265 @@ function computeExitFlowField(map) {
   const dirX = new Float32Array(total);
   const dirY = new Float32Array(total);
 
+  // Use crowd collision radius clearance so narrow gaps cannot trap agents
+  const clearance = WORLD.CROWD_RADIUS + 1.5;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const wx = c * cell + cell * 0.5;
       const wy = r * cell + cell * 0.5;
-      if (isBlocked(map, wx, wy, 5)) {
+      if (isBlocked(map, wx, wy, clearance)) {
         blocked[r * cols + c] = 1;
       }
     }
   }
 
-  const queue = [];
-  let head = 0;
+  // Min-heap Dijkstra (cardinal = 10, corner-safe diagonal = 14) for smooth natural curves around obstacles
+  const heapIdx = [];
+  const heapCost = [];
+  const pushHeap = (idx, cost) => {
+    let i = heapIdx.length;
+    heapIdx.push(idx);
+    heapCost.push(cost);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heapCost[p] <= cost) break;
+      heapIdx[i] = heapIdx[p];
+      heapCost[i] = heapCost[p];
+      i = p;
+    }
+    heapIdx[i] = idx;
+    heapCost[i] = cost;
+  };
+  const popHeap = () => {
+    const topIdx = heapIdx[0];
+    const topCost = heapCost[0];
+    const lastIdx = heapIdx.pop();
+    const lastCost = heapCost.pop();
+    if (heapIdx.length > 0) {
+      let i = 0;
+      const n = heapIdx.length;
+      while (true) {
+        let s = i;
+        const l = i * 2 + 1;
+        const r = l + 1;
+        if (l < n && heapCost[l] < lastCost) s = l;
+        if (r < n && heapCost[r] < (s === i ? lastCost : heapCost[s])) s = r;
+        if (s === i) break;
+        heapIdx[i] = heapIdx[s];
+        heapCost[i] = heapCost[s];
+        i = s;
+      }
+      heapIdx[i] = lastIdx;
+      heapCost[i] = lastCost;
+    }
+    return [topIdx, topCost];
+  };
 
-  // Seed exit zones
-  for (const ex of map.exits) {
-    const c0 = Math.max(0, Math.floor(ex.x / cell));
-    const c1 = Math.min(cols - 1, Math.floor((ex.x + ex.w) / cell));
-    const r0 = Math.max(0, Math.floor(ex.y / cell));
-    const r1 = Math.min(rows - 1, Math.floor((ex.y + ex.h) / cell));
+  for (const z of zones || []) {
+    const isCircle = z.shape === 'circle';
+    const c0 = Math.max(0, Math.floor(z.x / cell));
+    const c1 = Math.min(cols - 1, Math.floor((z.x + z.w) / cell));
+    const r0 = Math.max(0, Math.floor(z.y / cell));
+    const r1 = Math.min(rows - 1, Math.floor((z.y + z.h) / cell));
+    const zcx = isCircle ? z.cx : z.x + z.w * 0.5;
+    const zcy = isCircle ? z.cy : z.y + z.h * 0.5;
+    let seeded = 0;
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
+        const wx = c * cell + cell * 0.5;
+        const wy = r * cell + cell * 0.5;
+        if (isCircle && Math.hypot(wx - z.cx, wy - z.cy) > z.r + cell * 0.35) continue;
         const idx = r * cols + c;
         if (!blocked[idx] && dist[idx] !== 0) {
           dist[idx] = 0;
-          dirX[idx] = ex.dirX;
-          dirY[idx] = ex.dirY;
-          queue.push(idx);
+          if (isExit) {
+            dirX[idx] = z.dirX || 0;
+            dirY[idx] = z.dirY || 0;
+          } else {
+            const dx = zcx - wx;
+            const dy = zcy - wy;
+            const len = Math.hypot(dx, dy) || 1;
+            dirX[idx] = dx / len;
+            dirY[idx] = dy / len;
+          }
+          pushHeap(idx, 0);
+          seeded++;
         }
       }
+    }
+    if (seeded === 0) {
+      const cc = Math.max(0, Math.min(cols - 1, Math.floor(zcx / cell)));
+      const cr = Math.max(0, Math.min(rows - 1, Math.floor(zcy / cell)));
+      const idx = cr * cols + cc;
+      blocked[idx] = 0;
+      dist[idx] = 0;
+      pushHeap(idx, 0);
     }
   }
 
   const dirs = [
-    [1, 0], [-1, 0], [0, 1], [0, -1],
-    [1, 1], [1, -1], [-1, 1], [-1, -1],
+    [1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10],
+    [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14],
   ];
 
-  while (head < queue.length) {
-    const cur = queue[head++];
+  while (heapIdx.length > 0) {
+    const [cur, curD] = popHeap();
+    if (curD > dist[cur]) continue;
     const cr = Math.floor(cur / cols);
     const cc = cur % cols;
-    const curD = dist[cur];
 
-    for (let k = 0; k < 4; k++) {
-      const nc = cc + dirs[k][0];
-      const nr = cr + dirs[k][1];
+    for (let k = 0; k < dirs.length; k++) {
+      const dc = dirs[k][0];
+      const dr = dirs[k][1];
+      const nc = cc + dc;
+      const nr = cr + dr;
       if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
       const nIdx = nr * cols + nc;
-      if (blocked[nIdx] || dist[nIdx] <= curD + 1) continue;
-      dist[nIdx] = curD + 1;
-      queue.push(nIdx);
+      if (blocked[nIdx]) continue;
+      // Never cut diagonally across an obstacle corner!
+      if (dc !== 0 && dr !== 0) {
+        if (blocked[cr * cols + nc] || blocked[nr * cols + cc]) continue;
+      }
+      const nd = curD + dirs[k][2];
+      if (nd < dist[nIdx]) {
+        dist[nIdx] = nd;
+        pushHeap(nIdx, nd);
+      }
     }
   }
 
-  // Compute smooth gradient vector per cell
+  // Compute smooth corner-safe gradient vector per open cell (and nudge slightly off adjacent walls)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const idx = r * cols + c;
-      if (blocked[idx] || dist[idx] === 0) continue;
+      if (blocked[idx] || dist[idx] === 0 || dist[idx] >= 999999) continue;
+
       let bestD = dist[idx];
-      let bx = 0;
-      let by = 0;
+      let bestDx = 0;
+      let bestDy = 0;
+      let gradX = 0;
+      let gradY = 0;
+      let wallPushX = 0;
+      let wallPushY = 0;
+
       for (let k = 0; k < dirs.length; k++) {
-        const nc = c + dirs[k][0];
-        const nr = r + dirs[k][1];
+        const dc = dirs[k][0];
+        const dr = dirs[k][1];
+        const nc = c + dc;
+        const nr = r + dr;
         if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
         const nIdx = nr * cols + nc;
-        if (!blocked[nIdx] && dist[nIdx] < bestD) {
+        if (blocked[nIdx]) {
+          if (k < 4) {
+            wallPushX -= dc;
+            wallPushY -= dr;
+          }
+          continue;
+        }
+        // Corner-safe check for diagonal neighbours
+        if (dc !== 0 && dr !== 0) {
+          if (blocked[r * cols + nc] || blocked[nr * cols + c]) continue;
+        }
+        const drop = dist[idx] - dist[nIdx];
+        if (drop > 0) {
+          const stepLen = dc !== 0 && dr !== 0 ? 1.4142 : 1.0;
+          const weight = drop / stepLen;
+          gradX += (dc / stepLen) * weight;
+          gradY += (dr / stepLen) * weight;
+        }
+        if (dist[nIdx] < bestD) {
           bestD = dist[nIdx];
-          bx = dirs[k][0];
-          by = dirs[k][1];
+          bestDx = dc;
+          bestDy = dr;
         }
       }
-      const len = Math.hypot(bx, by) || 1;
-      dirX[idx] = bx / len;
-      dirY[idx] = by / len;
+
+      let vx = gradX;
+      let vy = gradY;
+      if (Math.hypot(vx, vy) < 0.05) {
+        vx = bestDx;
+        vy = bestDy;
+      }
+      const len = Math.hypot(vx, vy);
+      if (len > 0.001) {
+        vx /= len;
+        vy /= len;
+        // Gentle lateral wall clearance so protesters don't scrape building/car corners
+        if (wallPushX !== 0 || wallPushY !== 0) {
+          const wl = Math.hypot(wallPushX, wallPushY) || 1;
+          vx += (wallPushX / wl) * 0.24;
+          vy += (wallPushY / wl) * 0.24;
+          const nlen = Math.hypot(vx, vy) || 1;
+          vx /= nlen;
+          vy /= nlen;
+        }
+        dirX[idx] = vx;
+        dirY[idx] = vy;
+      }
     }
   }
 
-  return { cell, cols, rows, dist, dirX, dirY };
+  return { cell, cols, rows, blocked, dist, dirX, dirY };
 }
 
-export function sampleExitFlow(map, x, y) {
-  const ff = map.flowField;
+function computeExitFlowField(map) {
+  return computeZoneFlowField(map, map.exits, true);
+}
+
+function computeGoalFlowField(map) {
+  return computeZoneFlowField(map, map.protectedZones, false);
+}
+
+function sampleFlowField(ff, x, y) {
+  if (!ff) return { dx: 0, dy: 0, dist: 999999 };
   const c = Math.max(0, Math.min(ff.cols - 1, Math.floor(x / ff.cell)));
   const r = Math.max(0, Math.min(ff.rows - 1, Math.floor(y / ff.cell)));
   const idx = r * ff.cols + c;
-  return { dx: ff.dirX[idx], dy: ff.dirY[idx], dist: ff.dist[idx] };
+  if (!ff.blocked[idx] && (ff.dirX[idx] !== 0 || ff.dirY[idx] !== 0)) {
+    return { dx: ff.dirX[idx], dy: ff.dirY[idx], dist: ff.dist[idx] };
+  }
+  // Edge recovery: if agent grazed a blocked margin cell, steer smoothly to the closest open flow cell
+  let bestScore = Infinity;
+  let bestWx = x;
+  let bestWy = y;
+  let bestDist = 999999;
+  for (let rad = 1; rad <= 3; rad++) {
+    for (let dr = -rad; dr <= rad; dr++) {
+      for (let dc = -rad; dc <= rad; dc++) {
+        if (Math.abs(dr) !== rad && Math.abs(dc) !== rad) continue;
+        const nc = c + dc;
+        const nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= ff.cols || nr >= ff.rows) continue;
+        const nIdx = nr * ff.cols + nc;
+        if (ff.blocked[nIdx] || ff.dist[nIdx] >= 999999) continue;
+        const wx = nc * ff.cell + ff.cell * 0.5;
+        const wy = nr * ff.cell + ff.cell * 0.5;
+        const score = Math.hypot(wx - x, wy - y) + ff.dist[nIdx] * 0.35;
+        if (score < bestScore) {
+          bestScore = score;
+          bestWx = wx;
+          bestWy = wy;
+          bestDist = ff.dist[nIdx];
+        }
+      }
+    }
+    if (bestScore < Infinity) break;
+  }
+  if (bestScore < Infinity) {
+    const dx = bestWx - x;
+    const dy = bestWy - y;
+    const len = Math.hypot(dx, dy) || 1;
+    return { dx: dx / len, dy: dy / len, dist: bestDist };
+  }
+  return { dx: 0, dy: 0, dist: 999999 };
+}
+
+export function sampleExitFlow(map, x, y) {
+  return sampleFlowField(map.flowField, x, y);
+}
+
+export function sampleGoalFlow(map, x, y) {
+  return sampleFlowField(map.goalFlowField, x, y);
 }
 
 export function isInExitZone(map, x, y) {
@@ -3055,7 +3237,11 @@ export function isInExitZone(map, x, y) {
 export function isInProtectedZone(map, x, y) {
   for (let i = 0; i < map.protectedZones.length; i++) {
     const z = map.protectedZones[i];
-    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) {
+    if (z.shape === 'circle') {
+      if (Math.hypot(x - z.cx, y - z.cy) <= z.r) {
+        return z;
+      }
+    } else if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) {
       return z;
     }
   }

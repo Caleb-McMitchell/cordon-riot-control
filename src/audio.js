@@ -37,7 +37,7 @@ export class TacticalAudio {
   unlock() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
+      if (!AudioCtx) return false;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : this.volume;
@@ -48,20 +48,46 @@ export class TacticalAudio {
       this.sfxGain.connect(this.masterGain);
 
       this.musicVolumeGain = this.ctx.createGain();
-      this.musicVolumeGain.gain.value = this.musicVolume;
+      this.musicVolumeGain.gain.value = this.musicVolume * 1.2;
       this.musicVolumeGain.connect(this.masterGain);
 
       this.createNoiseBuffer();
       this.setupAmbience();
       this.setupMusicBus();
+
+      const onRunning = () => {
+        if (this.ctx && this.ctx.state === 'running' && this.musicReady && this.musicMode !== 'none') {
+          if (this.musicNextNoteTime < this.ctx.currentTime) {
+            this.musicNextNoteTime = this.ctx.currentTime + 0.04;
+          }
+          this.startMusicScheduler();
+          this.updateMusicBus(true);
+        }
+      };
+      this._onAudioRunning = onRunning;
+      try {
+        this.ctx.onstatechange = onRunning;
+      } catch (_) {}
     }
+
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+      const res = this.ctx.resume();
+      if (res && typeof res.then === 'function') {
+        res.then(() => {
+          this._onAudioRunning?.();
+        }).catch(() => {});
+      }
     }
-    if (this.musicReady && this.musicMode !== 'none') {
+
+    if (this.ctx && this.ctx.state === 'running' && this.musicReady && this.musicMode !== 'none') {
+      if (this.musicNextNoteTime < this.ctx.currentTime) {
+        this.musicNextNoteTime = this.ctx.currentTime + 0.04;
+      }
       this.startMusicScheduler();
-      this.updateMusicBus();
+      this.updateMusicBus(true);
     }
+
+    return Boolean(this.ctx && this.ctx.state === 'running');
   }
 
   setVolume(val) {
@@ -86,7 +112,7 @@ export class TacticalAudio {
       }
     }
     if (this.musicVolumeGain && this.ctx) {
-      this.musicVolumeGain.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.04);
+      this.musicVolumeGain.gain.setTargetAtTime(this.musicVolume * 1.2, this.ctx.currentTime, 0.04);
     }
     this.updateMusicBus();
   }
@@ -574,7 +600,19 @@ export class TacticalAudio {
     delayFilter.connect(delayWet);
     delayWet.connect(this.musicGain);
 
-    this.musicGain.connect(this.musicVolumeGain || this.masterGain);
+    const outDest = this.musicVolumeGain || this.masterGain;
+    if (typeof this.ctx.createDynamicsCompressor === 'function') {
+      this.musicCompressor = this.ctx.createDynamicsCompressor();
+      this.musicCompressor.threshold.value = -10;
+      this.musicCompressor.knee.value = 12;
+      this.musicCompressor.ratio.value = 4;
+      this.musicCompressor.attack.value = 0.008;
+      this.musicCompressor.release.value = 0.18;
+      this.musicGain.connect(this.musicCompressor);
+      this.musicCompressor.connect(outDest);
+    } else {
+      this.musicGain.connect(outDest);
+    }
   }
 
   isDebriefMode(mode = this.musicMode) {
@@ -582,25 +620,25 @@ export class TacticalAudio {
   }
 
   getMusicBusTarget(mode = this.musicMode) {
-    let gain = 0.24;
+    let gain = 0.46;
     let cutoff = 1150;
 
     if (mode === 'menu') {
-      gain = 0.25;
-      cutoff = 1150;
+      gain = 0.48;
+      cutoff = 1250;
     } else if (mode === 'victory') {
-      gain = 0.27;
-      cutoff = 1620;
+      gain = 0.50;
+      cutoff = 1680;
     } else if (mode === 'defeat') {
-      gain = 0.24;
-      cutoff = 720;
+      gain = 0.46;
+      cutoff = 780;
     } else if (mode === 'game') {
-      gain = 0.19 + this.musicIntensity * 0.21;
-      cutoff = 780 + this.musicIntensity * 2820;
+      gain = 0.36 + this.musicIntensity * 0.38;
+      cutoff = 820 + this.musicIntensity * 2880;
       if (this.musicPaused) {
         // Tactical Pause planning mood: warm muffled concentration filter
-        gain *= 0.45;
-        cutoff = 420;
+        gain *= 0.48;
+        cutoff = 450;
       }
     }
 

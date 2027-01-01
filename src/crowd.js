@@ -3,6 +3,7 @@ import {
   isBlocked,
   resolveMapCollision,
   sampleExitFlow,
+  sampleGoalFlow,
   isInExitZone,
   isInProtectedZone,
   hasLineOfSight,
@@ -12,22 +13,122 @@ import {
 } from './maps.js';
 import { normalizeAngle, lerpAngle } from './squads.js';
 
+function getZoneCenter(z) {
+  if (z.shape === 'circle') {
+    return { x: z.cx, y: z.cy };
+  }
+  return { x: z.x + z.w * 0.5, y: z.y + z.h * 0.5 };
+}
+
 function getNearestProtectedCenter(map, x, y) {
   const zones = map.protectedZones || [];
   if (zones.length === 0) return { x: map.width * 0.25, y: map.height * 0.5 };
-  let best = zones[0];
+  let best = getZoneCenter(zones[0]);
   let bestDist = Infinity;
   for (let i = 0; i < zones.length; i++) {
-    const z = zones[i];
-    const cx = z.x + z.w * 0.5;
-    const cy = z.y + z.h * 0.5;
-    const d = Math.hypot(cx - x, cy - y);
+    const center = getZoneCenter(zones[i]);
+    const d = Math.hypot(center.x - x, center.y - y);
     if (d < bestDist) {
       bestDist = d;
-      best = z;
+      best = center;
     }
   }
-  return { x: best.x + best.w * 0.5, y: best.y + best.h * 0.5 };
+  return best;
+}
+
+function getNearestExitCenter(map, x, y) {
+  const exits = map.exits || [];
+  if (exits.length === 0) return { x: map.width * 0.9, y: map.height * 0.5 };
+  let best = getZoneCenter(exits[0]);
+  let bestDist = Infinity;
+  for (let i = 0; i < exits.length; i++) {
+    const center = getZoneCenter(exits[i]);
+    const d = Math.hypot(center.x - x, center.y - y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = center;
+    }
+  }
+  return best;
+}
+
+/**
+ * Computes an obstacle-avoiding unit steering vector toward (gx, gy).
+ * Uses clear straight-line steering when unobstructed, cached A* waypoints when active,
+ * the precomputed O(1) corner-safe goal flow field for protected-zone advances,
+ * or budgeted A* pathfinding around cars/buildings when pursuing officers.
+ */
+function steerAroundObstacles(map, p, gx, gy, dt, useGoalFlow, navBudgetRef) {
+  const clearR = WORLD.CROWD_RADIUS + 1.5;
+  if (p.navTimer > 0) p.navTimer = Math.max(0, p.navTimer - dt);
+
+  const dx = gx - p.x;
+  const dy = gy - p.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1) return { dx: 0, dy: 0 };
+
+  // Fast path: unobstructed straight line to destination
+  if (isSegmentClear(map, p.x, p.y, gx, gy, clearR)) {
+    if (p.navPath && p.navPath.length > 0) p.navPath.length = 0;
+    return { dx: dx / dist, dy: dy / dist };
+  }
+
+  // Follow active A* nav waypoints if present
+  if (p.navPath && p.navPath.length > 0) {
+    while (p.navPath.length > 0) {
+      const wp = p.navPath[0];
+      if (Math.hypot(wp.x - p.x, wp.y - p.y) < 18) {
+        p.navPath.shift();
+      } else {
+        break;
+      }
+    }
+    if (p.navPath.length > 0) {
+      const wp = p.navPath[0];
+      if (p.navTimer > 0 || isSegmentClear(map, p.x, p.y, wp.x, wp.y, WORLD.CROWD_RADIUS + 0.5)) {
+        const wdx = wp.x - p.x;
+        const wdy = wp.y - p.y;
+        const wd = Math.hypot(wdx, wdy) || 1;
+        return { dx: wdx / wd, dy: wdy / wd };
+      }
+      p.navPath.length = 0;
+    }
+  }
+
+  // O(1) corner-safe flow field around all buildings, cars, containers, and props
+  if (useGoalFlow) {
+    const flow = sampleGoalFlow(map, p.x, p.y);
+    const fLen = Math.hypot(flow.dx, flow.dy);
+    if (fLen > 0.1) {
+      return { dx: flow.dx / fLen, dy: flow.dy / fLen };
+    }
+  }
+
+  // Budgeted A* fallback for routing around obstacles toward a moving officer or blocked target
+  if (p.navTimer <= 0 && navBudgetRef.remaining > 0) {
+    navBudgetRef.remaining--;
+    const path = findNavPath(map, p.x, p.y, gx, gy, WORLD.CROWD_RADIUS + 2);
+    p.navTimer = 0.65 + p.seed * 0.25;
+    if (path && path.length > 0) {
+      p.navPath = path;
+      const wp = p.navPath[0];
+      const wdx = wp.x - p.x;
+      const wdy = wp.y - p.y;
+      const wd = Math.hypot(wdx, wdy) || 1;
+      return { dx: wdx / wd, dy: wdy / wd };
+    }
+  }
+
+  // Final fallback: direct heading blended with lateral obstacle-avoidance bias
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const side = p.avoidSide || 1;
+  const tx = -uy * side;
+  const ty = ux * side;
+  const bx = ux * 0.72 + tx * 0.69;
+  const by = uy * 0.72 + ty * 0.69;
+  const bLen = Math.hypot(bx, by) || 1;
+  return { dx: bx / bLen, dy: by / bLen };
 }
 
 export function createCrowd(map, mission) {
@@ -100,6 +201,13 @@ export function createCrowd(map, mission) {
       batonHitCooldown: 0,
       intimidatedTimer: 0,
       beingArrested: false,
+      navPath: [],
+      navTimer: 0,
+      stuckCheckTimer: Math.random() * 0.35,
+      stuckStrikes: 0,
+      lastCheckX: x,
+      lastCheckY: y,
+      avoidSide: i % 2 === 0 ? 1 : -1,
       seed: Math.random(),
     });
   }
@@ -733,9 +841,11 @@ function updateCrowdAgents(state, dt) {
 
   const hasMultiPZ = map.protectedZones.length > 1;
   const pz0 = map.protectedZones[0];
-  const defaultTargetX = pz0 ? pz0.x + pz0.w * 0.5 : 150;
-  const defaultTargetY = pz0 ? pz0.y + pz0.h * 0.5 : map.height * 0.5;
+  const pz0Center = pz0 ? getZoneCenter(pz0) : { x: 150, y: map.height * 0.5 };
+  const defaultTargetX = pz0Center.x;
+  const defaultTargetY = pz0Center.y;
   const hazards = state.hazards || [];
+  const navBudgetRef = { remaining: 6 };
 
   // Gather active officers list for fast collision checks
   const officerRefs = [];
@@ -832,6 +942,7 @@ function updateCrowdAgents(state, dt) {
       if (p.anger >= 100) {
         p.state = CROWD_STATE.RIOTER;
         p.wasRioter = true;
+        if (p.navPath) p.navPath.length = 0;
         if (p.hasSign) {
           p.hasSign = false;
           state.addDecal?.('sign', p.x, p.y, 12, p.angle + (Math.random() - 0.5), p.signColor);
@@ -843,6 +954,7 @@ function updateCrowdAgents(state, dt) {
         }
       } else if (p.compliance >= 100 || p.panic >= 82) {
         p.state = CROWD_STATE.DISPERSING;
+        if (p.navPath) p.navPath.length = 0;
         if (p.hasSign && Math.random() < 0.5) {
           p.hasSign = false;
           state.addDecal?.('sign', p.x, p.y, 12, p.angle + (Math.random() - 0.5), p.signColor);
@@ -854,6 +966,7 @@ function updateCrowdAgents(state, dt) {
     } else if (p.state === CROWD_STATE.RIOTER) {
       if (p.panic >= 100) {
         p.state = CROWD_STATE.DISPERSING;
+        if (p.navPath) p.navPath.length = 0;
       } else {
         p.panic = Math.max(0, p.panic - dt * 2.5);
       }
@@ -861,6 +974,7 @@ function updateCrowdAgents(state, dt) {
       // Instigators rarely flee unless almost nobody is left and heavily panicked
       if (p.panic >= 145) {
         p.state = CROWD_STATE.DISPERSING;
+        if (p.navPath) p.navPath.length = 0;
       } else {
         p.panic = Math.max(0, p.panic - dt * 3.5);
       }
@@ -870,26 +984,78 @@ function updateCrowdAgents(state, dt) {
     let ax = 0;
     let ay = 0;
     let maxSpeed = 34;
+    let navGoalX = targetX;
+    let navGoalY = targetY;
+    let headingToExit = false;
 
     if (p.state === CROWD_STATE.DISPERSING) {
-      const flow = sampleExitFlow(map, p.x, p.y);
-      ax += flow.dx * 110;
-      ay += flow.dy * 110;
-      maxSpeed = 60;
+      headingToExit = true;
+      hazardSpeedMult = Math.max(hazardSpeedMult, 0.85);
+      let dir = null;
+      if (p.navPath && p.navPath.length > 0) {
+        while (p.navPath.length > 0 && Math.hypot(p.navPath[0].x - p.x, p.navPath[0].y - p.y) < 18) {
+          p.navPath.shift();
+        }
+        if (p.navPath.length > 0) {
+          const wp = p.navPath[0];
+          const wdx = wp.x - p.x;
+          const wdy = wp.y - p.y;
+          const wd = Math.hypot(wdx, wdy) || 1;
+          dir = { dx: wdx / wd, dy: wdy / wd };
+        }
+      }
+      if (!dir) {
+        const flow = sampleExitFlow(map, p.x, p.y);
+        const fLen = Math.hypot(flow.dx, flow.dy);
+        if (fLen > 0.08) {
+          dir = { dx: flow.dx / fLen, dy: flow.dy / fLen };
+        } else {
+          const ex = getNearestExitCenter(map, p.x, p.y);
+          dir = steerAroundObstacles(map, p, ex.x, ex.y, dt, false, navBudgetRef);
+        }
+      }
+      ax += dir.dx * 195;
+      ay += dir.dy * 195;
+      maxSpeed = 92;
     } else if (p.state === CROWD_STATE.PEACEFUL) {
       const dx = targetX - p.x;
       const dy = targetY - p.y;
       const dist = Math.hypot(dx, dy) || 1;
       if (mission.crowdConfig?.peacefulMarch) {
         if (p.compliance >= 30) {
-          const flow = sampleExitFlow(map, p.x, p.y);
-          ax += flow.dx * 96;
-          ay += flow.dy * 96;
-          maxSpeed = 54;
+          headingToExit = true;
+          hazardSpeedMult = Math.max(hazardSpeedMult, 0.85);
+          let dir = null;
+          if (p.navPath && p.navPath.length > 0) {
+            while (p.navPath.length > 0 && Math.hypot(p.navPath[0].x - p.x, p.navPath[0].y - p.y) < 18) {
+              p.navPath.shift();
+            }
+            if (p.navPath.length > 0) {
+              const wp = p.navPath[0];
+              const wdx = wp.x - p.x;
+              const wdy = wp.y - p.y;
+              const wd = Math.hypot(wdx, wdy) || 1;
+              dir = { dx: wdx / wd, dy: wdy / wd };
+            }
+          }
+          if (!dir) {
+            const flow = sampleExitFlow(map, p.x, p.y);
+            const fLen = Math.hypot(flow.dx, flow.dy);
+            if (fLen > 0.08) {
+              dir = { dx: flow.dx / fLen, dy: flow.dy / fLen };
+            } else {
+              const ex = getNearestExitCenter(map, p.x, p.y);
+              dir = steerAroundObstacles(map, p, ex.x, ex.y, dt, false, navBudgetRef);
+            }
+          }
+          ax += dir.dx * 148;
+          ay += dir.dy * 148;
+          maxSpeed = 76;
         } else {
           if (dist > 36) {
-            ax += (dx / dist) * 44;
-            ay += (dy / dist) * 44;
+            const steer = steerAroundObstacles(map, p, targetX, targetY, dt, true, navBudgetRef);
+            ax += steer.dx * 46;
+            ay += steer.dy * 46;
           }
           const sway = state.elapsed * 0.65 + p.seed * 20;
           ax += Math.cos(sway) * 5;
@@ -899,8 +1065,9 @@ function updateCrowdAgents(state, dt) {
       } else {
         // Mill around protest zone & gently gravitate toward rally front without charging shields
         if (dist > 280) {
-          ax += (dx / dist) * 20;
-          ay += (dy / dist) * 20;
+          const steer = steerAroundObstacles(map, p, targetX, targetY, dt, true, navBudgetRef);
+          ax += steer.dx * 22;
+          ay += steer.dy * 22;
         }
         // Subtle organic sway
         const sway = state.elapsed * 0.65 + p.seed * 20;
@@ -928,13 +1095,13 @@ function updateCrowdAgents(state, dt) {
         goalX = nearestOff.member.x;
         goalY = nearestOff.member.y;
       }
+      navGoalX = goalX;
+      navGoalY = goalY;
 
-      const dx = goalX - p.x;
-      const dy = goalY - p.y;
-      const dist = Math.hypot(dx, dy) || 1;
       if (p.intimidatedTimer <= 0) {
-        ax += (dx / dist) * 66;
-        ay += (dy / dist) * 66;
+        const steer = steerAroundObstacles(map, p, goalX, goalY, dt, !nearestOff, navBudgetRef);
+        ax += steer.dx * 68;
+        ay += steer.dy * 68;
       }
       maxSpeed = p.intimidatedTimer > 0 ? 36 : 46;
 
@@ -979,21 +1146,34 @@ function updateCrowdAgents(state, dt) {
         }
       }
       if (closestOff && minD < 125) {
-        const awayX = (p.x - closestOff.x) / (minD || 1);
-        const awayY = (p.y - closestOff.y) / (minD || 1);
+        let awayX = (p.x - closestOff.x) / (minD || 1);
+        let awayY = (p.y - closestOff.y) / (minD || 1);
+        if (isBlocked(map, p.x + awayX * 20, p.y + awayY * 20, WORLD.CROWD_RADIUS + 2)) {
+          const side = p.avoidSide || 1;
+          const tanX = -awayY * side;
+          const tanY = awayX * side;
+          if (!isBlocked(map, p.x + tanX * 20, p.y + tanY * 20, WORLD.CROWD_RADIUS + 2)) {
+            awayX = tanX;
+            awayY = tanY;
+          } else {
+            awayX = -tanX;
+            awayY = -tanY;
+          }
+        }
         ax += awayX * 66;
         ay += awayY * 66;
       } else {
-        const dx = targetX - p.x;
-        const dy = targetY - p.y;
-        const dist = Math.hypot(dx, dy) || 1;
+        const dist = Math.hypot(targetX - p.x, targetY - p.y) || 1;
         if (dist > 340) {
-          ax += (dx / dist) * 28;
-          ay += (dy / dist) * 28;
+          const steer = steerAroundObstacles(map, p, targetX, targetY, dt, true, navBudgetRef);
+          ax += steer.dx * 30;
+          ay += steer.dy * 30;
         }
       }
       maxSpeed = 44;
     }
+
+    const desiredForceMag = Math.hypot(ax, ay);
 
     // Crowd-to-crowd separation via spatial hash
     const cx = Math.floor(p.x / cell);
@@ -1077,6 +1257,7 @@ function updateCrowdAgents(state, dt) {
               // Orange (radicalised) rioter hit by baton -> immediately disperses!
               p.state = CROWD_STATE.DISPERSING;
               p.panic = 100;
+              if (p.navPath) p.navPath.length = 0;
               if (Math.random() < 0.45) {
                 addFloatingText(p.x, p.y - 12, 'ROUTED!', '#38bdf8');
               }
@@ -1283,13 +1464,76 @@ function updateCrowdAgents(state, dt) {
       p.vy = (p.vy / spd) * maxSpeed;
     }
 
+    const prevX = p.x;
+    const prevY = p.y;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     if (spd > 6) {
       p.walkPhase += spd * dt * 0.22;
     }
 
+    const preResolveX = p.x;
+    const preResolveY = p.y;
     const hitWall = resolveMapCollision(map, p, WORLD.CROWD_RADIUS);
+
+    // Smoothly slide around obstacle corners when grazing walls instead of snagging dead
+    if (hitWall && !pushedByShield) {
+      const pushX = p.x - preResolveX;
+      const pushY = p.y - preResolveY;
+      const pushLen = Math.hypot(pushX, pushY);
+      if (pushLen > 0.001) {
+        const wnx = pushX / pushLen;
+        const wny = pushY / pushLen;
+        // Project velocity onto wall tangent and maintain clean lateral motion around corners
+        const vDotN = p.vx * wnx + p.vy * wny;
+        if (vDotN < 0) {
+          p.vx -= vDotN * wnx;
+          p.vy -= vDotN * wny;
+        }
+        const tanX = -wny;
+        const tanY = wnx;
+        const desiredTan = ax * tanX + ay * tanY;
+        const slideSign = Math.abs(desiredTan) > 4 ? Math.sign(desiredTan) : (p.avoidSide || 1);
+        const slideBoost = Math.min(maxSpeed * 0.65, 34);
+        p.vx += tanX * slideSign * slideBoost * Math.min(1, dt * 8);
+        p.vy += tanY * slideSign * slideBoost * Math.min(1, dt * 8);
+      }
+    }
+
+    // Periodic stuck detection & A* recovery so protesters never stall on building/car corners
+    p.stuckCheckTimer = (p.stuckCheckTimer || 0) + dt;
+    if (p.stuckCheckTimer >= 0.45) {
+      const movedSinceCheck = Math.hypot(p.x - (p.lastCheckX ?? prevX), p.y - (p.lastCheckY ?? prevY));
+      p.lastCheckX = p.x;
+      p.lastCheckY = p.y;
+      p.stuckCheckTimer = 0;
+
+      if (desiredForceMag > 20 && !pushedByShield && movedSinceCheck < 7.5) {
+        p.stuckStrikes = (p.stuckStrikes || 0) + 1;
+        p.avoidSide = -(p.avoidSide || 1);
+
+        // Compute an explicit A* route around whichever obstacle is blocking progress
+        if (navBudgetRef.remaining > 0) {
+          navBudgetRef.remaining--;
+          const dest = headingToExit
+            ? getNearestExitCenter(map, p.x, p.y)
+            : { x: navGoalX, y: navGoalY };
+          const path = findNavPath(map, p.x, p.y, dest.x, dest.y, WORLD.CROWD_RADIUS + 2);
+          p.navTimer = 0.85;
+          if (path && path.length > 0) {
+            p.navPath = path;
+            const wp = path[0];
+            const wdx = wp.x - p.x;
+            const wdy = wp.y - p.y;
+            const wd = Math.hypot(wdx, wdy) || 1;
+            p.vx = (wdx / wd) * Math.min(maxSpeed, 42);
+            p.vy = (wdy / wd) * Math.min(maxSpeed, 42);
+          }
+        }
+      } else {
+        p.stuckStrikes = 0;
+      }
+    }
 
     // Kettling / Trapped check: peaceful protesters crushed between shields & walls get angry!
     if (pushedByShield && hitWall && p.state === CROWD_STATE.PEACEFUL) {

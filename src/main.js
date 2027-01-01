@@ -29,14 +29,32 @@ function bootCordon() {
   ui.currentMission = MISSION_CATALOG[0];
   engine.audio.setMusicMode('menu');
 
-  // Unlock Web Audio cleanly on the very first user gesture so the Main Menu theme swells in immediately
-  const unlockOnGesture = () => {
-    engine.audio.unlock();
-    window.removeEventListener('pointerdown', unlockOnGesture, true);
-    window.removeEventListener('keydown', unlockOnGesture, true);
+  // Start Main Menu music straight away when the browser permits autoplay,
+  // and keep earliest-gesture unlock listeners active until Web Audio is genuinely running.
+  const unlockEvents = ['pointerdown', 'mousedown', 'keydown', 'touchstart', 'click', 'pointermove'];
+  const cleanupUnlockListeners = () => {
+    for (const evt of unlockEvents) {
+      window.removeEventListener(evt, tryUnlockAudio, true);
+    }
   };
-  window.addEventListener('pointerdown', unlockOnGesture, true);
-  window.addEventListener('keydown', unlockOnGesture, true);
+  const tryUnlockAudio = () => {
+    const running = engine.audio.unlock();
+    if (running) {
+      cleanupUnlockListeners();
+    } else if (engine.audio.ctx && typeof engine.audio.ctx.resume === 'function') {
+      engine.audio.ctx.resume().then(() => {
+        if (engine.audio.ctx && engine.audio.ctx.state === 'running') {
+          cleanupUnlockListeners();
+        }
+      }).catch(() => {});
+    }
+  };
+
+  if (!engine.audio.unlock()) {
+    for (const evt of unlockEvents) {
+      window.addEventListener(evt, tryUnlockAudio, true);
+    }
+  }
 }
 
 if (document.readyState === 'loading') {

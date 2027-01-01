@@ -912,27 +912,39 @@ export class TacticalRenderer {
     for (const pz of map.protectedZones) {
       const underAttack = breachCount >= 4;
       const flash = underAttack ? 0.3 + 0.25 * Math.sin(elapsed * 9) : 0.12;
+      const isCircle = pz.shape === 'circle';
       ctx.fillStyle = underAttack
         ? `rgba(239, 68, 68, ${flash})`
         : 'rgba(56, 189, 248, 0.08)';
-      ctx.fillRect(pz.x, pz.y, pz.w, pz.h);
-
-      ctx.strokeStyle = underAttack ? '#ef4444' : 'rgba(56, 189, 248, 0.55)';
-      ctx.lineWidth = underAttack ? 2.5 : 1.5;
+      ctx.strokeStyle = underAttack ? '#ef4444' : 'rgba(56, 189, 248, 0.58)';
+      ctx.lineWidth = underAttack ? 2.5 : 1.6;
       ctx.setLineDash([8, 6]);
-      ctx.strokeRect(pz.x, pz.y, pz.w, pz.h);
+
+      if (isCircle) {
+        ctx.beginPath();
+        ctx.arc(pz.cx, pz.cy, pz.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillRect(pz.x, pz.y, pz.w, pz.h);
+        ctx.strokeRect(pz.x, pz.y, pz.w, pz.h);
+      }
       ctx.setLineDash([]);
 
       ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillStyle = underAttack ? '#fca5a5' : 'rgba(125, 211, 252, 0.78)';
+      ctx.fillStyle = underAttack ? '#fca5a5' : 'rgba(125, 211, 252, 0.85)';
       ctx.textAlign = 'center';
-      ctx.fillText(pz.label, pz.x + pz.w * 0.5, pz.y + 16);
+      if (isCircle) {
+        ctx.fillText(pz.label, pz.cx, pz.cy - pz.r - 8);
+      } else {
+        ctx.fillText(pz.label, pz.x + pz.w * 0.5, pz.y + 16);
+      }
 
       if (breachTimer > 0.2) {
         const ratio = Math.min(1, breachTimer / 10);
-        const bw = Math.min(140, pz.w - 16);
-        const bx = pz.x + (pz.w - bw) * 0.5;
-        const by = pz.y + 26;
+        const bw = isCircle ? Math.min(110, pz.r * 1.6) : Math.min(140, pz.w - 16);
+        const bx = isCircle ? pz.cx - bw * 0.5 : pz.x + (pz.w - bw) * 0.5;
+        const by = isCircle ? pz.cy + pz.r + 8 : pz.y + 26;
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillRect(bx, by, bw, 7);
         ctx.fillStyle = '#ef4444';
